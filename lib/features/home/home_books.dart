@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../core/remote_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../library/book_links.dart';
@@ -84,7 +85,7 @@ class _HomeBooksState extends State<HomeBooks> {
     final pdfMix = [...pdfs]..shuffle(math.Random(_seed + 2));
     Widget row(String title, List<LibraryItem> list) => list.isEmpty
         ? const SizedBox.shrink()
-        : _BooksRow(title: title, items: list.take(14).toList());
+        : _BooksRow(title: title, items: list.take(RemoteUi.limit('home_books_count', 14).round().clamp(1, 60)).toList());
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       row('كمّل القراءة', continueList),
       row('الكتب', ([...b]..shuffle(math.Random(_seed + 3)))),

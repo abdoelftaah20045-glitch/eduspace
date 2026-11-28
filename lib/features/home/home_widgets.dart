@@ -1,6 +1,7 @@
 import '../../core/cached_avatar.dart';
 import '../courses/price_view.dart';
 import 'package:flutter/material.dart';
+import '../../core/remote_ui.dart';
 
 import '../../core/l10n.dart';
 import '../courses/course_details_screen.dart';
@@ -207,7 +208,7 @@ class TopMentors extends StatelessWidget {
       if (n.isNotEmpty && ph.isNotEmpty) photos.putIfAbsent(n, () => ph);
     }
     if (seen.isEmpty) return const SizedBox.shrink();
-    final list = seen.entries.take(10).toList();
+    final list = seen.entries.take(RemoteUi.limit('home_mentors_count', 10).round().clamp(1, 40)).toList();
     return SizedBox(
       height: 108,
       child: ListView.separated(

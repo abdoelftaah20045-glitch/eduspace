@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../core/remote_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../courses/course_details_screen.dart';
 import '../courses/courses_screen.dart';
@@ -154,7 +155,7 @@ class _HomeSuggestedExamsState extends State<HomeSuggestedExams> {
   static List<Exam> _pool = const [];
   List<Exam> _exams = const [];
 
-  void _pickE() => _exams = ([..._pool]..shuffle(math.Random())).take(8).toList();
+  void _pickE() => _exams = ([..._pool]..shuffle(math.Random())).take(RemoteUi.limit('home_exams_count', 8).round().clamp(1, 40)).toList();
 
   @override
   void initState() {
@@ -233,7 +234,7 @@ class _HomeNewCoursesState extends State<HomeNewCourses> {
         .where((c) => !c.title.contains('مسودة') && !widget.exclude.contains(c.id))
         .toList()
       ..shuffle(math.Random());
-    return l.take(8).toList();
+    return l.take(RemoteUi.limit('home_new_courses_count', 8).round().clamp(1, 40)).toList();
   }
 
   @override
@@ -296,8 +297,34 @@ class HomeVideos extends StatefulWidget {
     try {
       var r = <Map<String, dynamic>>[];
       try {
-        r = await slice(math.Random().nextInt(1500));
+        // Many different courses: pick random published courses first, then a
+        // few lessons from each, so the pool is never one course's videos.
+        final cr = await db.from('courses').select('id').eq('status', 'published').limit(2000);
+        final ids = [for (final c in cr as List) '${(c as Map)['id']}']..shuffle(math.Random());
+        final pick = ids.take(90).toList();
+        if (pick.isNotEmpty) {
+          final lr = await db
+              .from('lessons')
+              .select('id,title,course_id,media_url,courses(title)')
+              .inFilter('course_id', pick)
+              .not('media_url', 'is', null)
+              .limit(1500);
+          final per = <String, int>{};
+          final all = List<Map<String, dynamic>>.from(lr as List)..shuffle(math.Random());
+          for (final x in all) {
+            if (yt('${x['media_url']}') == null) continue;
+            final k = '${x['course_id']}';
+            if ((per[k] ?? 0) >= 3) continue;
+            per[k] = (per[k] ?? 0) + 1;
+            r.add(x);
+          }
+        }
       } catch (_) {}
+      if (r.length < 6) {
+        try {
+          r = await slice(math.Random().nextInt(1500));
+        } catch (_) {}
+      }
       if (r.length < 6) r = await slice(0);
       pool = r;
     } catch (_) {}
@@ -324,7 +351,7 @@ class _HomeVideosState extends State<HomeVideos> {
     _list = [
       for (final x in l)
         if (seen.add('${x['course_id']}')) x
-    ].take(12).toList();
+    ].take(RemoteUi.limit('home_videos_count', 12).round().clamp(1, 60)).toList();
   }
 
   @override
