@@ -1,4 +1,5 @@
 import 'file_import_screen.dart';
+import 'archive_video_import_screen.dart';
 import 'youtube_import_screen.dart';
 import '../../core/search_norm.dart';
 import 'package:flutter/material.dart';
@@ -294,6 +295,19 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
               ),
             ),
           ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+          child: SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => Navigator.of(context)
+                  .push(MaterialPageRoute<void>(builder: (_) => const ArchiveVideoImportScreen()))
+                  .then((_) => _load()),
+              icon: const Icon(Icons.cloud_download_outlined),
+              label: const Text('استيراد فيديو من Internet Archive'),
+            ),
+          ),
         ),
         Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 0), child: _filters(s)),
         Expanded(child: courses == null
