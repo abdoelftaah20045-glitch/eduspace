@@ -199,12 +199,10 @@ Deno.serve(async (req: Request) => {
               ['mit ocw', 'المصدر: MIT OpenCourseWare · CC BY-NC-SA 4.0'],
               ['open yale', 'المصدر: Open Yale Courses · CC BY-NC-SA 3.0'],
               ['khan academy', 'المصدر: Khan Academy · CC BY-NC-SA'],
-              ['nafham', 'المصدر: Nafham'],
-              ['egyptian madrasa', 'المصدر: Egyptian Madrasa'],
             ];
             const chLow = String(p.channel || '').toLowerCase();
             const hit = known.find((k) => chLow.includes(k[0]));
-            const srcNote: string = hit ? hit[1] : (p.channel ? `المصدر: ${p.channel}` : '');
+            const srcNote: string = hit ? hit[1] : '';
             const baseRow = {
               title: p.title, description: `${p.channel ? p.channel + ' - ' : ''}${p.videos.length} درس, ${hours.toFixed(1)} ساعة`,
               field: cat, instructor_name: p.channel, cover_url: `https://i.ytimg.com/vi/${p.videos[0].id}/hqdefault.jpg`,
