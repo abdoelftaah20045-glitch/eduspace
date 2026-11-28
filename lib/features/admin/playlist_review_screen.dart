@@ -83,6 +83,7 @@ class _PlaylistReviewScreenState extends State<PlaylistReviewScreen> {
                   : () {
                       for (final r in rows) {
                         r.publish = _publish;
+                        if (r.source == null && _autoSource(r).isNotEmpty) r.source = _autoSource(r);
                       }
                       Navigator.of(context).pop(true);
                     },
