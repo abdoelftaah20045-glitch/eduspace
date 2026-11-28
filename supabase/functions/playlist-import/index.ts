@@ -194,12 +194,28 @@ Deno.serve(async (req: Request) => {
           }
           if (!courseId) {
             const hours = p.videos.reduce((a, v) => a + v.seconds, 0) / 3600;
-            const { data: c, error } = await db.from('courses').insert({
+            const known: [string, string][] = [
+              ['mit opencourseware', 'المصدر: MIT OpenCourseWare · CC BY-NC-SA 4.0'],
+              ['mit ocw', 'المصدر: MIT OpenCourseWare · CC BY-NC-SA 4.0'],
+              ['open yale', 'المصدر: Open Yale Courses · CC BY-NC-SA 3.0'],
+              ['khan academy', 'المصدر: Khan Academy · CC BY-NC-SA'],
+              ['nafham', 'المصدر: Nafham'],
+              ['egyptian madrasa', 'المصدر: Egyptian Madrasa'],
+            ];
+            const chLow = String(p.channel || '').toLowerCase();
+            const hit = known.find((k) => chLow.includes(k[0]));
+            const srcNote: string = hit ? hit[1] : (p.channel ? `المصدر: ${p.channel}` : '');
+            const baseRow = {
               title: p.title, description: `${p.channel ? p.channel + ' - ' : ''}${p.videos.length} درس, ${hours.toFixed(1)} ساعة`,
               field: cat, instructor_name: p.channel, cover_url: `https://i.ytimg.com/vi/${p.videos[0].id}/hqdefault.jpg`,
               hours: Number(hours.toFixed(1)), price: 0, status: 'draft', created_by: job.created_by, tenant_id: job.tenant_id,
               ...(it.level ? { level: it.level } : {}), ...(it.lang ? { language: it.lang } : {}),
-            }).select('id').single();
+            };
+            // source_note exists after SQL part51; fall back to the plain row before it.
+            let { data: c, error } = await db.from('courses').insert({ ...baseRow, ...(srcNote ? { source_note: srcNote } : {}) }).select('id').single();
+            if (error && srcNote) {
+              ({ data: c, error } = await db.from('courses').insert(baseRow).select('id').single());
+            }
             if (error || !c) throw new Error('course: ' + String(error?.message ?? ''));
             courseId = String(c.id);
           }

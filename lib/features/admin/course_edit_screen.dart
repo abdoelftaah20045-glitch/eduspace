@@ -25,6 +25,8 @@ class _CourseEditScreenState extends State<CourseEditScreen> {
       TextEditingController(text: widget.course?['field'] as String? ?? '');
   late final _instructor = TextEditingController(
       text: widget.course?['instructor_name'] as String? ?? '');
+  late final _source = TextEditingController(
+      text: widget.course?['source_note'] as String? ?? '');
   late final _cover = TextEditingController(
       text: widget.course?['cover_url'] as String? ?? '');
   late final _skills = TextEditingController(
@@ -168,6 +170,9 @@ class _CourseEditScreenState extends State<CourseEditScreen> {
           for (final x in _skills.text.split(RegExp(r'[,،]')))
             if (x.trim().isNotEmpty) x.trim()
         ],
+      // Optional override (SQL part51); empty = automatic from the channel.
+      if ((widget.course?.containsKey('source_note') ?? false) || _source.text.trim().isNotEmpty)
+        'source_note': _source.text.trim().isEmpty ? null : _source.text.trim(),
       if (_effort.text.trim().isNotEmpty) 'effort': _effort.text.trim(),
       if (_goals.text.trim().isNotEmpty) 'goals': _goals.text.trim(),
       if (int.tryParse(_maxStudents.text.trim()) != null)
@@ -225,6 +230,12 @@ class _CourseEditScreenState extends State<CourseEditScreen> {
             TextFormField(
               controller: _instructor,
               decoration: InputDecoration(labelText: s.t('instructor')),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _source,
+              decoration: const InputDecoration(
+                  labelText: 'المصدر والترخيص (اختياري، فاضي = تلقائي)'),
             ),
             const SizedBox(height: 12),
             TextFormField(

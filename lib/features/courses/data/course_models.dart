@@ -33,6 +33,7 @@ class Course {
     this.availableAt,
     this.availableUntil,
     this.skills = const [],
+    this.sourceNote,
     this.discountPercent,
     this.discountStartsAt,
     this.discountEndsAt,
@@ -69,6 +70,9 @@ class Course {
   final DateTime? availableAt;
   final DateTime? availableUntil;
   final List<String> skills;
+
+  /// Source and license text (column source_note); empty = derived from the channel.
+  final String? sourceNote;
   final double? discountPercent;
   final DateTime? discountStartsAt;
   final DateTime? discountEndsAt;
@@ -120,6 +124,7 @@ class Course {
       availableAt: availableAt,
       availableUntil: availableUntil,
       skills: skills,
+      sourceNote: sourceNote,
     );
   }
 
@@ -153,6 +158,7 @@ class Course {
       discountEndsAt:
           DateTime.tryParse('${m['discount_ends_at'] ?? ''}')?.toLocal(),
       skills: [for (final x in (m['skills'] as List? ?? const [])) '$x'],
+      sourceNote: m['source_note'] as String?,
     );
   }
 }

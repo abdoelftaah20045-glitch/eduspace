@@ -3,6 +3,7 @@ import '../../core/maintenance.dart';
 import 'price_view.dart';
 import '../home/home_widgets.dart';
 import 'package:flutter/material.dart';
+import '../../core/course_source.dart';
 import 'lesson_exam_card.dart';
 
 import '../payments/payment_screen.dart';
@@ -412,6 +413,14 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                   ),
                 ]),
               ],
+              if (courseSourceLine(course.sourceNote, course.instructorName).isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(courseSourceLine(course.sourceNote, course.instructorName),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: onNavy.withValues(alpha: .8), fontSize: 12)),
+                ),
               const SizedBox(height: 12),
               Wrap(spacing: 16, runSpacing: 6, children: [
                 if (course.ratingCount > 0)
