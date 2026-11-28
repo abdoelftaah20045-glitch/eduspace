@@ -95,7 +95,7 @@ class _HomeBlockState extends State<HomeBlock> {
         DateTime.now().difference(_allCoursesAt!).inSeconds < 60;
     if (fresh && _allCourses != null) return;
     try {
-      final rows = await CoursesRepository.fetchCourses();
+      final rows = await CoursesRepository.fetchCourses(limit: 1000);
       _allCourses = rows.where((c) => c.status == 'published').toList();
       _allCoursesAt = DateTime.now();
       if (mounted) setState(() => _courses = _allCourses);
@@ -281,7 +281,7 @@ class _HomeBlockState extends State<HomeBlock> {
       list.sort((a, c) => (c.ratingAvg ?? 0).compareTo(a.ratingAvg ?? 0));
     }
     final n = (b['rows'] is num) ? (b['rows'] as num).toInt() : 6;
-    return list.take(n.clamp(1, 30)).toList();
+    return list.take(n.clamp(1, 500)).toList();
   }
 
   Widget _coursesBlock(

@@ -155,7 +155,7 @@ class _HomeSuggestedExamsState extends State<HomeSuggestedExams> {
   static List<Exam> _pool = const [];
   List<Exam> _exams = const [];
 
-  void _pickE() => _exams = ([..._pool]..shuffle(math.Random())).take(RemoteUi.limit('home_exams_count', 8).round().clamp(1, 40)).toList();
+  void _pickE() => _exams = ([..._pool]..shuffle(math.Random())).take(RemoteUi.limit('home_exams_count', 8).round().clamp(1, 100)).toList();
 
   @override
   void initState() {
@@ -234,7 +234,7 @@ class _HomeNewCoursesState extends State<HomeNewCourses> {
         .where((c) => !c.title.contains('مسودة') && !widget.exclude.contains(c.id))
         .toList()
       ..shuffle(math.Random());
-    return l.take(RemoteUi.limit('home_new_courses_count', 8).round().clamp(1, 40)).toList();
+    return l.take(RemoteUi.limit('home_new_courses_count', 8).round().clamp(1, 100)).toList();
   }
 
   @override
@@ -351,7 +351,7 @@ class _HomeVideosState extends State<HomeVideos> {
     _list = [
       for (final x in l)
         if (seen.add('${x['course_id']}')) x
-    ].take(RemoteUi.limit('home_videos_count', 12).round().clamp(1, 60)).toList();
+    ].take(RemoteUi.limit('home_videos_count', 12).round().clamp(1, 100)).toList();
   }
 
   @override
