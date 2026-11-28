@@ -143,7 +143,8 @@ Deno.serve(async (req: Request) => {
       const items = rows.map((r: any) => ({
         line: r.line ?? 0, category: String(r.category ?? ''), url: String(r.url ?? ''), title: String(r.title ?? ''),
         lang: String(r.lang ?? ''), level: String(r.level ?? ''),
-        ...(typeof r.source === 'string' ? { source: r.source.slice(0, 300) } : {}), state: 'wait', note: '', course_id: '', tries: 0,
+        ...(typeof r.source === 'string' ? { source: r.source.slice(0, 300) } : {}),
+        ...(r.publish === true ? { publish: true } : {}), state: 'wait', note: '', course_id: '', tries: 0,
       }));
       const { data: job, error } = await db.from('playlist_jobs').insert({
         tenant_id: tenantId, title: String(body.title ?? '').slice(0, 200), with_desc: body.with_desc !== false,
@@ -254,7 +255,7 @@ Deno.serve(async (req: Request) => {
             const baseRow = {
               title: p.title, description: `${p.channel ? p.channel + ' - ' : ''}${p.videos.length} درس, ${hours.toFixed(1)} ساعة`,
               field: cat, instructor_name: p.channel, cover_url: `https://i.ytimg.com/vi/${p.videos[0].id}/hqdefault.jpg`,
-              hours: Number(hours.toFixed(1)), price: 0, status: 'draft', created_by: job.created_by, tenant_id: job.tenant_id,
+              hours: Number(hours.toFixed(1)), price: 0, status: it.publish === true ? 'published' : 'draft', created_by: job.created_by, tenant_id: job.tenant_id,
               ...(it.level ? { level: it.level } : {}), ...(it.lang ? { language: it.lang } : {}),
             };
             // source_note exists after SQL part51; fall back to the plain row before it.

@@ -3,6 +3,8 @@ import 'archive_video_import_screen.dart';
 import 'youtube_import_screen.dart';
 import '../../core/search_norm.dart';
 import 'package:flutter/material.dart';
+import '../../core/tenant.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/l10n.dart';
 import 'course_content_screen.dart';
@@ -237,6 +239,64 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
     );
   }
 
+  /// Publishes every draft course that has at least one lesson (empty drafts
+  /// stay drafts). Asks first; does not notify students.
+  Future<void> _publishAllDrafts() async {
+    final db = Supabase.instance.client;
+    try {
+      final dr = await db
+          .from('courses')
+          .select('id')
+          .eq('status', 'draft')
+          .eq('tenant_id', TenantContext.id)
+          .limit(4000);
+      final drafts = [for (final r in dr as List) '${(r as Map)['id']}'];
+      final withLessons = <String>{};
+      for (var i = 0; i < drafts.length; i += 150) {
+        final chunk = drafts.sublist(i, i + 150 > drafts.length ? drafts.length : i + 150);
+        final lr = await db.from('lessons').select('course_id').inFilter('course_id', chunk).limit(10000);
+        for (final x in lr as List) {
+          withLessons.add('${(x as Map)['course_id']}');
+        }
+      }
+      final ids = drafts.where(withLessons.contains).toList();
+      if (!mounted) return;
+      if (ids.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('مفيش مسودات فيها دروس')));
+        return;
+      }
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('نشر ${ids.length} كورس مسودة؟'),
+          content: const Text('هتظهر للطلاب في الرئيسية والكورسات. مفيش إشعارات هتتبعت.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('نشر')),
+          ],
+        ),
+      );
+      if (ok != true) return;
+      for (var i = 0; i < ids.length; i += 100) {
+        final chunk = ids.sublist(i, i + 100 > ids.length ? ids.length : i + 100);
+        await db.from('courses').update({
+          'status': 'published',
+          'updated_at': DateTime.now().toIso8601String(),
+        }).inFilter('id', chunk);
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('اتنشر ${ids.length} كورس')));
+      _load();
+    } catch (e) {
+      if (!mounted) return;
+      final t = '$e';
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(t.length > 160 ? t.substring(0, 160) : t)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -295,6 +355,17 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
               ),
             ),
           ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+          child: SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _publishAllDrafts,
+              icon: const Icon(Icons.cloud_download_outlined),
+              label: const Text('نشر كل المسودات اللي فيها دروس'),
+            ),
+          ),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),

@@ -32,6 +32,7 @@ class ImportRow {
   String note;
   String courseId;
   String review; // '' = waiting for review, approved, rejected
+  bool publish = false; // publish right after import (set in the review step)
   String? source; // null = automatic (known licensed sources), '' = none
 
   Map<String, dynamic> toJson() => {
@@ -227,6 +228,7 @@ class ImportJob extends ChangeNotifier {
               'lang': r.language,
               'level': r.level,
               if (r.source != null) 'source': r.source,
+              if (r.publish) 'publish': true,
             }
         ],
       );

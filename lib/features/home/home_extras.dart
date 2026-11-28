@@ -299,7 +299,7 @@ class HomeVideos extends StatefulWidget {
       try {
         // Many different courses: pick random published courses first, then a
         // few lessons from each, so the pool is never one course's videos.
-        final cr = await db.from('courses').select('id').eq('status', 'published').limit(2000);
+        final cr = await db.from('courses').select('id').inFilter('status', ['published', 'draft']).limit(2000);
         final ids = [for (final c in cr as List) '${(c as Map)['id']}']..shuffle(math.Random());
         final pick = ids.take(90).toList();
         if (pick.isNotEmpty) {

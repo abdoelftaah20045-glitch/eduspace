@@ -19,6 +19,7 @@ class _PlaylistReviewScreenState extends State<PlaylistReviewScreen> {
   final Map<String, Map<String, dynamic>> _info = {};
   bool _loading = true;
   bool _noPreview = false;
+  bool _publish = false;
 
   List<ImportRow> get _rows =>
       widget.job.rows.where((r) => r.status == 'wait').toList();
@@ -62,12 +63,26 @@ class _PlaylistReviewScreenState extends State<PlaylistReviewScreen> {
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
-              onPressed: rows.isEmpty ? null : () => Navigator.of(context).pop(true),
+              onPressed: rows.isEmpty
+                  ? null
+                  : () {
+                      for (final r in rows) {
+                        r.publish = _publish;
+                      }
+                      Navigator.of(context).pop(true);
+                    },
               icon: const Icon(Icons.cloud_download_outlined),
               label: Text('تأكيد واستيراد الكل (${rows.length})'),
             ),
           ),
-          const SizedBox(height: 8),
+          SwitchListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+            value: _publish,
+            onChanged: (v) => setState(() => _publish = v),
+            title: const Text('نشر الكورسات تلقائيًا بعد الاستيراد'),
+            subtitle: const Text(
+                'مقفول = تتحفظ كمسودة (الطلاب مش بيشوفوها). شغّله عشان تظهر في الرئيسية فورًا.'),
+          ),
           if (_loading) const LinearProgressIndicator(),
           if (_noPreview)
             const Padding(
