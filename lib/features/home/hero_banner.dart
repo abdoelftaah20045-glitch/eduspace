@@ -6,7 +6,8 @@ import '../../core/cached_avatar.dart';
 
 /// One slide of the Home hero carousel.
 class HeroSlide {
-  const HeroSlide({required this.title, this.subtitle = '', this.image, this.cta = '', required this.onTap});
+  const HeroSlide({required this.title, this.subtitle = '', this.image, this.fallbackImage, this.cta = '', required this.onTap});
+  final String? fallbackImage;
   final String title;
   final String subtitle;
   final String? image;
@@ -14,35 +15,45 @@ class HeroSlide {
   final VoidCallback onTap;
 }
 
-/// Auto-playing hero banner. Slides go forward to the end, then back
-/// (ping-pong). Pauses while the user touches it. Shows dots.
+/// Auto-playing hero banner. [fixed] slides (admin banners) come first, then
+/// video slides from [more]. It only goes forward: when the end is near, a
+/// new batch of different videos is appended, so every rotation shows other
+/// videos. Pauses while the user touches it. Wide screens (tablets) get a
+/// narrower, 16:9 slide centred in the page.
 class HeroBanner extends StatefulWidget {
-  const HeroBanner({super.key, required this.slides});
-  final List<HeroSlide> slides;
+  const HeroBanner({super.key, required this.fixed, required this.more, this.batch = 5});
+  final List<HeroSlide> fixed;
+  final List<HeroSlide> Function(int n) more;
+  final int batch;
 
   @override
   State<HeroBanner> createState() => _HeroBannerState();
 }
 
 class _HeroBannerState extends State<HeroBanner> {
-  final _page = PageController(viewportFraction: .92);
+  PageController _page = PageController(viewportFraction: .92);
+  double _vf = .92;
   Timer? _timer;
   int _index = 0;
-  int _dir = 1;
   bool _touching = false;
+  late List<HeroSlide> _slides;
+  late int _cycle;
 
   @override
   void initState() {
     super.initState();
-    if (widget.slides.length > 1) {
-      _timer = Timer.periodic(const Duration(seconds: 4), (_) {
-        if (_touching || !mounted || !_page.hasClients) return;
-        final n = widget.slides.length;
-        if (_index + _dir >= n || _index + _dir < 0) _dir = -_dir;
-        _page.animateToPage(_index + _dir,
-            duration: const Duration(milliseconds: 550), curve: Curves.easeInOutCubic);
-      });
-    }
+    _slides = [...widget.fixed, ...widget.more(widget.batch)];
+    _cycle = _slides.length;
+    _timer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (_touching || !mounted || !_page.hasClients || _slides.length < 2) return;
+      if (_index + 2 >= _slides.length) {
+        final extra = widget.more(widget.batch);
+        if (extra.isNotEmpty) setState(() => _slides = [..._slides, ...extra]);
+      }
+      if (_index + 1 >= _slides.length) return;
+      _page.animateToPage(_index + 1,
+          duration: const Duration(milliseconds: 550), curve: Curves.easeInOutCubic);
+    });
   }
 
   @override
@@ -52,25 +63,39 @@ class _HeroBannerState extends State<HeroBanner> {
     super.dispose();
   }
 
+  void _setFraction(double vf) {
+    if ((vf - _vf).abs() < .001) return;
+    final old = _page;
+    _vf = vf;
+    _page = PageController(viewportFraction: vf, initialPage: _index);
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (widget.slides.isEmpty) return const SizedBox.shrink();
+    if (_slides.isEmpty) return const SizedBox.shrink();
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
-      child: Column(children: [
+      child: LayoutBuilder(builder: (context, box) {
+        final w = box.maxWidth;
+        final wide = w >= 600;
+        _setFraction(wide ? .62 : .92);
+        final h = wide ? ((w * .62 - 8) * 9 / 16).clamp(190.0, 400.0) : 170.0;
+        final n = _cycle > 0 ? _cycle : _slides.length;
+        return Column(children: [
         SizedBox(
-          height: 170,
+          height: h,
           child: Listener(
             onPointerDown: (_) => _touching = true,
             onPointerUp: (_) => _touching = false,
             onPointerCancel: (_) => _touching = false,
             child: PageView.builder(
               controller: _page,
-              itemCount: widget.slides.length,
+              itemCount: _slides.length,
               onPageChanged: (i) => setState(() => _index = i),
               itemBuilder: (_, i) {
-                final s = widget.slides[i];
+                final s = _slides[i];
                 final img = s.image ?? '';
                 return Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -84,7 +109,13 @@ class _HeroBannerState extends State<HeroBanner> {
                           CachedImage(img,
                               fit: BoxFit.cover,
                               width: double.infinity,
-                              errorBuilder: (_, __, ___) => Container(color: scheme.primaryContainer))
+                              errorBuilder: (_, __, ___) => (s.fallbackImage ?? '').isNotEmpty
+                                  ? CachedImage(s.fallbackImage!,
+                                      fit: BoxFit.cover,
+                                      width: double.infinity,
+                                      errorBuilder: (_, __, ___) =>
+                                          Container(color: scheme.primaryContainer))
+                                  : Container(color: scheme.primaryContainer))
                         else
                           Container(
                               decoration: BoxDecoration(
@@ -111,15 +142,15 @@ class _HeroBannerState extends State<HeroBanner> {
                                 Text(s.title,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                         color: Colors.white,
-                                        fontSize: 18,
+                                        fontSize: wide ? 22 : 18,
                                         fontWeight: FontWeight.w800)),
                                 if (s.subtitle.isNotEmpty)
                                   Text(s.subtitle,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+                                      style: TextStyle(color: Colors.white70, fontSize: wide ? 14.5 : 12.5)),
                                 if (s.cta.isNotEmpty) ...[
                                   const SizedBox(height: 8),
                                   Container(
@@ -144,22 +175,23 @@ class _HeroBannerState extends State<HeroBanner> {
             ),
           ),
         ),
-        if (widget.slides.length > 1) ...[
+        if (n > 1) ...[
           const SizedBox(height: 8),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            for (var i = 0; i < widget.slides.length; i++)
+            for (var i = 0; i < n; i++)
               AnimatedContainer(
                 duration: const Duration(milliseconds: 250),
                 margin: const EdgeInsets.symmetric(horizontal: 3),
-                width: i == _index ? 18 : 6,
+                width: i == _index % n ? 18 : 6,
                 height: 6,
                 decoration: BoxDecoration(
-                    color: i == _index ? scheme.primary : scheme.outlineVariant,
+                    color: i == _index % n ? scheme.primary : scheme.outlineVariant,
                     borderRadius: BorderRadius.circular(3)),
               ),
           ]),
         ],
-      ]),
+        ]);
+      }),
     );
   }
 }

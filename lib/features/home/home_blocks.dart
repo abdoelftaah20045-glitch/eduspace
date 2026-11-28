@@ -16,6 +16,8 @@ import '../qbank/question_bank_screen.dart';
 import '../schedule/schedule_screen.dart';
 import '../support/support_screen.dart';
 import 'hero_banner.dart';
+import 'home_extras.dart';
+import 'dart:math' as math;
 
 /// Where a block or tile can lead. Stored as text so admins can set it.
 /// 'screen:courses' | 'screen:lives' | ... | 'course:<id>' | 'https://...'
@@ -156,20 +158,7 @@ class _HomeBlockState extends State<HomeBlock> {
             onTap: () => openHomeLink(context, '${x['link'] ?? ''}')));
       }
     }
-    final cs = [...(_courses ?? const <Course>[])]
-      ..sort((a, c) => (c.ratingAvg ?? 0).compareTo(a.ratingAvg ?? 0));
-    final ar = Localizations.localeOf(context).languageCode == 'ar';
-    for (final c in cs.take(5)) {
-      if ((c.coverUrl ?? '').isEmpty) continue;
-      slides.add(HeroSlide(
-          title: c.title,
-          subtitle: c.instructorName ?? '',
-          image: c.coverUrl,
-          cta: ar ? 'ابدأ الآن' : 'Start now',
-          onTap: () => openHomeLink(context, 'course:${c.id}')));
-    }
-    if (slides.isEmpty) return const SizedBox.shrink();
-    return HeroBanner(slides: slides);
+    return _HeroVideos(fixed: slides);
   }
 
   Widget _banner(BuildContext context, Map<String, dynamic> b) {
@@ -510,6 +499,20 @@ class _HomeBlockState extends State<HomeBlock> {
   }
 }
 
+/// These three blocks are real Home sections now (home.best / home.new_list /
+/// home.free in the admin layout), so they are ordered like every other section.
+const kHomeSectionBlockIds = {'d_best', 'd_new', 'd_free'};
+
+/// The saved (or default) config of one of those blocks; null when the admin
+/// removed or disabled it in the block builder.
+Map<String, dynamic>? homeSectionBlock(String id) {
+  final source = RemoteUi.homeBlocksSet ? RemoteUi.homeBlocks : defaultHomeBlocks;
+  for (final b in source) {
+    if (b['id'] == id) return b['enabled'] == false ? null : b;
+  }
+  return null;
+}
+
 /// Puts the admin's custom blocks between the built-in Home sections.
 /// A block's `at` is the number of built-in sections before it (0 = top).
 List<Widget> mergeHomeBlocks(List<List<Widget>> sections) {
@@ -520,6 +523,7 @@ List<Widget> mergeHomeBlocks(List<List<Widget>> sections) {
       <String, dynamic>{'id': 'auto_hero', 'type': 'hero', 'at': 0},
     for (final b in source)
       if (b['enabled'] != false &&
+          !kHomeSectionBlockIds.contains(b['id']) &&
           b['type'] != 'categories' &&
           !(hasHero && b['type'] == 'banner'))
         b,
@@ -544,3 +548,67 @@ const List<Map<String, dynamic>> defaultHomeBlocks = [
   {'id': 'd_new', 'type': 'courses', 'title': 'أحدث الكورسات', 'at': 6, 'rows': 8, 'style': 'row', 'source': 'latest'},
   {'id': 'd_free', 'type': 'courses', 'title': 'كورسات مجانية', 'at': 7, 'rows': 8, 'style': 'row', 'source': 'free'},
 ];
+
+
+/// Hero carousel that rotates through different lesson VIDEOS: each batch is a
+/// fresh shuffle of the shared pool (one video per course), never the same
+/// fixed courses. Admin banner images stay first.
+class _HeroVideos extends StatefulWidget {
+  const _HeroVideos({required this.fixed});
+  final List<HeroSlide> fixed;
+
+  @override
+  State<_HeroVideos> createState() => _HeroVideosState();
+}
+
+class _HeroVideosState extends State<_HeroVideos> {
+  bool _ready = HomeVideos.pool.isNotEmpty;
+  List<Map<String, dynamic>> _order = [];
+  int _cursor = 0;
+
+  static String? _yt(String? url) => url == null
+      ? null
+      : RegExp(r'(?:youtu\.be/|v=|/embed/|/live/|/shorts/)([A-Za-z0-9_-]{11})')
+          .firstMatch(url)
+          ?.group(1);
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_ready) {
+      HomeVideos.ensurePool().then((_) {
+        if (mounted) setState(() => _ready = true);
+      });
+    }
+  }
+
+  List<HeroSlide> _more(int n) {
+    if (HomeVideos.pool.isEmpty) return const [];
+    final out = <HeroSlide>[];
+    final seen = <String>{};
+    var guard = 0;
+    while (out.length < n && guard++ < HomeVideos.pool.length * 2 + n) {
+      if (_cursor >= _order.length) {
+        _order = [...HomeVideos.pool]..shuffle(math.Random());
+        _cursor = 0;
+      }
+      final x = _order[_cursor++];
+      final id = _yt('${x['media_url']}');
+      if (id == null || !seen.add('${x['course_id']}')) continue;
+      final cn = (x['courses'] is Map) ? '${x['courses']['title'] ?? ''}' : '';
+      out.add(HeroSlide(
+          title: '${x['title']}',
+          subtitle: cn,
+          image: 'https://i.ytimg.com/vi/$id/maxresdefault.jpg',
+          fallbackImage: 'https://i.ytimg.com/vi/$id/hqdefault.jpg',
+          onTap: () => openHomeLink(context, 'course:${x['course_id']}')));
+    }
+    return out;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_ready && widget.fixed.isEmpty) return const SizedBox.shrink();
+    return HeroBanner(key: ValueKey(_ready), fixed: widget.fixed, more: _more);
+  }
+}

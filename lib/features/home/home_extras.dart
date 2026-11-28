@@ -275,6 +275,34 @@ class HomeVideos extends StatefulWidget {
   /// Emptied on pull-to-refresh so the next build fetches a new random slice.
   static List<Map<String, dynamic>> pool = [];
 
+  /// Fills [pool] once (random slice of lessons that have a YouTube video).
+  static Future<void> ensurePool() async {
+    if (pool.isNotEmpty) return;
+    final db = Supabase.instance.client;
+    String? yt(String? url) => url == null
+        ? null
+        : RegExp(r'(?:youtu\.be/|v=|/embed/|/live/|/shorts/)([A-Za-z0-9_-]{11})').firstMatch(url)?.group(1);
+    Future<List<Map<String, dynamic>>> slice(int off) async {
+      final r = await db
+          .from('lessons')
+          .select('id,title,course_id,media_url,courses(title)')
+          .not('media_url', 'is', null)
+          .range(off, off + 79);
+      return List<Map<String, dynamic>>.from(r as List)
+          .where((x) => yt('${x['media_url']}') != null)
+          .toList();
+    }
+
+    try {
+      var r = <Map<String, dynamic>>[];
+      try {
+        r = await slice(math.Random().nextInt(1500));
+      } catch (_) {}
+      if (r.length < 6) r = await slice(0);
+      pool = r;
+    } catch (_) {}
+  }
+
   @override
   State<HomeVideos> createState() => _HomeVideosState();
 }
@@ -310,6 +338,11 @@ class _HomeVideosState extends State<HomeVideos> {
   }
 
   Future<void> _fetch() async {
+    await HomeVideos.ensurePool();
+    if (mounted) setState(_pick);
+  }
+
+  Future<void> _fetchOld() async {
     final db = Supabase.instance.client;
     Future<List<Map<String, dynamic>>> slice(int off) async {
       final r = await db
