@@ -220,7 +220,7 @@ class _FileImportScreenState extends State<FileImportScreen> {
     try {
       final table = parseTable(f.name, await f.readAsBytes());
       if (table.isEmpty) throw 'empty';
-      var cCat = 0, cUrl = 1, cTitle = -1, cLang = -1, cLevel = -1;
+      var cCat = 0, cUrl = 1, cTitle = -1, cLang = -1, cLevel = -1, cChan = -1, cLic = -1;
       var start = 0;
       final head = table.first.map((x) => x.toLowerCase().trim()).toList();
       int find(List<String> keys) =>
@@ -229,10 +229,15 @@ class _FileImportScreenState extends State<FileImportScreen> {
       if (hasHead) {
         start = 1;
         final a = find(['category', 'section', 'تصنيف', 'قسم', 'فئة']);
-        final b = find(['playlist', 'url', 'link', 'رابط']);
-        if (a >= 0) cCat = a;
+        var b = find(['url', 'link', 'رابط']);
+        if (b < 0) {
+          b = head.indexWhere((h) => h.contains('playlist') && !h.contains('title'));
+        }
+        cCat = a;
         if (b >= 0) cUrl = b;
         cTitle = find(['title', 'name', 'عنوان', 'اسم']);
+        cChan = find(['channel', 'قناة']);
+        cLic = find(['license', 'licence', 'ترخيص', 'رخصة']);
         cLang = find(['lang', 'لغة']);
         cLevel = find(['level', 'مستوى']);
       }
@@ -255,13 +260,21 @@ class _FileImportScreenState extends State<FileImportScreen> {
           if (url.isEmpty && cat.isNotEmpty) lastCat = cat;
           if (url.isEmpty) continue;
         }
-        rows.add(ImportRow(
+        final row = ImportRow(
             i + 1,
             cat.isNotEmpty ? cat : lastCat,
             url,
             at(r, cTitle),
             _normLang(at(r, cLang)),
-            _normLevel(at(r, cLevel))));
+            _normLevel(at(r, cLevel)));
+        final chan = at(r, cChan);
+        var lic = at(r, cLic);
+        if (chan.isNotEmpty && lic.isNotEmpty) {
+          final k = lic.indexOf(' (');
+          if (k > 0) lic = lic.substring(0, k);
+          row.source = 'المصدر: $chan · $lic';
+        }
+        rows.add(row);
       }
       _job.setRows(rows, f.name);
       setState(() => _error = rows.isEmpty ? s.t('fi_empty') : '');
