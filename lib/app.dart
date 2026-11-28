@@ -10,6 +10,7 @@ import 'core/l10n.dart';
 import 'core/theme.dart';
 import 'features/ai/ai_fab.dart';
 import 'features/auth/auth_gate.dart';
+import 'features/home/home_shell.dart';
 import 'features/splash/splash_screen.dart';
 
 class EduSpaceApp extends StatelessWidget {
@@ -27,6 +28,7 @@ class EduSpaceApp extends StatelessWidget {
         return MaterialApp(
           scaffoldMessengerKey: AdminToolsRepository.messengerKey,
           navigatorKey: rootNavigatorKey,
+          navigatorObservers: [HomeReshuffleObserver()],
           title: 'Deki',
           debugShowCheckedModeBanner: false,
           locale: AppState.instance.locale.value,

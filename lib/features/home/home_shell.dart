@@ -51,6 +51,16 @@ class _CoursesTabHook {
 /// from the data already in memory.
 final ValueNotifier<int> _homeReshuffle = ValueNotifier(0);
 
+/// Reshuffles Home each time a full page is closed and the user lands back on it.
+class HomeReshuffleObserver extends NavigatorObserver {
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route is PageRoute && previousRoute is PageRoute && previousRoute.isFirst) {
+      _homeReshuffle.value++;
+    }
+  }
+}
+
 /// Bottom navigation shell: Home / Courses / Exams / Account.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -186,12 +196,32 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
   int _vid = 0;
   List<Course> _mentorPool = [];
   List<Course> _allCourses = [];
+  /// Round-robin across ALL categories (random order inside each), so the
+  /// "All" Discover list is never one subject even after a huge import.
+  static List<Course> _mixByField(List<Course> all, math.Random rnd) {
+    final groups = <String, List<Course>>{};
+    for (final c in all) {
+      groups.putIfAbsent((c.field ?? '').trim(), () => []).add(c);
+    }
+    final keys = groups.keys.toList()..shuffle(rnd);
+    for (final g in groups.values) {
+      g.shuffle(rnd);
+    }
+    final out = <Course>[];
+    for (var i = 0; out.length < all.length; i++) {
+      for (final k in keys) {
+        final g = groups[k]!;
+        if (i < g.length) out.add(g[i]);
+      }
+    }
+    return out;
+  }
+
   void _reshuffleHome() {
     if (!mounted || _allCourses.isEmpty) return;
     final rnd = math.Random();
-    final rest = _allCourses.skip(4).toList()..shuffle(rnd);
     setState(() {
-      _trending = [..._allCourses.take(4), ...rest.take(26)];
+      _trending = _mixByField(_allCourses, rnd).take(30).toList();
       _mentorPool = [..._allCourses]..shuffle(rnd);
       _fieldCourses.clear();
       _vid++;
@@ -262,11 +292,9 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
       var pool = _mentorPool;
       if (_trending.isEmpty || _dirty) {
         try {
-          final all = await CoursesRepository.fetchCourses(limit: 400);
+          final all = await CoursesRepository.fetchCourses(limit: 1000);
           final rnd = math.Random();
-          final fresh = all.take(4).toList();
-          final rest = all.skip(4).toList()..shuffle(rnd);
-          trending = [...fresh, ...rest.take(26)];
+          trending = _mixByField(all, rnd).take(30).toList();
           pool = [...all]..shuffle(rnd);
           _allCourses = all;
           CoursesScreen.cache = all;

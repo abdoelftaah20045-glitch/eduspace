@@ -42,6 +42,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       (Icons.lightbulb_outline, s.t('onboarding_1_title'), s.t('onboarding_1_sub')),
       (Icons.groups_outlined, s.t('onboarding_2_title'), s.t('onboarding_2_sub')),
       (Icons.emoji_events_outlined, s.t('onboarding_3_title'), s.t('onboarding_3_sub')),
+      (Icons.verified_outlined, s.t('onboarding_4_title'), s.t('onboarding_4_sub')),
     ];
     final last = _page == pages.length - 1;
     return Scaffold(
@@ -62,60 +63,96 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 onPageChanged: (i) => setState(() => _page = i),
                 itemBuilder: (context, i) {
                   final (icon, title, sub) = pages[i];
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 200,
-                          height: 200,
-                          decoration: BoxDecoration(
-                            color: scheme.primary.withValues(alpha: .1),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Center(
-                            child: Container(
-                              width: 130,
-                              height: 130,
-                              decoration: BoxDecoration(
-                                color: scheme.primary,
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: scheme.primary.withValues(alpha: .35),
-                                    blurRadius: 30,
-                                    offset: const Offset(0, 14),
+                  return AnimatedBuilder(
+                    animation: _pager,
+                    builder: (context, _) {
+                      double d = 0;
+                      if (_pager.hasClients && _pager.position.haveDimensions) {
+                        d = ((_pager.page ?? i.toDouble()) - i).abs().clamp(0.0, 1.0);
+                      }
+                      final t = 1 - d;
+                      return Opacity(
+                        opacity: (0.25 + 0.75 * t).clamp(0.0, 1.0),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 28),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Transform.scale(
+                                scale: 0.8 + 0.2 * t,
+                                child: Container(
+                                  width: 230,
+                                  height: 230,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: RadialGradient(colors: [
+                                      scheme.primary.withValues(alpha: .18),
+                                      scheme.primary.withValues(alpha: .04),
+                                    ]),
                                   ),
-                                ],
+                                  child: Center(
+                                    child: Container(
+                                      width: 140,
+                                      height: 140,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                          colors: [
+                                            scheme.primary,
+                                            Color.lerp(scheme.primary,
+                                                scheme.tertiary, .55)!,
+                                          ],
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: scheme.primary
+                                                .withValues(alpha: .38),
+                                            blurRadius: 34,
+                                            offset: const Offset(0, 16),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Icon(icon,
+                                          size: 66, color: scheme.onPrimary),
+                                    ),
+                                  ),
+                                ),
                               ),
-                              child: Icon(icon,
-                                  size: 64, color: scheme.onPrimary),
-                            ),
+                              const SizedBox(height: 44),
+                              Transform.translate(
+                                offset: Offset(0, 24 * d),
+                                child: Text(
+                                  title,
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall
+                                      ?.copyWith(
+                                          fontWeight: FontWeight.w800,
+                                          height: 1.3),
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Transform.translate(
+                                offset: Offset(0, 36 * d),
+                                child: Text(
+                                  sub,
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyLarge
+                                      ?.copyWith(
+                                          color: scheme.onSurfaceVariant,
+                                          height: 1.7),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 40),
-                        Text(
-                          title,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context)
-                              .textTheme
-                              .headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          sub,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium
-                              ?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                  height: 1.6),
-                        ),
-                      ],
-                    ),
+                      );
+                    },
                   );
                 },
               ),

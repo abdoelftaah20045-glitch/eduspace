@@ -1,4 +1,5 @@
 import 'file_import_screen.dart';
+import 'admin_duplicates_screen.dart';
 import 'archive_video_import_screen.dart';
 import 'youtube_import_screen.dart';
 import '../../core/search_norm.dart';
@@ -355,6 +356,19 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
               ),
             ),
           ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+          child: SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => Navigator.of(context)
+                  .push(MaterialPageRoute<void>(builder: (_) => const AdminDuplicatesScreen()))
+                  .then((_) => _load()),
+              icon: const Icon(Icons.verified_outlined),
+              label: const Text('فحص المكرر'),
+            ),
+          ),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),

@@ -649,8 +649,7 @@ class _HeroVideosState extends State<_HeroVideos> {
       out.add(HeroSlide(
           title: '${x['title']}',
           subtitle: cn,
-          image: 'https://i.ytimg.com/vi/$id/maxresdefault.jpg',
-          fallbackImage: 'https://i.ytimg.com/vi/$id/hqdefault.jpg',
+          image: 'https://i.ytimg.com/vi/$id/hqdefault.jpg',
           onTap: () => openHomeLink(context, 'course:${x['course_id']}')));
     }
     return out;

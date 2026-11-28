@@ -10,7 +10,7 @@ class AppState {
   static final AppState instance = AppState._();
 
   final locale = ValueNotifier<Locale>(const Locale('ar'));
-  final themeMode = ValueNotifier<ThemeMode>(ThemeMode.system);
+  final themeMode = ValueNotifier<ThemeMode>(ThemeMode.light);
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -23,7 +23,8 @@ class AppState {
     themeMode.value = switch (theme) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
-      _ => ThemeMode.system,
+      'system' => ThemeMode.system,
+      _ => ThemeMode.light, // fresh install starts in light mode
     };
   }
 

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../core/cached_avatar.dart';
 import '../../core/remote_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../courses/course_details_screen.dart';
@@ -348,10 +349,20 @@ class _HomeVideosState extends State<HomeVideos> {
     final l = [...HomeVideos.pool]..shuffle(math.Random());
     // One video per course so the same course never repeats in the row.
     final seen = <String>{};
-    _list = [
+    final want = RemoteUi.limit('home_videos_count', 12).round().clamp(1, 100);
+    final picked = [
       for (final x in l)
         if (seen.add('${x['course_id']}')) x
-    ].take(RemoteUi.limit('home_videos_count', 12).round().clamp(1, 100)).toList();
+    ].take(want).toList();
+    // Few courses available: fill with more lessons so the row is never one video.
+    if (picked.length < want) {
+      final ids = {for (final x in picked) '${x['id']}'};
+      for (final x in l) {
+        if (picked.length >= want) break;
+        if (ids.add('${x['id']}')) picked.add(x);
+      }
+    }
+    _list = picked;
   }
 
   @override
@@ -398,8 +409,10 @@ class _HomeVideosState extends State<HomeVideos> {
     if (_list.isEmpty) return const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _title(context, 'فيديوهات من الكورسات'),
-      SizedBox(
-        height: 168,
+      LayoutBuilder(builder: (context, box) {
+        final tw = box.maxWidth >= 600 ? 280.0 : 190.0;
+        return SizedBox(
+        height: tw * 9 / 16 + 62,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           itemCount: _list.length,
@@ -413,13 +426,14 @@ class _HomeVideosState extends State<HomeVideos> {
               onTap: () => Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => CourseDetailsScreen(courseId: '${x['course_id']}'))),
               child: SizedBox(
-                width: 190,
+                width: tw,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: AspectRatio(
                       aspectRatio: 16 / 9,
-                      child: Image.network('https://i.ytimg.com/vi/$id/hqdefault.jpg',
+                      child: CachedImage('https://i.ytimg.com/vi/$id/hqdefault.jpg',
+                          cacheWidth: 560,
                           fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) => const ColoredBox(color: Colors.black12)),
                     ),
@@ -439,7 +453,8 @@ class _HomeVideosState extends State<HomeVideos> {
             );
           },
         ),
-      ),
+      );
+      }),
       const SizedBox(height: 20),
     ]);
   }

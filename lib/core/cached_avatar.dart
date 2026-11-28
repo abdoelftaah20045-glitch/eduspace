@@ -104,8 +104,9 @@ class CachedAvatar extends StatelessWidget {
 /// Drop-in for Image.network with the disk/memory cache above.
 class CachedImage extends StatelessWidget {
   const CachedImage(this.url,
-      {super.key, this.fit, this.width, this.height, this.errorBuilder});
+      {super.key, this.fit, this.width, this.height, this.errorBuilder, this.cacheWidth});
   final String url;
+  final int? cacheWidth;
   final BoxFit? fit;
   final double? width;
   final double? height;
@@ -128,6 +129,7 @@ class CachedImage extends StatelessWidget {
         final b = snap.data;
         if (b != null) {
           return Image.memory(b,
+              cacheWidth: cacheWidth,
               fit: fit,
               width: width,
               height: height,

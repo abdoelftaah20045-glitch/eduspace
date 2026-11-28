@@ -107,6 +107,7 @@ class _HeroBannerState extends State<HeroBanner> {
                       child: Stack(fit: StackFit.expand, children: [
                         if (img.isNotEmpty)
                           CachedImage(img,
+                              cacheWidth: wide ? 900 : 720,
                               fit: BoxFit.cover,
                               width: double.infinity,
                               errorBuilder: (_, __, ___) => (s.fallbackImage ?? '').isNotEmpty
