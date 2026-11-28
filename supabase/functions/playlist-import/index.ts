@@ -167,6 +167,11 @@ Deno.serve(async (req: Request) => {
           if (!id) { it.state = 'err'; it.note = 'رابط غير صالح'; await save(); continue; }
           const p = await fetchPlaylist(id, ytKey);
           if (it.title) p.title = it.title;
+          { // the same video listed twice in one playlist is added once
+            const seenV = new Set<string>();
+            const uniq = p.videos.filter((v) => !seenV.has(v.id) && !!seenV.add(v.id));
+            p.videos.length = 0; p.videos.push(...uniq);
+          }
           const cat = dec(it.category ?? '');
           if (cat && !known.has(cat.toLowerCase())) {
             await db.from('categories').insert({ tenant_id: job.tenant_id, kind: 'category', name: cat.trim() });

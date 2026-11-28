@@ -200,10 +200,32 @@ class CoursesRepository {
         .single();
     final course = Course.fromMap(courseMap);
     final sectionsRaw = (courseMap['course_sections'] as List?) ?? const [];
-    final sections = sectionsRaw
+    final sectionsAll = sectionsRaw
         .map((e) => CourseSection.fromMap(Map<String, dynamic>.from(e as Map)))
         .toList()
       ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    // The same video twice in one course is shown once (first one kept).
+    final seenVideos = <String>{};
+    String? videoKey(String? u) {
+      if (u == null || u.trim().isEmpty) return null;
+      final m = RegExp(r'(?:[?&]v=|youtu\.be/|/embed/|/live/|/shorts/)([A-Za-z0-9_-]{11})')
+          .firstMatch(u);
+      return m?.group(1) ?? u.trim();
+    }
+
+    final sections = [
+      for (final sec in sectionsAll)
+        CourseSection(
+          id: sec.id,
+          courseId: sec.courseId,
+          title: sec.title,
+          sortOrder: sec.sortOrder,
+          lessons: [
+            for (final l in sec.lessons)
+              if (videoKey(l.mediaUrl) == null || seenVideos.add(videoKey(l.mediaUrl)!)) l
+          ],
+        )
+    ];
 
     final enrollment = await _c
         .from('enrollments')
