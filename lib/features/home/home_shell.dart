@@ -656,7 +656,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
             if (RemoteUi.visible('home.videos')) HomeVideos(key: ValueKey('hv$_vid')),
       ],
       'home.new_courses': [
-            if (RemoteUi.visible('home.new_courses')) HomeNewCourses(key: ValueKey('nc$_vid')),
+            if (RemoteUi.visible('home.new_courses')) HomeNewCourses(key: ValueKey('nc$_vid'), exclude: {for (final c in _trending) c.id}),
       ],
       'home.exams': [
             if (RemoteUi.visible('home.exams')) HomeSuggestedExams(key: ValueKey('ex$_vid')),

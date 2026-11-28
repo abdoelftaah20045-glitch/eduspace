@@ -29,7 +29,28 @@ class CoursesRepository {
       q = q.or('title.ilike.$pattern,description.ilike.$pattern,field.ilike.$pattern');
     }
     final rows = await q.order('created_at', ascending: false).limit(limit);
-    return _mergeSocial(rows.map((m) {
+    // One entry per course: same id, or the same title and teacher imported
+    // twice (a published copy wins over a draft copy).
+    final byKey = <String, Map<String, dynamic>>{};
+    final order = <String>[];
+    for (final m in rows) {
+      final k = '${m['title']}'.trim().toLowerCase() +
+          '|' +
+          '${m['instructor_name'] ?? ''}'.trim().toLowerCase();
+      final old = byKey[k];
+      if (old == null) {
+        byKey[k] = m;
+        order.add(k);
+      } else if (old['status'] == 'draft' && m['status'] == 'published') {
+        byKey[k] = m;
+      }
+    }
+    final seenIds = <String>{};
+    final uniq = [
+      for (final k in order)
+        if (seenIds.add('${byKey[k]!['id']}')) byKey[k]!
+    ];
+    return _mergeSocial(uniq.map((m) {
       // Admins also see drafts (marked); students only ever get published.
       if (admin && m['status'] == 'draft') {
         return Course.fromMap({...m, 'title': '${m['title']}  (مسودة / draft)'});

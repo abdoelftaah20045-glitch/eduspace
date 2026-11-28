@@ -216,7 +216,10 @@ class _HomeSuggestedExamsState extends State<HomeSuggestedExams> {
 
 /// Newest courses.
 class HomeNewCourses extends StatefulWidget {
-  const HomeNewCourses({super.key});
+  const HomeNewCourses({super.key, this.exclude = const {}});
+
+  /// Course ids already shown in another Home section.
+  final Set<String> exclude;
 
   @override
   State<HomeNewCourses> createState() => _HomeNewCoursesState();
@@ -226,7 +229,10 @@ class _HomeNewCoursesState extends State<HomeNewCourses> {
   List<Course> _list = const [];
 
   List<Course> _pick(List<Course> r) {
-    final l = r.where((c) => !c.title.contains('مسودة')).toList()..shuffle(math.Random());
+    final l = r
+        .where((c) => !c.title.contains('مسودة') && !widget.exclude.contains(c.id))
+        .toList()
+      ..shuffle(math.Random());
     return l.take(8).toList();
   }
 
@@ -285,7 +291,12 @@ class _HomeVideosState extends State<HomeVideos> {
 
   void _pick() {
     final l = [...HomeVideos.pool]..shuffle(math.Random());
-    _list = l.take(12).toList();
+    // One video per course so the same course never repeats in the row.
+    final seen = <String>{};
+    _list = [
+      for (final x in l)
+        if (seen.add('${x['course_id']}')) x
+    ].take(12).toList();
   }
 
   @override
