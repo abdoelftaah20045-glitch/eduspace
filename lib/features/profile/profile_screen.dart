@@ -24,6 +24,9 @@ import 'profile_stats.dart';
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
+  // Last loaded profile: the tab shows it at once, then refreshes.
+  static Map<String, dynamic>? _cached;
+
   Future<Map<String, dynamic>?> _load() async {
     final uid = Supabase.instance.client.auth.currentUser!.id;
     Map<String, dynamic>? profile;
@@ -64,7 +67,11 @@ class ProfileScreen extends StatelessWidget {
         ],
       ),
       body: FutureBuilder<Map<String, dynamic>?>(
-        future: _load(),
+        initialData: _cached,
+        future: _load().then((v) {
+          _cached = v;
+          return v;
+        }),
         builder: (context, snapshot) {
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
