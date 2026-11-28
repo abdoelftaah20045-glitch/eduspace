@@ -35,6 +35,7 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
   bool _saving = false;
   final Set<int> _seen = {};
   int _dur = 0;
+  int _playerDur = 0; // length the player itself reports
   int _sinceSave = 0;
   Timer? _fallback;
   bool _noTracking = false;
@@ -62,7 +63,14 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
   bool _admin = false;
 
   void _onTick(int pos, int dur) {
+    if (dur >= 10) _playerDur = dur;
     if (dur > 0 && !_srvDur) _dur = dur;
+    // The stored lesson length can be longer than the real video (then the
+    // bar never reaches the end). Trust the player when it is only a little
+    // shorter (up to 20%); same rule as the server (SQL part53).
+    if (_srvDur && _playerDur >= 10 && _dur > 0 && _playerDur < _dur && _playerDur >= (_dur * 0.8).floor()) {
+      _dur = _playerDur;
+    }
     if (pos == _lastPos) return;
     final now = DateTime.now();
     var added = false;
@@ -72,7 +80,7 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
       final gapMs = now.difference(la).inMilliseconds;
       final step = pos - lp;
       // Played continuously: position moved forward no faster than 2.5x real time.
-      if (step > 0 && gapMs > 0 && gapMs < 4000 && step <= (gapMs / 1000 * 2.5).ceil() + 1) {
+      if (step > 0 && gapMs > 0 && gapMs < 15000 && step <= (gapMs / 1000 * 2.5).ceil() + 1) {
         for (var p = lp + 1; p <= pos; p++) {
           if (_seen.add(p)) {
             _pending.add(p);
@@ -124,12 +132,12 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
         final r = await Supabase.instance.client.rpc('record_watch', params: {
           'p_lesson': lesson.id,
           'p_ranges': _rangesText(sent),
-          'p_duration': _dur,
+          'p_duration': _playerDur >= 10 ? _playerDur : _dur,
         });
         _pending.removeAll(sent);
         if (r is Map) {
           final d = (r['duration'] as num?)?.toInt() ?? 0;
-          if (d > 0 && d != _dur) {
+          if (d > 0 && d != _dur && !(_playerDur >= 10 && _playerDur < d && _playerDur >= (d * 0.8).floor())) {
             _dur = d;
             _srvDur = true;
             if (mounted) setState(() {});

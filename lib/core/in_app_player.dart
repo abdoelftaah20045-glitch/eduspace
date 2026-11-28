@@ -90,6 +90,8 @@ class _InAppWebPlayerState extends State<InAppWebPlayer> {
       'videoId:"$id",width:"100%",height:"100%",'
       'playerVars:{playsinline:1,rel:0,autoplay:1,origin:"https://eduspace.app"},'
       'events:{onReady:function(e){Flutter.postMessage("rdy");try{e.target.playVideo()}catch(x){}},'
+      'onStateChange:function(e){if(e.data==0){try{var d=Math.floor(pl.getDuration());'
+      'Flutter.postMessage("t:"+(d-1)+":"+d)}catch(x){}}},'
       'onError:function(e){Flutter.postMessage("err:"+e.data)}}})}'
       'setInterval(function(){try{if(pl&&pl.getPlayerState()==1){'
       'Flutter.postMessage("t:"+Math.floor(pl.getCurrentTime())+":"+'
