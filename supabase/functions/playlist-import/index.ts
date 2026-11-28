@@ -94,6 +94,14 @@ async function fetchPlaylist(id: string, key: string) {
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const PREFIX = 'الدرس ';
 
+async function oembedGone(id: string): Promise<boolean> {
+  try {
+    const r = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${id}&format=json`, { signal: AbortSignal.timeout(8000) });
+    await r.body?.cancel();
+    return r.status === 403 || r.status === 404;
+  } catch (_) { return false; }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
@@ -204,6 +212,15 @@ Deno.serve(async (req: Request) => {
             const seenV = new Set<string>();
             const uniq = p.videos.filter((v) => !seenV.has(v.id) && !!seenV.add(v.id));
             p.videos.length = 0; p.videos.push(...uniq);
+            // Skip removed/private videos (oEmbed 403/404). Embed-blocked (401) stay.
+            {
+              const keep: Vid[] = []; let qi = 0;
+              const w = async () => { while (qi < uniq.length) { const v = uniq[qi++]; if (!(await oembedGone(v.id))) keep.push(v); } };
+              await Promise.all(Array.from({ length: 6 }, w));
+              const order = new Map(uniq.map((v, i) => [v.id, i]));
+              keep.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+              if (keep.length) { p.videos.length = 0; p.videos.push(...keep); }
+            }
           }
           const cat = dec(it.category ?? '');
           if (cat && !known.has(cat.toLowerCase())) {
