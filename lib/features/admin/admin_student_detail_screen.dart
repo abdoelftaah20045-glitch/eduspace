@@ -73,6 +73,41 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
     }
   }
 
+  Future<void> _revoke(Map<String, dynamic> e) async {
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final title = ((e['courses'] as Map?)?['title'] ?? '').toString();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('إلغاء اشتراك الطالب في الكورس؟'),
+        content: Text(title),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(s.t('cancel'))),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('إلغاء الاشتراك')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await AdminPanelRepository.revokeEnrollment(e['id'] as String);
+      await AdminToolsRepository.log('enrollment.revoke',
+          entity: 'profile',
+          entityId: widget.user['id'] as String,
+          details: {'course': title});
+      messenger.showSnackBar(const SnackBar(content: Text('تم إلغاء الاشتراك')));
+      _load();
+    } catch (err) {
+      final t = '$err';
+      messenger.showSnackBar(SnackBar(
+          content: Text('${s.t('generic_error')}: ${t.length > 140 ? t.substring(0, 140) : t}')));
+    }
+  }
+
   String _date(dynamic v) {
     final d = DateTime.tryParse((v ?? '').toString())?.toLocal();
     return d == null ? '' : DateFormat('d MMM y').format(d);
@@ -159,6 +194,12 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
                           .toString()),
                       subtitle: Text(
                           '${e['status']} · ${_date(e['created_at'])}'),
+                      trailing: IconButton(
+                        tooltip: 'إلغاء الاشتراك',
+                        icon: const Icon(Icons.delete_outline,
+                            color: Color(0xFFE53935)),
+                        onPressed: () => _revoke(e),
+                      ),
                     ),
                 const SizedBox(height: 12),
                 Text(s.t('sd_attempts'),

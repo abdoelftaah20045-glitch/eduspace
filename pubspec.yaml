@@ -25,6 +25,8 @@ dependencies:
   path_provider: ^2.1.4
   pdf: ^3.11.0
   barcode: ^2.2.0
+  zxing2: ^0.2.3
+  image: ^4.2.0
   printing: ^5.13.0
   intl: any
   http: ^1.2.0

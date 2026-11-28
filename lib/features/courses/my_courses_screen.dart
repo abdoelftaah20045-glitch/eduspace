@@ -42,6 +42,34 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
     }
   }
 
+  Future<void> _remove(Course c) async {
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('إزالة الكورس من حسابك؟'),
+        content: Text('${c.title}\nهيتشال من "كورساتي" وتقدر تضيفه تاني بعدين.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(s.t('cancel'))),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('إزالة')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await CoursesRepository.unenroll(c.id);
+      messenger.showSnackBar(const SnackBar(content: Text('تمت إزالة الكورس')));
+      _load();
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
+    }
+  }
+
   @override
   Widget build(BuildContext context) =>
       MaintenanceGate(pageKey: 'my_courses', child: Builder(builder: _mtBuild));
@@ -161,6 +189,18 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
                                                 end: Alignment.bottomCenter,
                                                 colors: [Colors.transparent, Colors.black54],
                                               ),
+                                            ),
+                                          ),
+                                          PositionedDirectional(
+                                            bottom: 6,
+                                            end: 6,
+                                            child: IconButton(
+                                              tooltip: 'إزالة الكورس',
+                                              style: IconButton.styleFrom(
+                                                  backgroundColor: Colors.black45),
+                                              icon: const Icon(Icons.delete_outline,
+                                                  color: Colors.white),
+                                              onPressed: () => _remove(c),
                                             ),
                                           ),
                                           if ((c.field ?? '').trim().isNotEmpty)

@@ -112,6 +112,17 @@ class CoursesRepository {
     ];
   }
 
+  /// Student removes a course from their own account.
+  static Future<void> unenroll(String courseId) async {
+    final r = await _c
+        .from('enrollments')
+        .delete()
+        .eq('user_id', _uid)
+        .eq('course_id', courseId)
+        .select('id');
+    if (r.isEmpty) throw Exception('not removed');
+  }
+
   /// Courses the current user is enrolled in, with progress percent.
   static Future<List<Course>> fetchMyCourses() async {
     final rows = await _c

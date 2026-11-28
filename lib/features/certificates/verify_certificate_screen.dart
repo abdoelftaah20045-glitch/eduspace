@@ -3,6 +3,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/l10n.dart';
+import 'qr_scan.dart';
 
 /// Public certificate verification (exec guide 17.2/17.3): anyone can type
 /// a certificate number and see its status via the privacy-minimal
@@ -71,6 +72,19 @@ class _VerifyCertificateScreenState extends State<VerifyCertificateScreen> {
             onSubmitted: (_) => _verify(),
           ),
           const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _loading
+                ? null
+                : () async {
+                    final n = await QrScan.scan(context);
+                    if (n == null || !mounted) return;
+                    _number.text = n;
+                    _verify();
+                  },
+            icon: const Icon(Icons.photo_camera_outlined),
+            label: const Text('مسح QR الشهادة'),
+          ),
+          const SizedBox(height: 8),
           FilledButton.icon(
             onPressed: _loading ? null : _verify,
             icon: const Icon(Icons.verified_outlined),

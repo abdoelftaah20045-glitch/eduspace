@@ -265,7 +265,7 @@ class AdminToolsRepository {
     final results = await Future.wait([
       _c
           .from('enrollments')
-          .select('status, created_at, courses(title)')
+          .select('id, status, created_at, courses(title)')
           .eq('user_id', userId)
           .eq('tenant_id', TenantContext.id)
           .order('created_at', ascending: false)
