@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:archive/archive.dart';
@@ -9,6 +10,7 @@ import '../../core/html_text.dart';
 import '../../core/l10n.dart';
 import 'import_job.dart';
 import 'import_review_screen.dart';
+import 'playlist_review_screen.dart';
 import 'youtube_import_screen.dart';
 
 const kImportTemplate =
@@ -268,6 +270,18 @@ class _FileImportScreenState extends State<FileImportScreen> {
     }
   }
 
+  Future<void> _startOrReview() async {
+    if (_job.rows.any((r) => r.status == 'wait')) {
+      final go = await Navigator.of(context).push<bool>(MaterialPageRoute<bool>(
+          builder: (_) => PlaylistReviewScreen(job: _job)));
+      if (go == true && mounted) {
+        unawaited(_job.start(S.of(context)));
+      }
+      return;
+    }
+    unawaited(_job.start(S.of(context), retryErrors: true));
+  }
+
   Future<void> _copyTemplate() async {
     await Clipboard.setData(const ClipboardData(text: kImportTemplate));
     if (!mounted) return;
@@ -303,8 +317,7 @@ class _FileImportScreenState extends State<FileImportScreen> {
                   ? _job.stop
                   : (pending.isEmpty
                       ? null
-                      : () => _job.start(S.of(context),
-                          retryErrors: !_job.hasPending)),
+                      : () => _startOrReview()),
               child: Text(_running ? s.t('bg_stop') : s.t('yt_import_btn'))),
         TextButton.icon(
           onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
@@ -324,8 +337,7 @@ class _FileImportScreenState extends State<FileImportScreen> {
                     ? _job.stop
                     : (pending.isEmpty
                         ? null
-                        : () => _job.start(S.of(context),
-                            retryErrors: !_job.hasPending)),
+                        : () => _startOrReview()),
                 icon: const Icon(Icons.cloud_download_outlined),
                 label: Text(_running ? s.t('bg_stop') : s.t('yt_import_btn')),
               ),
@@ -379,8 +391,7 @@ class _FileImportScreenState extends State<FileImportScreen> {
                       onPressed:
                           _running || pending.isEmpty
                           ? null
-                          : () => _job.start(S.of(context),
-                              retryErrors: !_job.hasPending),
+                          : () => _startOrReview(),
                       child: Text(err > 0 && ok + skip + err == _job.rows.length
                           ? s.t('fi_retry')
                           : s.t('yt_import_btn')))),

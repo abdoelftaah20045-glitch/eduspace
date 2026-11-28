@@ -1,0 +1,209 @@
+import 'package:flutter/material.dart';
+
+import '../../core/course_source.dart';
+import 'import_job.dart';
+import 'server_import.dart';
+
+/// Review step before the bulk playlist import: every playlist is an item,
+/// tap one to see its data and set its source and license (المصدر والترخيص).
+/// Pops true when the admin confirms the import.
+class PlaylistReviewScreen extends StatefulWidget {
+  const PlaylistReviewScreen({super.key, required this.job});
+  final ImportJob job;
+
+  @override
+  State<PlaylistReviewScreen> createState() => _PlaylistReviewScreenState();
+}
+
+class _PlaylistReviewScreenState extends State<PlaylistReviewScreen> {
+  final Map<String, Map<String, dynamic>> _info = {};
+  bool _loading = true;
+  bool _noPreview = false;
+
+  List<ImportRow> get _rows =>
+      widget.job.rows.where((r) => r.status == 'wait').toList();
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final urls = [for (final r in _rows) r.url];
+    for (var i = 0; i < urls.length; i += 30) {
+      final chunk = urls.sublist(i, i + 30 > urls.length ? urls.length : i + 30);
+      final res = await ServerPlaylist.preview(chunk);
+      if (res == null) {
+        _noPreview = true;
+        break;
+      }
+      for (final m in res) {
+        _info['${m['url']}'] = m;
+      }
+      if (mounted) setState(() {});
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  String _autoSource(ImportRow r) =>
+      courseSourceLine(null, '${_info[r.url]?['channel'] ?? ''}');
+
+  String _sourceOf(ImportRow r) => r.source ?? _autoSource(r);
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = _rows;
+    return Scaffold(
+      appBar: AppBar(title: const Text('مراجعة القوائم قبل الاستيراد')),
+      body: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+        children: [
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: rows.isEmpty ? null : () => Navigator.of(context).pop(true),
+              icon: const Icon(Icons.cloud_download_outlined),
+              label: Text('تأكيد واستيراد الكل (${rows.length})'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (_loading) const LinearProgressIndicator(),
+          if (_noPreview)
+            const Padding(
+              padding: EdgeInsets.all(8),
+              child: Text(
+                  'بيانات القوائم مش متاحة لسه (حدّث دالة playlist-import). تقدر تضبط المصدر والترخيص برضه.'),
+            ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: Text(
+                'اضغط على أي قائمة لعرض بياناتها وتعديل المصدر والترخيص. المصدر بيتعبى تلقائي لـ MIT وYale وKhan.'),
+          ),
+          for (final r in rows) _tile(r),
+        ],
+      ),
+    );
+  }
+
+  Widget _tile(ImportRow r) {
+    final m = _info[r.url];
+    final title = r.title.isNotEmpty ? r.title : '${m?['title'] ?? r.url}';
+    final err = m?['error'];
+    final src = _sourceOf(r);
+    final sub = <String>[
+      if (err != null) 'مشكلة: $err',
+      if (m != null && m['channel'] != null) '${m['channel']}',
+      if (m != null && m['count'] != null) '${m['count']} فيديو',
+      if (r.category.isNotEmpty) r.category,
+    ].join(' · ');
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
+      child: ListTile(
+        title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+        subtitle: Text(
+            '$sub\n${src.isEmpty ? 'المصدر والترخيص: غير محدد' : src}',
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis),
+        isThreeLine: true,
+        onTap: () async {
+          await Navigator.of(context).push<void>(MaterialPageRoute<void>(
+              builder: (_) => _PlaylistDetail(
+                  row: r, info: m, auto: _autoSource(r))));
+          if (mounted) setState(() {});
+        },
+      ),
+    );
+  }
+}
+
+class _PlaylistDetail extends StatefulWidget {
+  const _PlaylistDetail({required this.row, required this.info, required this.auto});
+  final ImportRow row;
+  final Map<String, dynamic>? info;
+  final String auto;
+
+  @override
+  State<_PlaylistDetail> createState() => _PlaylistDetailState();
+}
+
+class _PlaylistDetailState extends State<_PlaylistDetail> {
+  late final TextEditingController _c =
+      TextEditingController(text: widget.row.source ?? widget.auto);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final t = _c.text.trim();
+    widget.row.source = (t == widget.auto) ? null : t;
+    Navigator.of(context).pop();
+  }
+
+  Widget _kv(String k, Object? v) {
+    final t = '${v ?? ''}'.trim();
+    if (t.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 8),
+      child: Text.rich(TextSpan(children: [
+        TextSpan(text: '$k: ', style: const TextStyle(fontWeight: FontWeight.w700)),
+        TextSpan(text: t),
+      ])),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.row;
+    final m = widget.info;
+    return Scaffold(
+      appBar: AppBar(title: const Text('تفاصيل القائمة')),
+      body: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+        children: [
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(onPressed: _save, child: const Text('حفظ')),
+          ),
+          const SizedBox(height: 8),
+          _kv('العنوان', r.title.isNotEmpty ? r.title : m?['title']),
+          _kv('القناة', m?['channel']),
+          _kv('عدد الفيديوهات', m?['count']),
+          _kv('تاريخ النشر', m?['published']),
+          _kv('التصنيف', r.category),
+          _kv('اللغة', r.language),
+          _kv('المستوى', r.level),
+          _kv('الرابط', r.url),
+          _kv('الوصف', m?['description']),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: TextField(
+              controller: _c,
+              maxLines: 3,
+              minLines: 1,
+              decoration: const InputDecoration(
+                labelText: 'المصدر والترخيص',
+                hintText: 'مثال: المصدر: MIT OpenCourseWare · CC BY-NC-SA 4.0',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, children: [
+            if (widget.auto.isNotEmpty)
+              OutlinedButton(
+                  onPressed: () => setState(() => _c.text = widget.auto),
+                  child: const Text('الافتراضي التلقائي')),
+            OutlinedButton(
+                onPressed: () => setState(() => _c.text = ''),
+                child: const Text('بدون مصدر')),
+          ]),
+        ],
+      ),
+    );
+  }
+}

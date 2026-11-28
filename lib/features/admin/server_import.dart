@@ -95,6 +95,24 @@ class ServerPlaylist {
     return null;
   }
 
+  /// Playlist details (title, channel, video count) for the review step.
+  /// Null when the function has no preview action yet.
+  static Future<List<Map<String, dynamic>>?> preview(List<String> urls) async {
+    try {
+      final res = await _c.functions
+          .invoke('playlist-import', body: {'action': 'preview', 'urls': urls})
+          .timeout(const Duration(seconds: 60));
+      final d = res.data;
+      if (d is Map && d['ok'] == true && d['items'] is List) {
+        return [
+          for (final i in d['items'] as List)
+            if (i is Map) Map<String, dynamic>.from(i)
+        ];
+      }
+    } catch (_) {}
+    return null;
+  }
+
   static Future<List<Map<String, dynamic>>> list() async {
     final rows = await _c
         .from('playlist_jobs')

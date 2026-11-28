@@ -99,6 +99,37 @@ Deno.serve(async (req: Request) => {
   try {
     const body = await req.json();
 
+    // ---------- preview: review step before the bulk import (1 API unit per playlist) ----------
+    if (body.action === 'preview') {
+      const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+        global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
+      });
+      const { data: u } = await db.auth.getUser();
+      if (!u?.user) return json({ error: 'auth' });
+      const ytKey = Deno.env.get('YOUTUBE_API_KEY') ?? '';
+      if (!ytKey) return json({ error: 'no_key' });
+      const urls: string[] = Array.isArray(body.urls) ? body.urls.slice(0, 40).map((x: any) => String(x)) : [];
+      const out = await Promise.all(urls.map(async (url) => {
+        const id = listId(url);
+        if (!id) return { url, error: 'bad_link' };
+        try {
+          const r = await yt('playlists', { part: 'snippet,contentDetails', id }, ytKey);
+          const p = r?.items?.[0];
+          if (!p) return { url, id, error: 'not_found' };
+          const th = p.snippet?.thumbnails;
+          return {
+            url, id, title: dec(String(p.snippet?.title ?? '')), channel: dec(String(p.snippet?.channelTitle ?? '')),
+            count: Number(p.contentDetails?.itemCount ?? 0), description: dec(String(p.snippet?.description ?? '')).slice(0, 600),
+            published: String(p.snippet?.publishedAt ?? '').slice(0, 10),
+            thumb: String(th?.medium?.url ?? th?.default?.url ?? ''),
+          };
+        } catch (e) {
+          return { url, id, error: e instanceof ApiErr ? e.kind : 'fail' };
+        }
+      }));
+      return json({ ok: true, items: out });
+    }
+
     // ---------- create: called by the admin from the app ----------
     if (body.action === 'create') {
       const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
@@ -111,7 +142,8 @@ Deno.serve(async (req: Request) => {
       if (!tenantId || !rows.length) return json({ error: 'missing' });
       const items = rows.map((r: any) => ({
         line: r.line ?? 0, category: String(r.category ?? ''), url: String(r.url ?? ''), title: String(r.title ?? ''),
-        lang: String(r.lang ?? ''), level: String(r.level ?? ''), state: 'wait', note: '', course_id: '', tries: 0,
+        lang: String(r.lang ?? ''), level: String(r.level ?? ''),
+        ...(typeof r.source === 'string' ? { source: r.source.slice(0, 300) } : {}), state: 'wait', note: '', course_id: '', tries: 0,
       }));
       const { data: job, error } = await db.from('playlist_jobs').insert({
         tenant_id: tenantId, title: String(body.title ?? '').slice(0, 200), with_desc: body.with_desc !== false,
@@ -218,7 +250,7 @@ Deno.serve(async (req: Request) => {
             ];
             const chLow = String(p.channel || '').toLowerCase();
             const hit = known.find((k) => chLow.includes(k[0]));
-            const srcNote: string = hit ? hit[1] : '';
+            const srcNote: string = typeof it.source === 'string' ? it.source : (hit ? hit[1] : '');
             const baseRow = {
               title: p.title, description: `${p.channel ? p.channel + ' - ' : ''}${p.videos.length} درس, ${hours.toFixed(1)} ساعة`,
               field: cat, instructor_name: p.channel, cover_url: `https://i.ytimg.com/vi/${p.videos[0].id}/hqdefault.jpg`,

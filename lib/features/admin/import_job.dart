@@ -32,6 +32,7 @@ class ImportRow {
   String note;
   String courseId;
   String review; // '' = waiting for review, approved, rejected
+  String? source; // null = automatic (known licensed sources), '' = none
 
   Map<String, dynamic> toJson() => {
         'l': line,
@@ -44,9 +45,10 @@ class ImportRow {
         'n': note,
         'ci': courseId,
         'rv': review,
+        if (source != null) 'src': source,
       };
 
-  static ImportRow fromJson(Map<String, dynamic> j) => ImportRow(
+  static ImportRow fromJson(Map<String, dynamic> j) => (ImportRow(
         (j['l'] as num?)?.toInt() ?? 0,
         '${j['c'] ?? ''}',
         '${j['u'] ?? ''}',
@@ -57,7 +59,7 @@ class ImportRow {
         note: decodeHtml('${j['n'] ?? ''}'),
         courseId: '${j['ci'] ?? ''}',
         review: '${j['rv'] ?? ''}',
-      );
+      ))..source = j['src'] as String?;
 }
 
 /// App-wide import job. It does not belong to a screen: leaving the screen
@@ -224,6 +226,7 @@ class ImportJob extends ChangeNotifier {
               'title': r.title,
               'lang': r.language,
               'level': r.level,
+              if (r.source != null) 'source': r.source,
             }
         ],
       );
