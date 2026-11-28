@@ -281,6 +281,26 @@ class _HomeBlockState extends State<HomeBlock> {
       list.sort((a, c) => (c.ratingAvg ?? 0).compareTo(a.ratingAvg ?? 0));
     }
     final n = (b['rows'] is num) ? (b['rows'] as num).toInt() : 6;
+    if (src != 'category') {
+      // Mix categories: round-robin by category, keeping the section's own
+      // ranking inside each category (best of each category first).
+      final groups = <String, List<Course>>{};
+      for (final c in list) {
+        groups.putIfAbsent((c.field ?? '').trim(), () => []).add(c);
+      }
+      final mixed = <Course>[];
+      for (var i = 0; mixed.length < list.length; i++) {
+        var any = false;
+        for (final g in groups.values) {
+          if (i < g.length) {
+            mixed.add(g[i]);
+            any = true;
+          }
+        }
+        if (!any) break;
+      }
+      list = mixed;
+    }
     return list.take(n.clamp(1, 500)).toList();
   }
 
