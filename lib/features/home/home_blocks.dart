@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../core/tenant.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/cached_avatar.dart';
@@ -87,6 +89,7 @@ class _HomeBlockState extends State<HomeBlock> {
   @override
   void initState() {
     super.initState();
+    if (_type == 'chips') _loadChips();
     if (_type == 'courses' || _type == 'categories' || _type == 'numbered' || _type == 'chips' || _type == 'hero') _fetch();
   }
 
@@ -465,21 +468,48 @@ class _HomeBlockState extends State<HomeBlock> {
     );
   }
 
+  /// Every category that has courses (published, or drafts the admin sees),
+  /// by how many each has. Not limited to published courses or the newest
+  /// ones, so one nursing-only published list cannot hide the rest.
+  static List<String>? _chipNames;
+  bool _chipsLoading = false;
+
+  Future<void> _loadChips() async {
+    if (_chipsLoading) return;
+    _chipsLoading = true;
+    try {
+      final fr = await Supabase.instance.client
+          .from('courses')
+          .select('field')
+          .inFilter('status', ['published', 'draft'])
+          .eq('tenant_id', TenantContext.id)
+          .limit(4000);
+      final cnt = <String, int>{};
+      for (final m in fr as List) {
+        final f = '${(m as Map)['field'] ?? ''}'.trim();
+        if (f.isNotEmpty) cnt[f] = (cnt[f] ?? 0) + 1;
+      }
+      _chipNames = cnt.keys.toList()..sort((a, c) => cnt[c]!.compareTo(cnt[a]!));
+      if (mounted) setState(() {});
+    } catch (_) {}
+    _chipsLoading = false;
+  }
+
   Widget _chips(BuildContext context) {
     final counts = <String, int>{};
     for (final c in _courses ?? const <Course>[]) {
       final f = (c.field ?? '').trim();
       if (f.isNotEmpty) counts[f] = (counts[f] ?? 0) + 1;
     }
-    if (counts.isEmpty) return const SizedBox.shrink();
-    final names = counts.keys.toList()
-      ..sort((a, c) => counts[c]!.compareTo(counts[a]!));
+    final names = _chipNames ??
+        (counts.keys.toList()..sort((a, c) => counts[c]!.compareTo(counts[a]!)));
+    if (names.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: SizedBox(
         height: 40,
         child: ListView(scrollDirection: Axis.horizontal, children: [
-          for (final n in names.take(14))
+          for (final n in names)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),
               child: ActionChip(
