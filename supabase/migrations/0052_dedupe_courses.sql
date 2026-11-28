@@ -51,7 +51,7 @@ declare
   r record;
   pass int;
   gkey text;
-  first boolean;
+  is_first boolean;
   removed int := 0;
   kept_active int := 0;
   groups int := 0;
@@ -65,15 +65,15 @@ begin
        group by 1 having count(*) > 1
     loop
       groups := groups + 1;
-      first := true;
+      is_first := true;
       for r in
         select d.id, d.active from _dc d
          where exists (select 1 from public.courses c where c.id = d.id)
            and case when pass = 1 then d.tenant_id::text || '|' || d.k_title else d.tenant_id::text || '|' || coalesce(d.k_list, '') end = g.k
          order by d.active desc, d.pub desc, d.nles desc, d.created_at asc, d.id asc
       loop
-        if first then
-          first := false;
+        if is_first then
+          is_first := false;
         elsif r.active then
           kept_active := kept_active + 1;
         else
