@@ -39,8 +39,8 @@ class _AdminEnrollmentsScreenState extends State<AdminEnrollmentsScreen> {
       _enrollments = null;
     });
     try {
-      final rows = await AdminRepository.fetchAllCourses()
-          .timeout(const Duration(seconds: 20));
+      final rows = await AdminRepository.fetchCourseOptions()
+          .timeout(const Duration(seconds: 45));
       if (!mounted) return;
       setState(() {
         _courses = rows;
@@ -58,7 +58,7 @@ class _AdminEnrollmentsScreenState extends State<AdminEnrollmentsScreen> {
     if (courseId == null) return;
     try {
       final rows = await AdminPanelRepository.fetchEnrollments(courseId)
-          .timeout(const Duration(seconds: 20));
+          .timeout(const Duration(seconds: 45));
       if (mounted) setState(() => _enrollments = rows);
     } catch (_) {
       if (mounted) setState(() => _error = true);

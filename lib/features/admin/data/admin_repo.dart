@@ -49,6 +49,25 @@ class AdminRepository {
   }
 
   /// Every course regardless of status, newest first.
+  /// Light list (id + title) for pickers: no descriptions, so thousands of
+  /// imported courses still load fast.
+  static Future<List<Map<String, dynamic>>> fetchCourseOptions() async {
+    final out = <Map<String, dynamic>>[];
+    const page = 1000;
+    for (var from = 0; from < 20000; from += page) {
+      final rows = await _c
+          .from('courses')
+          .select('id,title')
+          .eq('tenant_id', TenantContext.id)
+          .order('title')
+          .order('id')
+          .range(from, from + page - 1);
+      out.addAll(List<Map<String, dynamic>>.from(rows));
+      if (rows.length < page) break;
+    }
+    return out;
+  }
+
   static Future<List<Map<String, dynamic>>> fetchAllCourses() async {
     // Page through every course (the old fixed limit hid everything past the newest 100).
     final out = <Map<String, dynamic>>[];
