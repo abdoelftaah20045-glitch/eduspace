@@ -47,8 +47,23 @@ class _PlaylistReviewScreenState extends State<PlaylistReviewScreen> {
     if (mounted) setState(() => _loading = false);
   }
 
-  String _autoSource(ImportRow r) =>
-      courseSourceLine(null, '${_info[r.url]?['channel'] ?? ''}');
+  String _autoSource(ImportRow r) {
+    final a = courseSourceLine(null, '${_info[r.url]?['channel'] ?? ''}');
+    if (a.isNotEmpty) return a;
+    // No preview (bad link etc.): known sources are recognised by title / link.
+    final t = r.title.trim();
+    final u = r.url.toLowerCase();
+    if (RegExp(r'^MIT\b', caseSensitive: true).hasMatch(t) || u.contains('ocw.mit.edu')) {
+      return courseSourceLine(null, 'MIT OpenCourseWare');
+    }
+    if (RegExp(r'^(Open )?Yale\b', caseSensitive: false).hasMatch(t) || u.contains('oyc.yale.edu')) {
+      return courseSourceLine(null, 'Open Yale');
+    }
+    if (RegExp(r'^Khan Academy', caseSensitive: false).hasMatch(t) || u.contains('khanacademy.org')) {
+      return courseSourceLine(null, 'Khan Academy');
+    }
+    return '';
+  }
 
   String _sourceOf(ImportRow r) => r.source ?? _autoSource(r);
 
@@ -107,7 +122,7 @@ class _PlaylistReviewScreenState extends State<PlaylistReviewScreen> {
     final err = m?['error'];
     final src = _sourceOf(r);
     final sub = <String>[
-      if (err != null) 'مشكلة: $err',
+      if (err == 'bad_link') 'الرابط مش قائمة تشغيل يوتيوب: ${r.url}' else if (err != null) 'مشكلة: $err',
       if (m != null && m['channel'] != null) '${m['channel']}',
       if (m != null && m['count'] != null) '${m['count']} فيديو',
       if (r.category.isNotEmpty) r.category,
