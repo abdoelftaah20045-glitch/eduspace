@@ -86,7 +86,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Future<void> _open(LibraryItem item) async {
     await LibraryRepository.bumpDownloads(item.id);
     final url = await LibraryRepository.resolveUrl(item.fileUrl);
-    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    await launchUrl(Uri.parse(url), mode: LaunchMode.inAppBrowserView);
   }
 
   @override

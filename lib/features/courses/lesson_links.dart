@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -19,7 +18,7 @@ List<String> extractLinks(String text) {
 
 Future<void> _open(String u) async {
   try {
-    await launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication);
+    await launchUrl(Uri.parse(u), mode: LaunchMode.inAppBrowserView);
   } catch (_) {}
 }
 
@@ -33,26 +32,15 @@ class LessonDescription extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final links = extractLinks(text);
-    final spans = <InlineSpan>[];
-    var last = 0;
-    for (final m in _urlRe.allMatches(text)) {
-      if (m.start > last) spans.add(TextSpan(text: text.substring(last, m.start)));
-      var u = m.group(0)!;
-      var tail = '';
-      while (u.isNotEmpty && '.,;:!?)]}،؛'.contains(u[u.length - 1])) {
-        tail = u[u.length - 1] + tail;
-        u = u.substring(0, u.length - 1);
-      }
-      final link = u;
-      spans.add(TextSpan(
-        text: link,
-        style: TextStyle(color: scheme.primary, decoration: TextDecoration.underline),
-        recognizer: TapGestureRecognizer()..onTap = () => _open(link),
-      ));
-      if (tail.isNotEmpty) spans.add(TextSpan(text: tail));
-      last = m.end;
-    }
-    if (last < text.length) spans.add(TextSpan(text: text.substring(last)));
+    // The description keeps its text but not the raw URLs (they are listed
+    // properly under "روابط الفيديو" below).
+    final cleaned = text
+        .replaceAll(_urlRe, '')
+        .replaceAll(RegExp(r'[ \t]+\n'), '\n')
+        .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+        .replaceAll(RegExp(r'[ \t]{2,}'), ' ')
+        .trim();
+    final spans = <InlineSpan>[TextSpan(text: cleaned)];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text.rich(TextSpan(
           style: DefaultTextStyle.of(context).style, children: spans)),

@@ -111,7 +111,7 @@ class _AssignmentCardState extends State<_AssignmentCard> {
   Future<void> _openFile(String path) async {
     try {
       final url = await AssignmentsRepository.signedSubmissionUrl(path);
-      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      await launchUrl(Uri.parse(url), mode: LaunchMode.inAppBrowserView);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -228,7 +228,7 @@ class _AssignmentCardState extends State<_AssignmentCard> {
               TextButton.icon(
                 onPressed: () async => launchUrl(
                     Uri.parse(await resolveStorageUrl(a.attachmentUrl!)),
-                    mode: LaunchMode.externalApplication),
+                    mode: LaunchMode.inAppBrowserView),
                 icon: const Icon(Icons.attach_file, size: 18),
                 label: Text(s.t('attachment')),
               ),

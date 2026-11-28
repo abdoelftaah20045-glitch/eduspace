@@ -53,6 +53,49 @@ String _iframePage(String src) => '<html><head><meta name="viewport" '
     '</body></html>';
 
 /// Plays a page or stream inside the app (no external browser).
+/// Injected into the m.youtube.com page when embedding is blocked: reports the
+/// real <video> position and shows only the player area (everything else hidden).
+const _kFallbackJs = r'''
+(function(){
+  if(window.__dk){return;} window.__dk=1;
+  var st=document.createElement('style');
+  st.textContent='html,body{background:#000!important;overflow:hidden!important;margin:0!important}'+
+    '.dk-hide{display:none!important}.dk-fill{position:fixed!important;left:0!important;top:0!important;'+
+    'width:100vw!important;height:100vh!important;max-height:none!important;margin:0!important;padding:0!important;z-index:2147483647!important;background:#000!important}';
+  (document.head||document.documentElement).appendChild(st);
+  function isolate(){
+    try{
+      var v=document.querySelector('video');
+      if(!v){return;}
+      var root=v.closest('.html5-video-player')||v.closest('#player')||v.parentElement;
+      if(!root){return;}
+      root.classList.add('dk-fill');
+      var n=root;
+      while(n&&n!==document.body){
+        var par=n.parentElement;
+        if(!par){break;}
+        for(var i=0;i<par.children.length;i++){
+          var c=par.children[i];
+          if(c!==n&&c.tagName!=='SCRIPT'&&c.tagName!=='STYLE'){c.classList.add('dk-hide');}
+        }
+        n=par;
+      }
+    }catch(e){}
+  }
+  isolate();
+  try{new MutationObserver(isolate).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}
+  setInterval(function(){
+    try{
+      var v=document.querySelector('video');
+      if(!v||!v.duration||!isFinite(v.duration)){return;}
+      var d=Math.floor(v.duration);
+      if(v.ended){Flutter.postMessage('t:'+(d-1)+':'+d);return;}
+      if(!v.paused){Flutter.postMessage('t:'+Math.floor(v.currentTime)+':'+d);}
+    }catch(e){}
+  },1000);
+})();
+''';
+
 class InAppWebPlayer extends StatefulWidget {
   const InAppWebPlayer(
       {super.key, required this.url, this.onTick, this.onNoTracking});
@@ -77,6 +120,7 @@ class _InAppWebPlayerState extends State<InAppWebPlayer> {
   bool _failed = false;
   bool _blocked = false;
   bool _ready = false;
+  bool _gotTick = false;
   String? get _yid => _youtubeId(widget.url);
 
   String _ytPage(String id) => '<html><head><meta name="viewport" '
@@ -105,6 +149,7 @@ class _InAppWebPlayerState extends State<InAppWebPlayer> {
       final p = m.split(':');
       final pos = int.tryParse(p[1]) ?? 0;
       final dur = int.tryParse(p[2]) ?? 0;
+      _gotTick = true;
       widget.onTick?.call(pos, dur);
     } else if (m.startsWith('err:')) {
       // Embedding disabled by the owner (101/150/152/153) or any player
@@ -116,7 +161,12 @@ class _InAppWebPlayerState extends State<InAppWebPlayer> {
           _loading = true;
         });
         _c.loadRequest(Uri.parse('https://m.youtube.com/watch?v=$id'));
-        widget.onNoTracking?.call();
+        // The YouTube page has its own <video>: read its real position (injected
+        // on page load). Only if nothing reports within 12 s use the timer.
+        _gotTick = false;
+        Future.delayed(const Duration(seconds: 12), () {
+          if (mounted && !_gotTick) widget.onNoTracking?.call();
+        });
       }
     }
   }
@@ -130,6 +180,7 @@ class _InAppWebPlayerState extends State<InAppWebPlayer> {
       ..setBackgroundColor(Colors.black)
       ..setNavigationDelegate(NavigationDelegate(
         onPageFinished: (_) {
+          if (_blocked) _c.runJavaScript(_kFallbackJs);
           if (mounted) setState(() => _loading = false);
         },
         onWebResourceError: (e) {
@@ -198,8 +249,12 @@ class _InAppWebPlayerState extends State<InAppWebPlayer> {
             child: Container(
               color: Colors.black54,
               padding: const EdgeInsets.all(6),
-              child: Text(S.of(context).t('video_embed_blocked'),
-                  style: const TextStyle(color: Colors.white, fontSize: 11)),
+              child: Row(children: [
+                Expanded(
+                  child: Text(S.of(context).t('video_embed_blocked'),
+                      style: const TextStyle(color: Colors.white, fontSize: 11)),
+                ),
+              ]),
             ),
           ),
         if (_failed)

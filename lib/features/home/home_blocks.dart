@@ -68,7 +68,7 @@ Future<void> openHomeLink(BuildContext context, String? link) async {
       }
     }
   } else if (l.startsWith('http')) {
-    await launchUrl(Uri.parse(l), mode: LaunchMode.externalApplication);
+    await launchUrl(Uri.parse(l), mode: LaunchMode.inAppBrowserView);
     return;
   }
   if (page != null && context.mounted) {

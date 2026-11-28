@@ -76,7 +76,7 @@ class _LessonFilesState extends State<LessonFiles> {
 
   Future<void> _open(String url) async {
     final u = await resolveStorageUrl(url);
-    await launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication);
+    await launchUrl(Uri.parse(u), mode: LaunchMode.inAppBrowserView);
   }
 
   final Set<String> _saved = {};

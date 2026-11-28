@@ -140,7 +140,7 @@ class _AdminSubmissionsScreenState extends State<AdminSubmissionsScreen> {
                                 TextButton.icon(
                                   onPressed: () => launchUrl(
                                       Uri.parse(sub.linkUrl!),
-                                      mode: LaunchMode.externalApplication),
+                                      mode: LaunchMode.inAppBrowserView),
                                   icon: const Icon(Icons.link, size: 18),
                                   label: Text(sub.linkUrl!,
                                       maxLines: 1,
@@ -153,7 +153,7 @@ class _AdminSubmissionsScreenState extends State<AdminSubmissionsScreen> {
                                     final url = await AssignmentsRepository
                                         .signedSubmissionUrl(sub.filePath!);
                                     await launchUrl(Uri.parse(url),
-                                        mode: LaunchMode.externalApplication);
+                                        mode: LaunchMode.inAppBrowserView);
                                   },
                                   icon: const Icon(Icons.attach_file,
                                       size: 18),

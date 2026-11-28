@@ -100,7 +100,7 @@ class _RequestsTabState extends State<_RequestsTab> {
   Future<void> _receipt(String path) async {
     try {
       final url = await _c.storage.from('receipts').createSignedUrl(path, 600);
-      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      await launchUrl(Uri.parse(url), mode: LaunchMode.inAppBrowserView);
     } catch (_) {}
   }
 

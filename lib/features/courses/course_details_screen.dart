@@ -422,7 +422,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                         ? null
                         : () => launchUrl(
                             Uri.parse(courseSourceUrl(course.sourceNote, course.instructorName)),
-                            mode: LaunchMode.externalApplication),
+                            mode: LaunchMode.inAppBrowserView),
                     child: Text(
                         courseSourceUrl(course.sourceNote, course.instructorName).isEmpty
                             ? courseSourceLine(course.sourceNote, course.instructorName)

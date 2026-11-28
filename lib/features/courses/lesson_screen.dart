@@ -40,7 +40,7 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
   Timer? _fallback;
   bool _noTracking = false;
 
-  int get _pct => RemoteUi.limit('lesson_watch_percent', 90).round().clamp(1, 100);
+  int get _pct => RemoteUi.limit('lesson_watch_percent', 85).round().clamp(1, 85);
   int get _required => (_dur * _pct / 100).ceil();
   bool get _isVideo => lesson.type == 'video';
   // Seconds inside the duration the SERVER uses (so the tick, the label and the lock agree).
@@ -191,7 +191,7 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
   void _startFallback() {
     if (_noTracking || !_isVideo) return;
     _noTracking = true;
-    _dur = (lesson.durationSeconds ?? 0) > 0 ? lesson.durationSeconds! : 120;
+    _dur = (lesson.durationSeconds ?? 0) > 0 ? (lesson.durationSeconds! > 720 ? 720 : lesson.durationSeconds!) : 120;
     var n = 0;
     _fallback = Timer.periodic(const Duration(seconds: 1), (_) => _onTick(n++, _dur));
   }

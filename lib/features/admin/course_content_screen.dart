@@ -188,8 +188,25 @@ class _SectionCard extends StatelessWidget {
                 title: Text(l['title'] as String? ?? ''),
                 subtitle: Text(s.t('type_${l['type'] ?? 'text'}')),
                 trailing: IconButton(
-                  icon: const Icon(Icons.delete_outline, size: 18),
+                  tooltip: 'حذف الفيديو',
+                  icon: const Icon(Icons.delete_outline, size: 24, color: Color(0xFFE53935)),
                   onPressed: () async {
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text('حذف الدرس / الفيديو؟'),
+                        content: Text(l['title'] as String? ?? ''),
+                        actions: [
+                          TextButton(
+                              onPressed: () => Navigator.pop(ctx, false),
+                              child: const Text('إلغاء')),
+                          FilledButton(
+                              onPressed: () => Navigator.pop(ctx, true),
+                              child: const Text('حذف')),
+                        ],
+                      ),
+                    );
+                    if (ok != true) return;
                     await AdminRepository.deleteLesson(l['id'] as String);
                     onChanged();
                   },

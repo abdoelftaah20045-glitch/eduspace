@@ -42,6 +42,29 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
     }
   }
 
+  void _sheet(Course c) {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            title: Text(c.title, maxLines: 2, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w800)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.delete_outline, color: Color(0xFFE53935)),
+            title: const Text('إزالة الكورس من حسابي',
+                style: TextStyle(color: Color(0xFFE53935))),
+            onTap: () {
+              Navigator.pop(ctx);
+              _remove(c);
+            },
+          ),
+        ]),
+      ),
+    );
+  }
+
   Future<void> _remove(Course c) async {
     final s = S.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -148,6 +171,7 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
                             final green = const Color(0xFF16A34A);
                             return InkWell(
                               borderRadius: BorderRadius.circular(20),
+                              onLongPress: () => _sheet(c),
                               onTap: () => Navigator.of(context)
                                   .push(MaterialPageRoute(
                                       builder: (_) =>
@@ -192,21 +216,28 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
                                             ),
                                           ),
                                           PositionedDirectional(
-                                            bottom: 6,
-                                            end: 6,
-                                            child: IconButton(
-                                              tooltip: 'إزالة الكورس',
-                                              style: IconButton.styleFrom(
-                                                  backgroundColor: Colors.black45),
-                                              icon: const Icon(Icons.delete_outline,
-                                                  color: Colors.white),
-                                              onPressed: () => _remove(c),
+                                            top: 4,
+                                            start: 4,
+                                            child: Container(
+                                              decoration: const BoxDecoration(
+                                                  color: Colors.black45, shape: BoxShape.circle),
+                                              child: PopupMenuButton<String>(
+                                                icon: const Icon(Icons.more_vert, color: Colors.white),
+                                                onSelected: (v) {
+                                                  if (v == 'remove') _remove(c);
+                                                },
+                                                itemBuilder: (_) => const [
+                                                  PopupMenuItem(
+                                                      value: 'remove',
+                                                      child: Text('إزالة الكورس من حسابي')),
+                                                ],
+                                              ),
                                             ),
                                           ),
                                           if ((c.field ?? '').trim().isNotEmpty)
                                             PositionedDirectional(
                                               top: 10,
-                                              start: 10,
+                                              start: 56,
                                               child: Container(
                                                 padding: const EdgeInsets.symmetric(
                                                     horizontal: 10, vertical: 4),
@@ -292,6 +323,14 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
                                                           color: done
                                                               ? green
                                                               : scheme.onSurfaceVariant))),
+                                              TextButton.icon(
+                                                style: TextButton.styleFrom(
+                                                    foregroundColor: const Color(0xFFE53935),
+                                                    visualDensity: VisualDensity.compact),
+                                                onPressed: () => _remove(c),
+                                                icon: const Icon(Icons.delete_outline, size: 20),
+                                                label: const Text('إزالة'),
+                                              ),
                                               Text(done ? '' : s.t('continue_learning'),
                                                   style: TextStyle(
                                                       fontSize: 13,
