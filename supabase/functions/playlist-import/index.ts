@@ -186,6 +186,17 @@ Deno.serve(async (req: Request) => {
               if (!sectionId && l.section_id) sectionId = String(l.section_id);
             }
           }
+          // Same title and teacher already exists (e.g. imported through another link)? Do not create it again.
+          if (!courseId) {
+            const { data: same } = await db.from('courses').select('id')
+              .eq('tenant_id', job.tenant_id).ilike('title', p.title.replace(/[%_]/g, ' ').trim())
+              .ilike('instructor_name', String(p.channel || '').replace(/[%_]/g, ' ').trim() || '%').limit(5);
+            for (const sc of same ?? []) {
+              const { data: anyL } = await db.from('lessons').select('id').eq('course_id', sc.id).limit(1);
+              if (anyL?.length) { it.course_id = String(sc.id); it.note = `${p.title} (موجود قبل كده)`; it.state = 'skip'; break; }
+            }
+            if (it.state === 'skip') { await save(); continue; }
+          }
           const missing = p.videos.map((v, i) => ({ v, i })).filter((x) => !have.has(x.v.id));
           if (courseId && !missing.length) {
             it.course_id = courseId; it.note = `${p.title} (مستورد قبل كده)`;
