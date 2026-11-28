@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/remote_ui.dart';
 import '../home/home_blocks.dart';
 import 'auto_category.dart';
+import 'data/admin_repo.dart';
 import 'data/admin_tools_repo.dart';
 
 /// Admin: build the Home screen from blocks (banner, tiles, course rows,
@@ -20,6 +22,8 @@ const _typeNames = {
   'courses': 'صف كورسات',
   'categories': 'الأقسام (مع العدد)',
   'text': 'نص / إعلان',
+  'picked': 'كورسات مختارة (أنت تختارها)',
+  'teacher': 'مدرس مميز (صورة + كورساته)',
   'chips': 'شريط أقسام سريع (فلاتر)',
   'numbered': 'الأفضل اليوم (ترقيم كبير)',
 };
@@ -97,6 +101,146 @@ class _AdminHomeBuilderScreenState extends State<AdminHomeBuilderScreen> {
           if (e is Map) '${e['icon'] ?? ''}|${e['label'] ?? ''}|${e['link'] ?? ''}',
       ].join('\n');
 
+  static const _screens = {
+    'courses': 'الكورسات',
+    'lives': 'البثوث المباشرة',
+    'exams': 'الاختبارات',
+    'library': 'المكتبة',
+    'qbank': 'بنك الأسئلة',
+    'schedule': 'الجدول',
+    'certs': 'شهاداتي',
+    'support': 'الدعم',
+  };
+
+  Future<String?> _pickImage() async {
+    final f = await ImagePicker()
+        .pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 85);
+    if (f == null) return null;
+    try {
+      return await AdminRepository.uploadCourseCover(
+          fileName: f.name, bytes: await f.readAsBytes());
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('تعذر رفع الصورة: $e')));
+      }
+      return null;
+    }
+  }
+
+  List<Map<String, dynamic>>? _courseCache;
+  Future<List<Map<String, dynamic>>> _courses() async =>
+      _courseCache ??= await AdminRepository.fetchAllCourses();
+
+  /// Multi-select with search; keeps the order the admin ticks them in.
+  Future<List<String>?> _pickCourses(List<String> initial) async {
+    final all = await _courses();
+    if (!mounted) return null;
+    final chosen = [...initial];
+    var q = '';
+    return showDialog<List<String>>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) {
+          final shown = [
+            for (final c in all)
+              if (q.isEmpty || '${c['title']}'.toLowerCase().contains(q.toLowerCase())) c
+          ];
+          return AlertDialog(
+            title: Text('اختر الكورسات (${chosen.length})'),
+            content: SizedBox(
+              width: double.maxFinite,
+              height: 420,
+              child: Column(children: [
+                TextField(
+                    decoration: const InputDecoration(labelText: 'بحث'),
+                    onChanged: (v) => setD(() => q = v)),
+                Expanded(
+                  child: ListView(children: [
+                    for (final c in shown.take(200))
+                      CheckboxListTile(
+                        dense: true,
+                        value: chosen.contains('${c['id']}'),
+                        title: Text('${c['title']}', maxLines: 2, overflow: TextOverflow.ellipsis),
+                        onChanged: (v) => setD(() {
+                          if (v == true) {
+                            chosen.add('${c['id']}');
+                          } else {
+                            chosen.remove('${c['id']}');
+                          }
+                        }),
+                      ),
+                  ]),
+                ),
+              ]),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, chosen), child: const Text('تم')),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<String?> _pickTeacher() async {
+    final all = await _courses();
+    if (!mounted) return null;
+    final names = <String>{
+      for (final c in all)
+        if ('${c['instructor_name'] ?? ''}'.trim().isNotEmpty) '${c['instructor_name']}'.trim()
+    }.toList()
+      ..sort();
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('اختر المدرس'),
+        children: [
+          SizedBox(
+            width: double.maxFinite,
+            height: 400,
+            child: ListView(children: [
+              for (final n in names)
+                ListTile(dense: true, title: Text(n), onTap: () => Navigator.pop(ctx, n)),
+            ]),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Link picker: a course, a screen, a teacher, or paste any https link.
+  Future<String?> _pickLink() async {
+    final kind = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(title: const Text('الرابط يفتح إيه؟'), children: [
+        SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'course'), child: const Text('كورس')),
+        SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'teacher'), child: const Text('مدرس (كورساته)')),
+        SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'screen'), child: const Text('شاشة في التطبيق')),
+        SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'none'), child: const Text('بدون رابط')),
+      ]),
+    );
+    if (kind == null) return null;
+    if (kind == 'none') return '';
+    if (kind == 'course') {
+      final ids = await _pickCourses(const []);
+      return (ids == null || ids.isEmpty) ? null : 'course:${ids.last}';
+    }
+    if (kind == 'teacher') {
+      final n = await _pickTeacher();
+      return n == null ? null : 'teacher:$n';
+    }
+    if (!mounted) return null;
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(title: const Text('اختر الشاشة'), children: [
+        for (final e in _screens.entries)
+          SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'screen:${e.key}'), child: Text(e.value)),
+      ]),
+    );
+  }
+
   Future<bool?> _edit(Map<String, dynamic> b) {
     final type = '${b['type']}';
     final title = TextEditingController(text: '${b['title'] ?? ''}');
@@ -107,6 +251,8 @@ class _AdminHomeBuilderScreenState extends State<AdminHomeBuilderScreen> {
     final body = TextEditingController(text: '${b['body'] ?? ''}');
     final cat = TextEditingController(text: '${b['category'] ?? ''}');
     final tiles = TextEditingController(text: _tilesToText(b));
+    final teacher = TextEditingController(text: '${b['teacher'] ?? ''}');
+    var ids = [for (final x in (b['course_ids'] as List? ?? const [])) '$x'];
     var style = '${b['style'] ?? 'row'}';
     var source = '${b['source'] ?? 'latest'}';
     Widget f(TextEditingController c, String label,
@@ -130,11 +276,57 @@ class _AdminHomeBuilderScreenState extends State<AdminHomeBuilderScreen> {
               f(at, 'مكانه (0 = فوق كل الأقسام، 1 = بعد أول قسم ...)',
                   kb: TextInputType.number),
               if (type == 'banner') ...[
-                f(image, 'رابط الصورة'),
+                f(image, 'رابط الصورة (أو ارفع صورة)'),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: OutlinedButton(
+                    onPressed: () async {
+                      final u = await _pickImage();
+                      if (u != null) setD(() => image.text = u);
+                    },
+                    child: const Text('رفع صورة من الجهاز'),
+                  ),
+                ),
+                f(body, 'نص تحت العنوان (اختياري)', lines: 2),
                 f(link, 'الرابط عند الضغط'),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: OutlinedButton(
+                    onPressed: () async {
+                      final l = await _pickLink();
+                      if (l != null) setD(() => link.text = l);
+                    },
+                    child: const Text('اختيار كورس / مدرس / شاشة'),
+                  ),
+                ),
+              ],
+              if (type == 'picked')
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: OutlinedButton(
+                    onPressed: () async {
+                      final r = await _pickCourses(ids);
+                      if (r != null) setD(() => ids = r);
+                    },
+                    child: Text('الكورسات المختارة: ${ids.length} (اضغط للتعديل)'),
+                  ),
+                ),
+              if (type == 'teacher') ...[
+                f(teacher, 'اسم المدرس'),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: OutlinedButton(
+                    onPressed: () async {
+                      final n = await _pickTeacher();
+                      if (n != null) setD(() => teacher.text = n);
+                    },
+                    child: const Text('اختيار المدرس من القائمة'),
+                  ),
+                ),
+                f(body, 'نبذة قصيرة (اختياري)', lines: 2),
               ],
               if (type == 'text') f(body, 'النص', lines: 4),
-              if (type == 'courses' || type == 'categories' || type == 'numbered')
+              if (type == 'courses' || type == 'categories' || type == 'numbered' || type == 'picked')
                 f(rows, 'عدد العناصر', kb: TextInputType.number),
               if (type == 'courses' || type == 'numbered') ...[
                 DropdownButtonFormField<String>(
@@ -191,6 +383,8 @@ class _AdminHomeBuilderScreenState extends State<AdminHomeBuilderScreen> {
                 b['link'] = link.text.trim();
                 b['body'] = body.text.trim();
                 b['category'] = cat.text.trim();
+                b['teacher'] = teacher.text.trim();
+                b['course_ids'] = ids;
                 b['style'] = style;
                 b['source'] = source;
                 if (type == 'tiles') {

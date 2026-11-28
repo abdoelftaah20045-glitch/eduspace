@@ -46,6 +46,7 @@ import '../ai/ai_fab.dart' show aiFabHidden;
 import 'file_import_screen.dart';
 import 'imports_screen.dart';
 import 'admin_limits_screen.dart';
+import 'admin_onboarding_screen.dart';
 import 'admin_integrations_screen.dart';
 import 'admin_moderation_screen.dart';
 import 'data/admin_panel_repo.dart';
@@ -156,6 +157,8 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
           const Color(0xFF5E35B1), const AdminHomeBuilderScreen()),
       ('splash_editor', 'admin_sub_splash', Icons.dashboard_customize_outlined,
           const Color(0xFF00897B), const AdminSplashScreen()),
+      ('onboarding_editor', 'admin_sub_onboarding', Icons.dashboard_customize_outlined,
+          const Color(0xFF00897B), const AdminOnboardingScreen()),
       ('bulk_exams', 'admin_sub_bulk_exams', Icons.dashboard_customize_outlined,
           const Color(0xFF3949AB), const BulkExamImportScreen()),
       ('ai_quiz', 'admin_sub_ai_quiz', Icons.dashboard_customize_outlined,

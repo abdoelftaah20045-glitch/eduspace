@@ -50,6 +50,48 @@ class RemoteUi {
     } catch (_) {}
   }
 
+  /// Onboarding slides (ui_onboarding), cached on disk like the splash because
+  /// onboarding runs before sign-in. Shape: {slides:[{icon,image,title:{ar,en},sub:{ar,en}}]}
+  static Map<String, dynamic> onboarding = {};
+
+  static Future<File> _onbFile() async => File(
+      '${(await getApplicationSupportDirectory()).path}/ui_onboarding.json');
+
+  static Future<void> loadOnboardingCache() async {
+    try {
+      final f = await _onbFile();
+      if (f.existsSync()) {
+        final m = jsonDecode(await f.readAsString());
+        if (m is Map) onboarding = Map<String, dynamic>.from(m);
+      }
+    } catch (_) {}
+  }
+
+  static Future<void> saveOnboardingCache() async {
+    try {
+      await (await _onbFile()).writeAsString(jsonEncode(onboarding));
+    } catch (_) {}
+  }
+
+  /// Fetches the latest slides (works before sign-in only if the server
+  /// allows it); keeps the cached copy on any failure.
+  static Future<void> refreshOnboarding() async {
+    try {
+      final r = await Supabase.instance.client
+          .from('tenant_settings')
+          .select('setting_value')
+          .eq('tenant_id', TenantContext.id)
+          .eq('setting_key', 'ui_onboarding')
+          .maybeSingle()
+          .timeout(const Duration(seconds: 4));
+      final v = r?['setting_value'];
+      if (v is Map) {
+        onboarding = Map<String, dynamic>.from(v);
+        await saveOnboardingCache();
+      }
+    } catch (_) {}
+  }
+
   static Color? hexColor(String? h) {
     final x = h?.replaceAll('#', '').trim();
     if (x == null || x.length != 6) return null;
@@ -73,7 +115,7 @@ class RemoteUi {
           .from('tenant_settings')
           .select('setting_key, setting_value')
           .eq('tenant_id', TenantContext.id)
-          .inFilter('setting_key', ['ui_texts', 'ui_layout', 'ui_faq', 'ui_look', 'ui_limits', 'ui_events', 'ui_home', 'ui_splash', 'branding']);
+          .inFilter('setting_key', ['ui_texts', 'ui_layout', 'ui_faq', 'ui_look', 'ui_limits', 'ui_events', 'ui_home', 'ui_splash', 'ui_onboarding', 'branding']);
       for (final r in rows) {
         final v = r['setting_value'];
         if (v is! Map) continue;
@@ -89,6 +131,11 @@ class RemoteUi {
           brandName = (v['display_name'] ?? '').toString().trim();
           welcomeText = (v['welcome'] ?? '').toString().trim();
           version.value++;
+          continue;
+        }
+        if (r['setting_key'] == 'ui_onboarding') {
+          onboarding = Map<String, dynamic>.from(v);
+          saveOnboardingCache();
           continue;
         }
         if (r['setting_key'] == 'ui_splash') {

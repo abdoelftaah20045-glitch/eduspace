@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/l10n.dart';
+import '../../core/cached_avatar.dart';
+import '../../core/remote_ui.dart';
 import 'auth_gate.dart';
 
 /// First-run onboarding (reference: Arabic welcome screens): 3 illustrated
@@ -27,6 +29,34 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _pager = PageController();
   int _page = 0;
 
+  static const _icons = <String, IconData>{
+    'lightbulb': Icons.lightbulb_outline,
+    'groups': Icons.groups_outlined,
+    'trophy': Icons.emoji_events_outlined,
+    'verified': Icons.verified_outlined,
+    'book': Icons.menu_book_outlined,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    RemoteUi.loadOnboardingCache().then((_) {
+      if (mounted) setState(() {});
+      RemoteUi.refreshOnboarding().then((_) {
+        if (mounted) setState(() {});
+      });
+    });
+  }
+
+  String _lang(Map? m, String lang, String def) {
+    if (m == null) return def;
+    for (final k in [lang, 'en', 'ar']) {
+      final v = '${m[k] ?? ''}'.trim();
+      if (v.isNotEmpty) return v;
+    }
+    return def;
+  }
+
   void _finish() {
     OnboardingScreen.markSeen();
     Navigator.of(context).pushReplacement(
@@ -38,12 +68,28 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final pages = [
-      (Icons.lightbulb_outline, s.t('onboarding_1_title'), s.t('onboarding_1_sub')),
-      (Icons.groups_outlined, s.t('onboarding_2_title'), s.t('onboarding_2_sub')),
-      (Icons.emoji_events_outlined, s.t('onboarding_3_title'), s.t('onboarding_3_sub')),
-      (Icons.verified_outlined, s.t('onboarding_4_title'), s.t('onboarding_4_sub')),
-    ];
+    final lang = s.locale.languageCode;
+    final custom = RemoteUi.onboarding['slides'];
+    final pages = <(IconData, String, String, String)>[];
+    if (custom is List && custom.isNotEmpty) {
+      for (final e in custom) {
+        if (e is! Map) continue;
+        pages.add((
+          _icons['${e['icon']}'] ?? Icons.lightbulb_outline,
+          _lang(e['title'] as Map?, lang, ''),
+          _lang(e['sub'] as Map?, lang, ''),
+          '${e['image'] ?? ''}'.trim(),
+        ));
+      }
+    }
+    if (pages.isEmpty) {
+      pages.addAll([
+        (Icons.lightbulb_outline, s.t('onboarding_1_title'), s.t('onboarding_1_sub'), ''),
+        (Icons.groups_outlined, s.t('onboarding_2_title'), s.t('onboarding_2_sub'), ''),
+        (Icons.emoji_events_outlined, s.t('onboarding_3_title'), s.t('onboarding_3_sub'), ''),
+        (Icons.verified_outlined, s.t('onboarding_4_title'), s.t('onboarding_4_sub'), ''),
+      ]);
+    }
     final last = _page == pages.length - 1;
     return Scaffold(
       body: SafeArea(
@@ -62,7 +108,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 itemCount: pages.length,
                 onPageChanged: (i) => setState(() => _page = i),
                 itemBuilder: (context, i) {
-                  final (icon, title, sub) = pages[i];
+                  final (icon, title, sub, imageUrl) = pages[i];
                   return AnimatedBuilder(
                     animation: _pager,
                     builder: (context, _) {
@@ -114,8 +160,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                           ),
                                         ],
                                       ),
-                                      child: Icon(icon,
-                                          size: 66, color: scheme.onPrimary),
+                                      child: imageUrl.startsWith('http')
+                                          ? ClipOval(
+                                              child: CachedImage(imageUrl,
+                                                  width: 140,
+                                                  height: 140,
+                                                  cacheWidth: 400,
+                                                  fit: BoxFit.cover,
+                                                  errorBuilder: (_, __, ___) => Icon(
+                                                      icon,
+                                                      size: 66,
+                                                      color: scheme.onPrimary)))
+                                          : Icon(icon,
+                                              size: 66, color: scheme.onPrimary),
                                     ),
                                   ),
                                 ),

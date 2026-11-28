@@ -738,6 +738,8 @@ class S {
     'needs_category': {'ar': 'بدون تصنيف: محتاج مراجعة', 'en': 'No category: needs review', 'fr': 'Sans catégorie', 'es': 'Sin categoría', 'de': 'Ohne Kategorie'},
     'home_builder': {'ar': 'بناء الصفحة الرئيسية', 'en': 'Home builder', 'fr': 'Home builder', 'es': 'Home builder', 'de': 'Home builder'},
     'admin_sub_home_builder': {'ar': 'ضيف بانرات وأيقونات وصفوف كورسات وأقسام', 'en': 'Add banners, tiles, course rows and categories', 'fr': 'Home builder', 'es': 'Home builder', 'de': 'Home builder'},
+    'onboarding_editor': {'ar': 'شاشات الترحيب', 'en': 'Welcome slides', 'fr': 'Welcome slides', 'es': 'Welcome slides', 'de': 'Welcome slides'},
+    'admin_sub_onboarding': {'ar': 'العناوين والوصف والصور والترتيب', 'en': 'Titles, text, images and order', 'fr': 'Welcome slides', 'es': 'Welcome slides', 'de': 'Welcome slides'},
     'splash_editor': {'ar': 'شاشة البداية', 'en': 'Splash screen', 'fr': 'Splash', 'es': 'Splash', 'de': 'Splash'},
     'admin_sub_splash': {'ar': 'الألوان والشعار ومدة الأنيميشن', 'en': 'Colors, slogan and animation speed', 'fr': 'Splash', 'es': 'Splash', 'de': 'Splash'},
     'bulk_exams': {'ar': 'استيراد اختبارات بالجملة', 'en': 'Bulk exam import', 'fr': 'Bulk exam import', 'es': 'Bulk exam import', 'de': 'Bulk exam import'},

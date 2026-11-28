@@ -59,6 +59,14 @@ Future<void> openHomeLink(BuildContext context, String? link) async {
       case 'support':
         page = const SupportScreen();
     }
+  } else if (l.startsWith('teacher:')) {
+    final name = l.substring(8).trim().toLowerCase();
+    for (final c in CoursesScreen.cache) {
+      if ((c.instructorName ?? '').trim().toLowerCase() == name) {
+        page = CourseDetailsScreen(courseId: c.id);
+        break;
+      }
+    }
   } else if (l.startsWith('http')) {
     await launchUrl(Uri.parse(l), mode: LaunchMode.externalApplication);
     return;
@@ -90,7 +98,7 @@ class _HomeBlockState extends State<HomeBlock> {
   void initState() {
     super.initState();
     if (_type == 'chips') _loadChips();
-    if (_type == 'courses' || _type == 'categories' || _type == 'numbered' || _type == 'chips' || _type == 'hero') _fetch();
+    if (_type == 'courses' || _type == 'picked' || _type == 'teacher' || _type == 'categories' || _type == 'numbered' || _type == 'chips' || _type == 'hero') _fetch();
   }
 
   Future<void> _fetch() async {
@@ -132,6 +140,10 @@ class _HomeBlockState extends State<HomeBlock> {
         return _tiles(context, b, title);
       case 'courses':
         return _coursesBlock(context, b, title);
+      case 'picked':
+        return _coursesBlock(context, b, title);
+      case 'teacher':
+        return _teacherBlock(context, b, title);
       case 'categories':
         return _categories(context, b, title);
       case 'chips':
@@ -162,6 +174,53 @@ class _HomeBlockState extends State<HomeBlock> {
       }
     }
     return _HeroVideos(fixed: slides);
+  }
+
+  Widget _teacherBlock(BuildContext context, Map<String, dynamic> b, String title) {
+    final name = '${b['teacher'] ?? ''}'.trim();
+    final all = _courses;
+    if (name.isEmpty || all == null) return const SizedBox.shrink();
+    final mine = [
+      for (final c in all)
+        if ((c.instructorName ?? '').trim().toLowerCase() == name.toLowerCase()) c
+    ];
+    if (mine.isEmpty) return const SizedBox.shrink();
+    final photo = mine.map((c) => c.instructorPhotoUrl ?? '').firstWhere((u) => u.startsWith('http'), orElse: () => '');
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _title(context, title),
+        Row(children: [
+          ClipOval(
+            child: photo.isNotEmpty
+                ? CachedImage(photo,
+                    width: 56,
+                    height: 56,
+                    cacheWidth: 200,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(width: 56, height: 56, color: scheme.primaryContainer))
+                : Container(width: 56, height: 56, color: scheme.primaryContainer),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              if ('${b['body'] ?? ''}'.isNotEmpty)
+                Text('${b['body']}', maxLines: 2, overflow: TextOverflow.ellipsis),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 10),
+        _coursesBlock(context, {
+          'type': 'picked',
+          'style': 'row',
+          'title': '',
+          'course_ids': [for (final c in mine) c.id],
+          'rows': 20,
+        }, ''),
+      ]),
+    );
   }
 
   Widget _banner(BuildContext context, Map<String, dynamic> b) {
@@ -196,14 +255,27 @@ class _HomeBlockState extends State<HomeBlock> {
                   left: 14,
                   right: 14,
                   bottom: 12,
-                  child: Text(t,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          shadows: [Shadow(blurRadius: 6, color: Colors.black87)])),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                    Text(t,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            shadows: [Shadow(blurRadius: 6, color: Colors.black87)])),
+                    if ('${b['body'] ?? ''}'.isNotEmpty)
+                      Text('${b['body']}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              shadows: [Shadow(blurRadius: 6, color: Colors.black87)])),
+                  ]),
                 ),
             ]),
           ),
@@ -274,6 +346,11 @@ class _HomeBlockState extends State<HomeBlock> {
 
   List<Course> _pick(Map<String, dynamic> b) {
     var list = List<Course>.of(_courses ?? const []);
+    if ('${b['type']}' == 'picked' || '${b['source']}' == 'picked') {
+      final ids = [for (final x in (b['course_ids'] as List? ?? const [])) '$x'];
+      final byId = {for (final c in list) c.id: c};
+      return [for (final id in ids) if (byId[id] != null) byId[id]!];
+    }
     final src = '${b['source'] ?? 'latest'}';
     if (src == 'free') {
       list = list.where((c) => c.price <= 0).toList();
