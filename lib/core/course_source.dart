@@ -23,3 +23,18 @@ String courseSourceLine(String? note, String? channel) {
   }
   return '';
 }
+
+const _knownUrls = <List<String>>[
+  ['mit', 'https://ocw.mit.edu/'],
+  ['yale', 'https://oyc.yale.edu/'],
+  ['khan', 'https://www.khanacademy.org/'],
+];
+
+/// Official source page for known licensed sources (empty otherwise).
+String courseSourceUrl(String? note, String? channel) {
+  final low = '${note ?? ''} ${channel ?? ''}'.toLowerCase();
+  if (low.contains('mit opencourseware') || low.contains('mit ocw')) return _knownUrls[0][1];
+  if (low.contains('open yale')) return _knownUrls[1][1];
+  if (low.contains('khan academy')) return _knownUrls[2][1];
+  return '';
+}

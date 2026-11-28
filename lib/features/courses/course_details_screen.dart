@@ -3,6 +3,7 @@ import '../../core/maintenance.dart';
 import 'price_view.dart';
 import '../home/home_widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/course_source.dart';
 import 'lesson_exam_card.dart';
 
@@ -416,10 +417,25 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
               if (courseSourceLine(course.sourceNote, course.instructorName).isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
-                  child: Text(courseSourceLine(course.sourceNote, course.instructorName),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: onNavy.withValues(alpha: .8), fontSize: 12)),
+                  child: InkWell(
+                    onTap: courseSourceUrl(course.sourceNote, course.instructorName).isEmpty
+                        ? null
+                        : () => launchUrl(
+                            Uri.parse(courseSourceUrl(course.sourceNote, course.instructorName)),
+                            mode: LaunchMode.externalApplication),
+                    child: Text(
+                        courseSourceUrl(course.sourceNote, course.instructorName).isEmpty
+                            ? courseSourceLine(course.sourceNote, course.instructorName)
+                            : '${courseSourceLine(course.sourceNote, course.instructorName)}\n${courseSourceUrl(course.sourceNote, course.instructorName)}',
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            color: onNavy.withValues(alpha: .8),
+                            fontSize: 12,
+                            decoration: courseSourceUrl(course.sourceNote, course.instructorName).isEmpty
+                                ? null
+                                : TextDecoration.underline)),
+                  ),
                 ),
               const SizedBox(height: 12),
               Wrap(spacing: 16, runSpacing: 6, children: [
