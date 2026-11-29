@@ -1,23 +1,66 @@
-import '../../core/admin_search.dart';
-import '../../core/search_norm.dart';
-import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'dart:async';
 
-import '../../core/l10n.dart';
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'auto_category.dart';
 import 'data/admin_tools_repo.dart';
 
-/// Audit log (A33): who did what, when, on which record.
-class AdminAuditScreen extends StatefulWidget {
+/// Admin: full audit (فحص شامل) of courses, books, assignments and exams.
+/// The server (daily + "run now") writes the findings; this screen lists them,
+/// and "اصلاح المشاكل" fixes what can be fixed automatically. Anything
+/// destructive is listed in a confirm dialog first; nothing is hard-deleted.
+class AdminAuditScreen extends StatelessWidget {
   const AdminAuditScreen({super.key});
 
+  static const _tabs = [
+    ('course', 'الكورسات'),
+    ('book', 'الكتب'),
+    ('assignment', 'التكليفات'),
+    ('exam', 'الامتحانات'),
+  ];
+
   @override
-  State<AdminAuditScreen> createState() => _AdminAuditScreenState();
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: _tabs.length,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('فحص شامل'),
+          bottom: TabBar(isScrollable: true, tabs: [for (final t in _tabs) Tab(text: t.$2)]),
+        ),
+        body: TabBarView(children: [for (final t in _tabs) _AuditTab(kind: t.$1)]),
+      ),
+    );
+  }
 }
 
-class _AdminAuditScreenState extends State<AdminAuditScreen> {
-  List<Map<String, dynamic>>? _rows;
-  String _q = '';
-  bool _failed = false;
+class _Fix {
+  _Fix(this.desc, this.codes, this.run, {this.destructive = false});
+  final String desc;
+  final List<int> codes; // finding ids this fix resolves
+  final Future<void> Function() run;
+  final bool destructive;
+}
+
+class _AuditTab extends StatefulWidget {
+  const _AuditTab({required this.kind});
+  final String kind;
+
+  @override
+  State<_AuditTab> createState() => _AuditTabState();
+}
+
+class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  SupabaseClient get _c => Supabase.instance.client;
+  Map<String, dynamic>? _run;
+  List<Map<String, dynamic>> _items = [];
+  bool _loading = true;
+  bool _busy = false;
+  String? _msg;
 
   @override
   void initState() {
@@ -26,68 +69,301 @@ class _AdminAuditScreenState extends State<AdminAuditScreen> {
   }
 
   Future<void> _load() async {
+    setState(() => _loading = true);
     try {
-      final r = await AdminToolsRepository.fetchAudit();
-      if (mounted) setState(() => _rows = r);
-    } catch (_) {
-      if (mounted) setState(() => _failed = true);
+      final r = await _c.from('audit_runs').select().eq('kind', widget.kind).limit(1);
+      final l = List<Map<String, dynamic>>.from(r as List);
+      final f = <Map<String, dynamic>>[];
+      for (var from = 0; from < 20000; from += 1000) {
+        final rows = await _c
+            .from('audit_findings')
+            .select()
+            .eq('kind', widget.kind)
+            .order('id')
+            .range(from, from + 999);
+        f.addAll(List<Map<String, dynamic>>.from(rows as List));
+        if (rows.length < 1000) break;
+      }
+      _run = l.isEmpty ? null : l.first;
+      // group by item
+      final by = <String, Map<String, dynamic>>{};
+      for (final x in f) {
+        final k = '${x['item_id']}';
+        final g = by.putIfAbsent(k, () => {'id': k, 'label': x['item_label'], 'f': <Map<String, dynamic>>[]});
+        (g['f'] as List<Map<String, dynamic>>).add(x);
+      }
+      _items = by.values.toList()
+        ..sort((a, b) => (b['f'] as List).length.compareTo((a['f'] as List).length));
+    } catch (e) {
+      _msg = 'تعذّر التحميل: $e';
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _runNow() async {
+    try {
+      await _c.rpc('content_audit_run_now', params: {'p_kind': widget.kind});
+      setState(() => _msg = 'اتبعت أمر الفحص. استنى دقيقة وبعدين اضغط تحديث.');
+    } catch (e) {
+      setState(() => _msg = 'تعذّر التشغيل: $e');
     }
   }
 
+  String _ago(dynamic t) => '$t'.replaceFirst('T', ' ').split('.').first;
+
+  // ---------------------------------------------------------------- fixes
+  Future<List<_Fix>> _plan() async {
+    final out = <_Fix>[];
+    final all = [for (final g in _items) ...(g['f'] as List<Map<String, dynamic>>)];
+    List<int> ids(Iterable<Map<String, dynamic>> l) => [for (final x in l) (x['id'] as num).toInt()];
+    Iterable<Map<String, dynamic>> with_(String code) => all.where((x) => x['code'] == code);
+
+    switch (widget.kind) {
+      case 'course':
+        for (final x in with_('no_cover')) {
+          final cid = '${x['item_id']}';
+          final ls = await _c.from('lessons').select('media_url').eq('course_id', cid).order('sort_order').limit(30);
+          String? vid;
+          for (final l in List<Map<String, dynamic>>.from(ls as List)) {
+            vid = RegExp(r'(?:youtu\.be/|v=|/embed/)([A-Za-z0-9_-]{11})')
+                .firstMatch('${l['media_url'] ?? ''}')
+                ?.group(1);
+            if (vid != null) break;
+          }
+          if (vid == null) continue;
+          final v = vid;
+          out.add(_Fix('غلاف "${x['item_label']}" من أول فيديو', [(x['id'] as num).toInt()], () async {
+            await _c.from('courses').update({'cover_url': 'https://i.ytimg.com/vi/$v/hqdefault.jpg'}).eq('id', cid);
+          }));
+        }
+        for (final x in with_('no_category')) {
+          final name = AutoCategory.suggest('${x['item_label']}');
+          if (name.isEmpty) continue;
+          final cid = '${x['item_id']}';
+          out.add(_Fix('تصنيف "${x['item_label']}" ← $name', [(x['id'] as num).toInt()],
+              () => AdminToolsRepository.setCourseField(cid, name)));
+        }
+        for (final x in with_('no_description')) {
+          final cid = '${x['item_id']}';
+          out.add(_Fix('وصف تلقائي لـ "${x['item_label']}"', [(x['id'] as num).toInt()], () async {
+            final c = await _c.from('courses').select('instructor_name').eq('id', cid).single();
+            final n = await _c.from('lessons').select('id').eq('course_id', cid);
+            final who = '${c['instructor_name'] ?? ''}'.trim();
+            await _c.from('courses').update({
+              'description': '${who.isEmpty ? '' : '$who - '}${(n as List).length} درس'
+            }).eq('id', cid);
+          }));
+        }
+        for (final x in [...with_('no_lessons'), ...with_('all_hidden')]) {
+          final cid = '${x['item_id']}';
+          out.add(_Fix('إلغاء نشر "${x['item_label']}" (يتحول لمسودة، ينفع يرجع)', [(x['id'] as num).toInt()], () async {
+            await _c.from('courses').update({'status': 'draft'}).eq('id', cid);
+          }, destructive: true));
+        }
+        // duplicates: archive all but the one with the most enrollments
+        final dups = with_('duplicate').toList();
+        if (dups.isNotEmpty) {
+          final byTitle = <String, List<Map<String, dynamic>>>{};
+          for (final x in dups) {
+            (byTitle[('${x['item_label']}').trim().toLowerCase()] ??= []).add(x);
+          }
+          for (final g in byTitle.values) {
+            if (g.length < 2) continue;
+            final counts = <String, int>{};
+            for (final x in g) {
+              final e = await _c.from('enrollments').select('id').eq('course_id', '${x['item_id']}');
+              counts['${x['item_id']}'] = (e as List).length;
+            }
+            g.sort((a, b) => (counts['${b['item_id']}'] ?? 0).compareTo(counts['${a['item_id']}'] ?? 0));
+            for (final x in g.skip(1)) {
+              final cid = '${x['item_id']}';
+              out.add(_Fix('أرشفة نسخة مكررة من "${x['item_label']}" (بيفضل الأكتر طلاب)',
+                  [(x['id'] as num).toInt()], () async {
+                await _c.from('courses').update({'status': 'archived'}).eq('id', cid);
+              }, destructive: true));
+            }
+          }
+        }
+        break;
+      case 'book':
+        for (final x in with_('cover_broken')) {
+          final bid = '${x['item_id']}';
+          out.add(_Fix('شيل غلاف مكسور من "${x['item_label']}"', [(x['id'] as num).toInt()], () async {
+            await _c.from('library_items').update({'cover_url': null}).eq('id', bid);
+          }, destructive: true));
+        }
+        for (final x in with_('no_source')) {
+          final t = '${x['item_label']}';
+          final src = RegExp(r'^MIT\b').hasMatch(t)
+              ? 'المصدر: MIT OpenCourseWare · CC BY-NC-SA 4.0'
+              : '';
+          if (src.isEmpty) continue;
+          final bid = '${x['item_id']}';
+          out.add(_Fix('مصدر MIT لـ "$t"', [(x['id'] as num).toInt()], () async {
+            await _c.from('library_items').update({'source': src}).eq('id', bid);
+          }));
+        }
+        break;
+      case 'assignment':
+        for (final x in with_('no_points')) {
+          final aid = '${x['item_id']}';
+          out.add(_Fix('درجة 10 لـ "${x['item_label']}"', [(x['id'] as num).toInt()], () async {
+            await _c.from('assignments').update({'max_points': 10}).eq('id', aid);
+          }));
+        }
+        for (final x in with_('attachment_broken')) {
+          final aid = '${x['item_id']}';
+          out.add(_Fix('شيل مرفق مكسور من "${x['item_label']}"', [(x['id'] as num).toInt()], () async {
+            await _c.from('assignments').update({'attachment_url': null}).eq('id', aid);
+          }, destructive: true));
+        }
+        break;
+      case 'exam':
+        for (final x in with_('no_duration')) {
+          final eid = '${x['item_id']}';
+          out.add(_Fix('وقت "${x['item_label']}" = دقيقة لكل سؤال', [(x['id'] as num).toInt()], () async {
+            final q = await _c.from('exam_questions').select('question_id').eq('exam_id', eid);
+            final n = (q as List).length;
+            if (n > 0) await _c.from('exams').update({'duration_minutes': n}).eq('id', eid);
+          }));
+        }
+        for (final x in with_('no_questions')) {
+          final eid = '${x['item_id']}';
+          out.add(_Fix('إلغاء نشر "${x['item_label']}" (من غير أسئلة)', [(x['id'] as num).toInt()], () async {
+            await _c.from('exams').update({'status': 'draft'}).eq('id', eid);
+          }, destructive: true));
+        }
+        break;
+    }
+    return out;
+  }
+
+  Future<void> _fixAll() async {
+    setState(() {
+      _busy = true;
+      _msg = 'بجهّز الإصلاحات...';
+    });
+    List<_Fix> plan;
+    try {
+      plan = await _plan();
+    } catch (e) {
+      setState(() {
+        _busy = false;
+        _msg = 'تعذّر التجهيز: $e';
+      });
+      return;
+    }
+    if (!mounted) return;
+    if (plan.isEmpty) {
+      setState(() {
+        _busy = false;
+        _msg = 'مفيش حاجة تتصلّح تلقائي. كل المشاكل محتاجة تدخل يدوي.';
+      });
+      return;
+    }
+    final destructive = plan.where((f) => f.destructive).toList();
+    final safe = plan.where((f) => !f.destructive).toList();
+    var applyDestructive = false;
+    if (destructive.isNotEmpty) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('تأكيد (${destructive.length} إجراء)'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: ListView(shrinkWrap: true, children: [
+              for (final f in destructive.take(60)) Text('• ${f.desc}'),
+              if (destructive.length > 60) Text('... و${destructive.length - 60} كمان'),
+              const SizedBox(height: 8),
+              Text('الإصلاحات العادية (${safe.length}) هتتنفذ في الحالتين. مفيش حاجة بتتمسح نهائي.'),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('بدون دول')),
+            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('نفّذ الكل')),
+          ],
+        ),
+      );
+      applyDestructive = ok == true;
+    }
+    final todo = [...safe, if (applyDestructive) ...destructive];
+    var done = 0, failed = 0;
+    final fixedIds = <int>[];
+    for (final f in todo) {
+      try {
+        await f.run();
+        done++;
+        fixedIds.addAll(f.codes);
+      } catch (_) {
+        failed++;
+      }
+      if (mounted) setState(() => _msg = 'اتصلّح $done من ${todo.length}...');
+    }
+    try {
+      if (fixedIds.isNotEmpty) await _c.from('audit_findings').delete().inFilter('id', fixedIds);
+    } catch (_) {}
+    try {
+      await _c.rpc('content_audit_run_now', params: {'p_kind': widget.kind});
+    } catch (_) {}
+    await _load();
+    if (mounted) {
+      setState(() {
+        _busy = false;
+        _msg = 'تم إصلاح $done${failed > 0 ? ' · فشل $failed' : ''}'
+            '${applyDestructive || destructive.isEmpty ? '' : ' · اتخطّى ${destructive.length} محتاجة تأكيد'}'
+            ' · المتبقي محتاج تدخل يدوي: ${_items.fold<int>(0, (a, g) => a + (g['f'] as List).length)}. '
+            'اتبعت إعادة الفحص، حدّث بعد دقيقة.';
+      });
+    }
+  }
+
+  // ------------------------------------------------------------------ ui
+  Color _sev(String s) => s == 'error' ? Colors.red : (s == 'warn' ? Colors.orange : Colors.blueGrey);
+
   @override
   Widget build(BuildContext context) {
-    final s = S.of(context);
-    final rows = _rows?.where((r) => matchesAny(_q, r)).toList();
-    return Scaffold(
-      appBar: AppBar(title: Text(s.t('audit_label'))),
-      body: Column(children: [
-        AdminSearchField(onChanged: (v) => setState(() => _q = v)),
-        Expanded(child: _failed
-          ? Center(child: Text(s.t('generic_error')))
-          : rows == null
-              ? const Center(child: CircularProgressIndicator())
-              : rows.isEmpty
-                  ? Center(child: Text(s.t('no_audit')))
-                  : RefreshIndicator(
-                      onRefresh: _load,
-                      child: ListView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
-                        itemCount: rows.length,
-                        itemBuilder: (context, i) {
-                          final r = rows[i];
-                          final who = (r['profiles']
-                                  as Map<String, dynamic>?)?['full_name'] ??
-                              (r['profiles'] as Map<String, dynamic>?)?['email'] ??
-                              '-';
-                          final at = DateTime.tryParse(
-                                  (r['created_at'] as String?) ?? '')
-                              ?.toLocal();
-                          final details = r['details'] as Map?;
-                          return Card(
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14)),
-                            child: ListTile(
-                              leading: const CircleAvatar(
-                                  child: Icon(Icons.history, size: 20)),
-                              title: Text('${r['action']}',
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.bold)),
-                              subtitle: Text([
-                                '$who',
-                                if (at != null)
-                                  DateFormat('d MMM y, h:mm a').format(at),
-                                if (details != null && details.isNotEmpty)
-                                  details.entries
-                                      .map((e) => '${e.key}: ${e.value}')
-                                      .join(' | '),
-                              ].join('\n')),
-                              isThreeLine: true,
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-    ),
+    super.build(context);
+    final problems = _items.fold<int>(0, (a, g) => a + (g['f'] as List).length);
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(padding: const EdgeInsets.all(8), children: [
+        Row(children: [
+          Expanded(
+            child: FilledButton(
+              onPressed: _busy ? null : _fixAll,
+              child: const Text('اصلاح المشاكل'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: OutlinedButton(onPressed: _busy ? null : _runNow, child: const Text('شغّل الفحص الآن')),
+          ),
+        ]),
+        const SizedBox(height: 6),
+        Text(_run == null
+            ? 'لسه ما اشتغلش. اضغط "شغّل الفحص الآن".'
+            : 'آخر فحص: ${_ago(_run!['started_at'])}${_run!['finished_at'] == null ? ' (شغّال...)' : ''}'
+                ' · تم فحص ${_run!['checked']} · مشاكل: $problems'),
+        if (_msg != null)
+          Padding(padding: const EdgeInsets.only(top: 4), child: Text(_msg!)),
+        if (_busy || _loading) const Padding(padding: EdgeInsets.only(top: 6), child: LinearProgressIndicator()),
+        TextButton(onPressed: _load, child: const Text('تحديث')),
+        for (final g in _items)
+          Card(
+            margin: const EdgeInsets.symmetric(vertical: 3),
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${g['label']}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                for (final f in g['f'] as List<Map<String, dynamic>>)
+                  Row(children: [
+                    Icon(Icons.circle, size: 8, color: _sev('${f['severity']}')),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text('${f['reason']}')),
+                  ]),
+              ]),
+            ),
+          ),
       ]),
     );
   }
