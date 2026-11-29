@@ -297,6 +297,21 @@ class HomeVideos extends StatefulWidget {
     try {
       var r = <Map<String, dynamic>>[];
       try {
+        // Server function (part59): videos from ALL published courses, also
+        // those the student is not enrolled in (RLS hides those lessons).
+        final rp = await db.rpc('home_video_pool', params: {'p_courses': 120, 'p_per': 3});
+        for (final x in List<Map<String, dynamic>>.from(rp as List)) {
+          if (yt('${x['media_url']}') == null) continue;
+          r.add({
+            'id': x['id'],
+            'title': x['title'],
+            'course_id': x['course_id'],
+            'media_url': x['media_url'],
+            'courses': {'title': x['course_title']},
+          });
+        }
+      } catch (_) {}
+      if (r.length < 6) try {
         // Many different courses: pick random published courses first, then a
         // few lessons from each, so the pool is never one course's videos.
         final cr = await db.from('courses').select('id').inFilter('status', ['published', 'draft']).limit(2000);
