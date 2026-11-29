@@ -1,3 +1,4 @@
+import '../../core/scoped_cache.dart';
 import 'file_import_screen.dart';
 import 'admin_duplicates_screen.dart';
 import 'admin_blocked_videos_screen.dart';
@@ -25,8 +26,8 @@ class AdminCoursesScreen extends StatefulWidget {
 }
 
 class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
-  static List<Map<String, dynamic>>? _cache;
-  List<Map<String, dynamic>>? _courses = _cache;
+  static final _cache = ScopedCache<List<Map<String, dynamic>>>();
+  List<Map<String, dynamic>>? _courses = _cache.get();
   String _query = '';
   String? _statusFilter;
   String? _catFilter; // null = all, '' = no category
@@ -51,7 +52,7 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
       if (!mounted) return;
       setState(() {
         _courses = rows;
-        _cache = rows;
+        _cache.set(rows);
         _loadError = null;
       });
     } catch (e) {

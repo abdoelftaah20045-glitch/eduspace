@@ -1,3 +1,4 @@
+import '../../core/scoped_cache.dart';
 import '../../core/cached_avatar.dart';
 import '../../core/maintenance.dart';
 import 'price_view.dart';
@@ -42,10 +43,15 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
   // Last loaded details per course: reopening shows them at once while the
   // fresh copy loads in the background (no spinner).
   static final Map<String, CourseDetails> _cache = {};
+  static bool _hooked = false;
 
   @override
   void initState() {
     super.initState();
+    if (!_hooked) {
+      _hooked = true;
+      ScopedCache.onClear(_cache.clear);
+    }
     final c = _cache[widget.courseId];
     if (c != null) {
       _details = c;

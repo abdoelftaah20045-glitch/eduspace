@@ -1,3 +1,4 @@
+import '../../core/scoped_cache.dart';
 import '../../core/maintenance.dart';
 import 'package:flutter/material.dart';
 import '../../core/pressable.dart';
@@ -51,8 +52,8 @@ class LibraryScreen extends StatefulWidget {
 
 class _LibraryScreenState extends State<LibraryScreen> {
   final _search = TextEditingController();
-  static List<LibraryItem>? _cacheItems;
-  List<LibraryItem>? _items = _cacheItems;
+  static final _cacheItems = ScopedCache<List<LibraryItem>>();
+  List<LibraryItem>? _items = _cacheItems.get();
   Set<String> _categories = const {};
   String? _category;
   bool _grid = true;
@@ -78,7 +79,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     try {
       final items = await LibraryRepository.fetchItems(
           query: _search.text, category: _category);
-      if (_search.text.isEmpty && _category == null) _cacheItems = items;
+      if (_search.text.isEmpty && _category == null) _cacheItems.set(items);
       if (mounted) setState(() => _items = items);
     } catch (_) {
       if (mounted) setState(() => _items ??= const []);

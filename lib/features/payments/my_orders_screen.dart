@@ -1,3 +1,4 @@
+import '../../core/scoped_cache.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -10,8 +11,8 @@ class MyOrdersScreen extends StatefulWidget {
 }
 
 class _MyOrdersScreenState extends State<MyOrdersScreen> {
-  static List<Map<String, dynamic>>? _cache;
-  List<Map<String, dynamic>>? _rows = _cache;
+  static final _cache = ScopedCache<List<Map<String, dynamic>>>();
+  List<Map<String, dynamic>>? _rows = _cache.get();
   String? _error;
 
   @override
@@ -30,10 +31,11 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
           .eq('user_id', uid)
           .order('created_at', ascending: false)
           .limit(200);
-      _cache = List<Map<String, dynamic>>.from(r as List);
+      final list = List<Map<String, dynamic>>.from(r as List);
+      _cache.set(list);
       if (mounted) {
         setState(() {
-          _rows = _cache;
+          _rows = list;
           _error = null;
         });
       }

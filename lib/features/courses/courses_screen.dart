@@ -1,3 +1,4 @@
+import '../../core/scoped_cache.dart';
 import 'dart:math' as math;
 import '../../core/cached_avatar.dart';
 import '../../core/maintenance.dart';
@@ -24,6 +25,7 @@ class CoursesScreen extends StatefulWidget {
 
   /// Courses already loaded by Home: the tab opens filled, no spinner.
   static List<Course> cache = const [];
+  static bool _hooked = false;
 
   @override
   State<CoursesScreen> createState() => _CoursesScreenState();
@@ -47,6 +49,10 @@ class _CoursesScreenState extends State<CoursesScreen> {
             TextSelection.collapsed(offset: _searchController.text.length);
       }
     });
+    if (!CoursesScreen._hooked) {
+      CoursesScreen._hooked = true;
+      ScopedCache.onClear(() => CoursesScreen.cache = const []);
+    }
     if (CoursesScreen.cache.isNotEmpty) _courses = _mixed(CoursesScreen.cache);
     _load();
     ImportJob.courseTick.addListener(_load);

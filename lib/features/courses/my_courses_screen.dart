@@ -1,3 +1,4 @@
+import '../../core/scoped_cache.dart';
 import '../../core/cached_avatar.dart';
 import '../../core/maintenance.dart';
 import 'package:flutter/material.dart';
@@ -17,9 +18,8 @@ class MyCoursesScreen extends StatefulWidget {
 }
 
 class _MyCoursesScreenState extends State<MyCoursesScreen> {
-  static List<Course>? _cache;
-  List<Course>? _items = _cacheGet();
-  static List<Course>? _cacheGet() => _cache;
+  static final _cache = ScopedCache<List<Course>>();
+  List<Course>? _items = _cache.get();
   bool _failed = false;
   int _tab = 0;
 
@@ -36,7 +36,7 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
       if (mounted) {
         setState(() {
           _items = r;
-          _cache = r;
+          _cache.set(r);
           _failed = false;
         });
       }
