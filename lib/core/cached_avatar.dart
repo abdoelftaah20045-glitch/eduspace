@@ -11,7 +11,47 @@ import 'package:path_provider/path_provider.dart';
 /// big source pictures are requested in a small size.
 class ImgCache {
   ImgCache._();
-  static final Map<String, Uint8List> _mem = {};
+  // Size limits: when full, the oldest pictures are dropped first.
+  static const int _memMax = 60 * 1024 * 1024;
+  static const int _diskMax = 120 * 1024 * 1024;
+  static final Map<String, Uint8List> _mem = {}; // insertion order = age
+  static int _memBytes = 0;
+  static int _writes = 0;
+  static bool _pruned = false;
+
+  static void _put(String url, Uint8List b) {
+    final old = _mem.remove(url);
+    if (old != null) _memBytes -= old.length;
+    _mem[url] = b;
+    _memBytes += b.length;
+    while (_memBytes > _memMax && _mem.length > 1) {
+      final k = _mem.keys.first;
+      _memBytes -= _mem.remove(k)!.length;
+    }
+  }
+
+  /// Deletes the oldest cached files until the folder is under the limit.
+  static Future<void> _prune() async {
+    try {
+      final d = _dir;
+      if (d == null || !d.existsSync()) return;
+      final files = <File>[];
+      var total = 0;
+      for (final e in d.listSync()) {
+        if (e is File) {
+          files.add(e);
+          total += e.lengthSync();
+        }
+      }
+      if (total <= _diskMax) return;
+      files.sort((a, b) => a.lastModifiedSync().compareTo(b.lastModifiedSync()));
+      for (final f in files) {
+        if (total <= (_diskMax * 0.8)) break;
+        total -= f.lengthSync();
+        f.deleteSync();
+      }
+    } catch (_) {}
+  }
   static final Map<String, Future<Uint8List?>> _busy = {};
   static Directory? _dir;
 
@@ -84,7 +124,10 @@ class ImgCache {
       f = File('${_dir!.path}/${url.hashCode.toRadixString(16)}_${url.length}');
       if (f.existsSync() && f.lengthSync() > 0) {
         final b = await f.readAsBytes();
-        _mem[url] = b;
+        _put(url, b);
+        try {
+          f.setLastModifiedSync(DateTime.now());
+        } catch (_) {}
         return b;
       }
     } catch (_) {}
@@ -96,9 +139,13 @@ class ImgCache {
               .get(Uri.parse(url))
               .timeout(Duration(seconds: 12 + attempt * 8));
           if (r.statusCode == 200 && r.bodyBytes.isNotEmpty) {
-            _mem[url] = r.bodyBytes;
+            _put(url, r.bodyBytes);
             try {
               await f?.writeAsBytes(r.bodyBytes);
+              if (!_pruned || ++_writes % 60 == 0) {
+                _pruned = true;
+                unawaited(_prune());
+              }
             } catch (_) {}
             return r.bodyBytes;
           }

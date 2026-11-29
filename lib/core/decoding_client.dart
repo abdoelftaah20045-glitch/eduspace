@@ -1,3 +1,4 @@
+import 'cache_limit.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -20,6 +21,7 @@ class DecodingHttpClient extends http.BaseClient {
       RegExp(r'&(#\d|#[xX][0-9a-fA-F]|amp;|lt;|gt;|quot;|apos;|nbsp;)');
 
   static Directory? _dir;
+  static int _writes = 0;
 
   Future<File?> _file(http.BaseRequest request) async {
     try {
@@ -99,6 +101,9 @@ class DecodingHttpClient extends http.BaseClient {
           final f = await _file(request);
           await f?.writeAsString(jsonEncode(
               {'b': utf8.decode(out), 'r': res.headers['content-range']}));
+          if (_dir != null && (_writes++ % 40 == 0)) {
+            pruneCacheDir(_dir!, 40 * 1024 * 1024);
+          }
         } catch (_) {}
       } else if (isGet && res.statusCode >= 500) {
         final c = await _fromCache(request);

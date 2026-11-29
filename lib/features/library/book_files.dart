@@ -1,3 +1,4 @@
+import '../../core/cache_limit.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -23,6 +24,7 @@ class BookFiles {
     final d = await getTemporaryDirectory();
     final dir = Directory('${d.path}/books_cache');
     if (!await dir.exists()) await dir.create(recursive: true);
+    pruneCacheDir(dir, 150 * 1024 * 1024);
     return File('${dir.path}/$id.pdf');
   }
 
