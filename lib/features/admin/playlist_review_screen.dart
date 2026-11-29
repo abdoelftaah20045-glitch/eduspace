@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/course_source.dart';
+import 'auto_category.dart';
+import 'data/admin_tools_repo.dart';
 import 'import_job.dart';
 import 'server_import.dart';
 
@@ -27,7 +29,84 @@ class _PlaylistReviewScreenState extends State<PlaylistReviewScreen> {
   @override
   void initState() {
     super.initState();
+    _suggest();
     _load();
+  }
+
+  List<String> _existing = [];
+
+  /// Per-row category suggestion from the title (only rows with no category).
+  Future<void> _suggest() async {
+    try {
+      _existing = [
+        for (final c in await AdminToolsRepository.fetchCategories()) if (c['kind'] == 'category') '${c['name']}'
+      ];
+    } catch (_) {}
+    for (final r in _rows) {
+      if (r.category.trim().isEmpty) {
+        r.category = AutoCategory.suggest(r.title, existing: _existing);
+      }
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<String?> _pickCategory() async {
+    final names = <String>{..._existing, ...AutoCategory.allNames()}.toList()..sort();
+    final ctl = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, set) {
+        final q = ctl.text.trim().toLowerCase();
+        final list = names.where((n) => q.isEmpty || n.toLowerCase().contains(q)).toList();
+        return AlertDialog(
+          title: const Text('اختر التصنيف'),
+          content: SizedBox(
+            width: double.maxFinite,
+            height: 420,
+            child: Column(children: [
+              TextField(
+                controller: ctl,
+                onChanged: (_) => set(() {}),
+                decoration: const InputDecoration(hintText: 'ابحث أو اكتب تصنيف جديد'),
+              ),
+              if (q.isNotEmpty && !names.any((n) => n.toLowerCase() == q))
+                ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.add),
+                  title: Text('تصنيف جديد: ${ctl.text.trim()}'),
+                  onTap: () => Navigator.pop(ctx, ctl.text.trim()),
+                ),
+              Expanded(
+                child: ListView(children: [
+                  for (final n in list)
+                    ListTile(dense: true, title: Text(n), onTap: () => Navigator.pop(ctx, n)),
+                ]),
+              ),
+            ]),
+          ),
+        );
+      }),
+    );
+  }
+
+  Future<void> _bulkCategory() async {
+    final c = await _pickCategory();
+    if (c == null || c.isEmpty || !mounted) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: Text('تغيير تصنيف كل القوائم (${_rows.length}) إلى "$c"؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('تغيير')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    for (final r in _rows) {
+      r.category = c;
+    }
+    if (mounted) setState(() {});
   }
 
   Future<void> _load() async {
@@ -91,6 +170,14 @@ class _PlaylistReviewScreenState extends State<PlaylistReviewScreen> {
               label: Text('تأكيد واستيراد الكل (${rows.length})'),
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: OutlinedButton.icon(
+              onPressed: rows.isEmpty ? null : _bulkCategory,
+              icon: const Icon(Icons.category_outlined),
+              label: const Text('تغيير التصنيف للكل'),
+            ),
+          ),
           SwitchListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 8),
             value: _publish,
@@ -126,7 +213,7 @@ class _PlaylistReviewScreenState extends State<PlaylistReviewScreen> {
       if (err == 'bad_link') 'الرابط مش قائمة تشغيل يوتيوب: ${r.url}' else if (err != null) 'مشكلة: $err',
       if (m != null && m['channel'] != null) '${m['channel']}',
       if (m != null && m['count'] != null) '${m['count']} فيديو',
-      if (r.category.isNotEmpty) r.category,
+      r.category.isNotEmpty ? 'التصنيف: ${r.category}' : 'التصنيف: غير محدد',
     ].join(' · ');
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
@@ -140,7 +227,7 @@ class _PlaylistReviewScreenState extends State<PlaylistReviewScreen> {
         onTap: () async {
           await Navigator.of(context).push<void>(MaterialPageRoute<void>(
               builder: (_) => _PlaylistDetail(
-                  row: r, info: m, auto: _autoSource(r))));
+                  row: r, info: m, auto: _autoSource(r), pick: _pickCategory)));
           if (mounted) setState(() {});
         },
       ),
@@ -149,7 +236,8 @@ class _PlaylistReviewScreenState extends State<PlaylistReviewScreen> {
 }
 
 class _PlaylistDetail extends StatefulWidget {
-  const _PlaylistDetail({required this.row, required this.info, required this.auto});
+  const _PlaylistDetail({required this.row, required this.info, required this.auto, required this.pick});
+  final Future<String?> Function() pick;
   final ImportRow row;
   final Map<String, dynamic>? info;
   final String auto;
@@ -204,7 +292,17 @@ class _PlaylistDetailState extends State<_PlaylistDetail> {
           _kv('القناة', m?['channel']),
           _kv('عدد الفيديوهات', m?['count']),
           _kv('تاريخ النشر', m?['published']),
-          _kv('التصنيف', r.category),
+          ListTile(
+            dense: true,
+            title: Text('التصنيف: ${r.category.isEmpty ? 'غير محدد' : r.category}'),
+            trailing: TextButton(
+              onPressed: () async {
+                final c = await widget.pick();
+                if (c != null && c.isNotEmpty) setState(() => r.category = c);
+              },
+              child: const Text('تغيير'),
+            ),
+          ),
           _kv('اللغة', r.language),
           _kv('المستوى', r.level),
           _kv('الرابط', r.url),

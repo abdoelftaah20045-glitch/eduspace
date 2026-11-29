@@ -126,6 +126,74 @@ class AutoCategory {
     },
   };
 
+  // MIT OCW course-number prefix -> category (free, offline). Editable in review.
+  static const Map<String, String> _mitDept = {
+    '1': 'الهندسة المدنية والمعمارية',
+    '2': 'الهندسة الميكانيكية',
+    '3': 'الهندسة',
+    '4': 'الهندسة المدنية والمعمارية',
+    '5': 'الكيمياء',
+    '7': 'الأحياء',
+    '8': 'الفيزياء',
+    '9': 'علم النفس',
+    '10': 'الهندسة',
+    '11': 'الهندسة المدنية والمعمارية',
+    '12': 'علوم الأرض والفضاء',
+    '14': 'الاقتصاد',
+    '15': 'القيادة والإدارة',
+    '16': 'الهندسة',
+    '17': 'العلوم السياسية',
+    '18': 'الرياضيات',
+    '20': 'الطب والتشريح',
+    '22': 'الهندسة',
+    '24': 'الهندسة',
+    'HST': 'الطب والتشريح',
+    'ESD': 'القيادة والإدارة',
+    'SCM': 'القيادة والإدارة',
+    'TLL': 'التدريس وطرق التعليم',
+    'MAS': 'التصميم والوسائط',
+    'CMS': 'الفنون والإعلام',
+    'WGS': 'العلوم الإنسانية والاجتماعية',
+    'STS': 'العلوم الإنسانية والاجتماعية',
+    'EC': 'الاقتصاد',
+  };
+
+  /// Suggests a category for a playlist from its title: strong keywords first,
+  /// then the MIT course-number prefix (6.x CS/EE, 18.x math, 8.x physics ...).
+  /// Returns '' when not sure (the admin picks in the review).
+  static String suggest(String title, {List<String> existing = const []}) {
+    final pk = pick(title: title, existing: existing);
+    if (pk != null) return pk.name;
+    final t = title.trim();
+    // 21G / 21L / 21M ... humanities family
+    final h = RegExp(r'(?:^|[^A-Za-z0-9])21([A-Z])\.').firstMatch(t);
+    if (h != null) {
+      switch (h.group(1)) {
+        case 'G':
+          return 'اللغات';
+        case 'M':
+          return 'الموسيقى';
+        default:
+          return 'العلوم الإنسانية والاجتماعية';
+      }
+    }
+    final res = RegExp(r'RES\.([A-Z]+|\d{1,2})[-.]').firstMatch(t);
+    final plain = RegExp(r'(?:^|[^A-Za-z0-9.])(\d{1,2})\.(?:\d|S\d)').firstMatch(t);
+    final lett = RegExp(r'(?:^|[^A-Za-z0-9])(HST|ESD|SCM|TLL|MAS|CMS|WGS|STS|EC)\.').firstMatch(t);
+    final dept = res?.group(1) ?? lett?.group(1) ?? plain?.group(1);
+    if (dept == null) return '';
+    if (dept == '6') {
+      final n = RegExp(r'6\.(\w+)').firstMatch(t)?.group(1) ?? '';
+      if (RegExp(r'^(0001|0002|00|005|006|009|031|033|034|172|035)').hasMatch(n)) {
+        return 'البرمجة وتطوير البرمجيات';
+      }
+      if (RegExp(r'^(036|867|S0|8)').hasMatch(n)) return 'الذكاء الاصطناعي';
+      if (RegExp(r'^(041|042|434|436)').hasMatch(n)) return 'الرياضيات';
+      return 'الهندسة الكهربائية والإلكترونيات';
+    }
+    return _mitDept[dept] ?? '';
+  }
+
   /// Main subject of a sub-subject name (null when unknown).
   static String? parentOf(String name) {
     final n = normSearch(name);
