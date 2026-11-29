@@ -94,6 +94,13 @@ async function fetchPlaylist(id: string, key: string) {
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const PREFIX = 'الدرس ';
 
+// Lone UTF-16 surrogates (a cut emoji) and NUL characters make PostgREST fail with
+// "invalid input syntax for type json". Strip them from every text we insert.
+const clean = (x: unknown): string =>
+  String(x ?? '')
+    .replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, '')
+    .replace(/\u0000/g, '');
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
@@ -253,7 +260,7 @@ Deno.serve(async (req: Request) => {
             const hit = known.find((k) => chLow.includes(k[0]));
             const srcNote: string = typeof it.source === 'string' ? it.source : (hit ? hit[1] : '');
             const baseRow = {
-              title: p.title, description: `${p.channel ? p.channel + ' - ' : ''}${p.videos.length} درس, ${hours.toFixed(1)} ساعة`,
+              title: clean(p.title), description: clean(`${p.channel ? p.channel + ' - ' : ''}${p.videos.length} درس, ${hours.toFixed(1)} ساعة`),
               field: cat, instructor_name: p.channel, cover_url: `https://i.ytimg.com/vi/${p.videos[0].id}/hqdefault.jpg`,
               hours: Number(hours.toFixed(1)), price: 0, status: it.publish === true ? 'published' : 'draft', created_by: job.created_by, tenant_id: job.tenant_id,
               ...(it.level ? { level: it.level } : {}), ...(it.lang ? { language: it.lang } : {}),
@@ -279,15 +286,27 @@ Deno.serve(async (req: Request) => {
             }
           }
           const rowsIns = missing.map(({ v, i }) => ({
-            course_id: courseId, section_id: sectionId, title: v.title, type: 'video',
-            content: (job.with_desc && v.description) ? v.description
-              : `${PREFIX}${i + 1}/${p.videos.length}: ${v.title} (${mmss(v.seconds)})${p.channel ? ' - ' + p.channel : ''}`,
+            course_id: courseId, section_id: sectionId, title: clean(v.title), type: 'video',
+            content: clean((job.with_desc && v.description) ? v.description
+              : `${PREFIX}${i + 1}/${p.videos.length}: ${v.title} (${mmss(v.seconds)})${p.channel ? ' - ' + p.channel : ''}`),
             media_url: `https://www.youtube.com/watch?v=${v.id}&list=${id}`,
             duration_seconds: v.seconds > 0 ? v.seconds : null, sort_order: i,
           }));
           for (let k = 0; k < rowsIns.length; k += 50) {
-            const { error } = await db.from('lessons').insert(rowsIns.slice(k, k + 50));
-            if (error) throw new Error('lessons: ' + error.message);
+            const chunk = rowsIns.slice(k, k + 50);
+            const { error } = await db.from('lessons').insert(chunk);
+            if (error) {
+              // One bad row must not loop the whole job: insert one by one, give a
+              // bad row a plain safe text, skip it if it still fails.
+              for (const r of chunk) {
+                const one = await db.from('lessons').insert(r);
+                if (one.error) {
+                  const safe = { ...r, title: clean(r.title).replace(/[^\p{L}\p{N}\s.,:()\-_/&?=]/gu, '') || 'Lesson', content: `${PREFIX}${Number(r.sort_order) + 1}/${p.videos.length}` };
+                  const two = await db.from('lessons').insert(safe);
+                  if (two.error) console.log('lesson skipped', r.media_url, two.error.message);
+                }
+              }
+            }
           }
           it.course_id = courseId;
           it.videos = p.videos.length;
