@@ -297,6 +297,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
           trending = _mixByField(all, rnd).take(30).toList();
           pool = [...all]..shuffle(rnd);
           _allCourses = all;
+          ImgCache.prefetch(all.take(40).map((c) => c.coverUrl), max: 40);
           CoursesScreen.cache = all;
           _dirty = false;
         } catch (_) {}
@@ -696,7 +697,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
             if (RemoteUi.visible('home.videos')) HomeVideos(key: ValueKey('hv$_vid')),
       ],
       'home.new_courses': [
-            if (RemoteUi.visible('home.new_courses')) HomeNewCourses(key: ValueKey('nc$_vid'), exclude: {for (final c in _trending) c.id}),
+            if (RemoteUi.visible('home.new_courses')) HomeNewCourses(key: const ValueKey('nc'), exclude: {for (final c in _trending) c.id}),
       ],
       'home.exams': [
             if (RemoteUi.visible('home.exams')) HomeSuggestedExams(key: ValueKey('ex$_vid')),

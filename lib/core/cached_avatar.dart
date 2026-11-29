@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -26,6 +27,49 @@ class ImgCache {
 
   static Uint8List? peek(String url) => _mem[url];
 
+  // At most 8 downloads at once, the rest wait (a Home with 100 covers no
+  // longer starves every request into a timeout).
+  static int _active = 0;
+  static final List<Completer<void>> _queue = [];
+  static Future<void> _acquire() async {
+    if (_active < 8) {
+      _active++;
+      return;
+    }
+    final c = Completer<void>();
+    _queue.add(c);
+    await c.future;
+  }
+
+  static void _release() {
+    if (_queue.isNotEmpty) {
+      _queue.removeAt(0).complete();
+    } else {
+      _active--;
+    }
+  }
+
+  /// Warms the cache for pictures that are about to be shown.
+  static void prefetch(Iterable<String?> urls, {int max = 40}) {
+    var n = 0;
+    for (final u in urls) {
+      final t = (u ?? '').trim();
+      if (t.isEmpty || !t.startsWith('http')) continue;
+      if (n++ >= max) break;
+      if (_mem.containsKey(t)) continue;
+      unawaited(get(t));
+    }
+  }
+
+  /// Small YouTube thumbnail (320x180, no black bars) for small tiles.
+  static String thumb(String url, int? px) {
+    if (px != null && px <= 360 && url.contains('ytimg.com/vi/')) {
+      return url.replaceFirst(
+          RegExp(r'/(hqdefault|maxresdefault|hq720|sddefault)(_live)?\.jpg'), '/mqdefault.jpg');
+    }
+    return url;
+  }
+
   static Future<Uint8List?> get(String url) {
     final hit = _mem[url];
     if (hit != null) return Future.value(hit);
@@ -44,19 +88,26 @@ class ImgCache {
         return b;
       }
     } catch (_) {}
-    for (var attempt = 0; attempt < 2; attempt++) {
-      try {
-        final r = await http
-            .get(Uri.parse(url))
-            .timeout(const Duration(seconds: 15));
-        if (r.statusCode == 200 && r.bodyBytes.isNotEmpty) {
-          _mem[url] = r.bodyBytes;
-          try {
-            await f?.writeAsBytes(r.bodyBytes);
-          } catch (_) {}
-          return r.bodyBytes;
-        }
-      } catch (_) {}
+    await _acquire();
+    try {
+      for (var attempt = 0; attempt < 3; attempt++) {
+        try {
+          final r = await http
+              .get(Uri.parse(url))
+              .timeout(Duration(seconds: 12 + attempt * 8));
+          if (r.statusCode == 200 && r.bodyBytes.isNotEmpty) {
+            _mem[url] = r.bodyBytes;
+            try {
+              await f?.writeAsBytes(r.bodyBytes);
+            } catch (_) {}
+            return r.bodyBytes;
+          }
+          if (r.statusCode == 404) break;
+        } catch (_) {}
+        await Future<void>.delayed(Duration(milliseconds: 400 * (attempt + 1)));
+      }
+    } finally {
+      _release();
     }
     return null;
   }
@@ -101,8 +152,9 @@ class CachedAvatar extends StatelessWidget {
   }
 }
 
-/// Drop-in for Image.network with the disk/memory cache above.
-class CachedImage extends StatelessWidget {
+/// Drop-in for Image.network with the disk/memory cache above. Failed
+/// loads retry by themselves (3 times) instead of staying blank.
+class CachedImage extends StatefulWidget {
   const CachedImage(this.url,
       {super.key, this.fit, this.width, this.height, this.errorBuilder, this.cacheWidth});
   final String url;
@@ -113,32 +165,54 @@ class CachedImage extends StatelessWidget {
   final ImageErrorWidgetBuilder? errorBuilder;
 
   @override
+  State<CachedImage> createState() => _CachedImageState();
+}
+
+class _CachedImageState extends State<CachedImage> {
+  int _try = 0;
+  Timer? _t;
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final u = url.trim();
+    final u = ImgCache.thumb(widget.url.trim(), widget.cacheWidth);
     final scheme = Theme.of(context).colorScheme;
     Widget holder([Widget? child]) => Container(
-        width: width,
-        height: height,
+        width: widget.width,
+        height: widget.height,
         color: scheme.surfaceContainerHighest.withValues(alpha: .5),
         child: child);
     if (u.isEmpty) return holder();
     return FutureBuilder<Uint8List?>(
+      key: ValueKey('$u#$_try'),
       future: ImgCache.get(u),
       initialData: ImgCache.peek(u),
       builder: (ctx, snap) {
         final b = snap.data;
         if (b != null) {
           return Image.memory(b,
-              cacheWidth: cacheWidth,
-              fit: fit,
-              width: width,
-              height: height,
+              cacheWidth: widget.cacheWidth,
+              fit: widget.fit,
+              width: widget.width,
+              height: widget.height,
               gaplessPlayback: true,
-              errorBuilder: errorBuilder);
+              errorBuilder: widget.errorBuilder);
         }
         if (snap.connectionState == ConnectionState.done) {
-          return errorBuilder != null
-              ? errorBuilder!(ctx, 'load failed', null)
+          if (_try < 3 && _t == null) {
+            _t = Timer(Duration(seconds: 2 + _try * 2), () {
+              _t = null;
+              if (mounted) setState(() => _try++);
+            });
+          }
+          if (_try < 3) return holder();
+          return widget.errorBuilder != null
+              ? widget.errorBuilder!(ctx, 'load failed', null)
               : holder();
         }
         return holder();

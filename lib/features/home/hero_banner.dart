@@ -44,11 +44,15 @@ class _HeroBannerState extends State<HeroBanner> {
     super.initState();
     _slides = [...widget.fixed, ...widget.more(widget.batch)];
     _cycle = _slides.length;
+    ImgCache.prefetch(_slides.map((x) => x.image), max: 12);
     _timer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (_touching || !mounted || !_page.hasClients || _slides.length < 2) return;
       if (_index + 2 >= _slides.length) {
         final extra = widget.more(widget.batch);
-        if (extra.isNotEmpty) setState(() => _slides = [..._slides, ...extra]);
+        if (extra.isNotEmpty) {
+          ImgCache.prefetch(extra.map((x) => x.image), max: 12);
+          setState(() => _slides = [..._slides, ...extra]);
+        }
       }
       if (_index + 1 >= _slides.length) return;
       _page.animateToPage(_index + 1,
@@ -80,8 +84,10 @@ class _HeroBannerState extends State<HeroBanner> {
       child: LayoutBuilder(builder: (context, box) {
         final w = box.maxWidth;
         final wide = w >= 600;
-        _setFraction(wide ? .62 : .92);
-        final h = wide ? ((w * .62 - 8) * 9 / 16).clamp(190.0, 400.0) : 170.0;
+        // Tablets show 2-3 slides at once (a carousel, not one big picture).
+        final vf = w >= 900 ? .32 : (wide ? .48 : .92);
+        _setFraction(vf);
+        final h = wide ? ((w * vf - 8) * 9 / 16).clamp(150.0, 320.0) : 170.0;
         final n = _cycle > 0 ? _cycle : _slides.length;
         return Column(children: [
         SizedBox(
@@ -107,7 +113,7 @@ class _HeroBannerState extends State<HeroBanner> {
                       child: Stack(fit: StackFit.expand, children: [
                         if (img.isNotEmpty)
                           CachedImage(img,
-                              cacheWidth: wide ? 900 : 720,
+                              cacheWidth: wide ? 640 : 720,
                               fit: BoxFit.cover,
                               width: double.infinity,
                               errorBuilder: (_, __, ___) => (s.fallbackImage ?? '').isNotEmpty

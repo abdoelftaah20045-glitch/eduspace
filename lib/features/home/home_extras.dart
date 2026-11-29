@@ -230,11 +230,10 @@ class HomeNewCourses extends StatefulWidget {
 class _HomeNewCoursesState extends State<HomeNewCourses> {
   List<Course> _list = const [];
 
+  // Stable: the newest courses (the list is already newest first), so the
+  // section only changes when a new course really arrives.
   List<Course> _pick(List<Course> r) {
-    final l = r
-        .where((c) => !c.title.contains('مسودة') && !widget.exclude.contains(c.id))
-        .toList()
-      ..shuffle(math.Random());
+    final l = r.where((c) => !c.title.contains('مسودة')).toList();
     return l.take(RemoteUi.limit('home_new_courses_count', 8).round().clamp(1, 100)).toList();
   }
 
