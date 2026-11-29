@@ -21,6 +21,7 @@ class _AdminSplashScreenState extends State<AdminSplashScreen> {
   bool _show = true;
   double _secs = 2.8;
   String _anim = 'drop';
+  String _sloganAnim = 'type';
   bool _saving = false;
 
   @override
@@ -34,6 +35,7 @@ class _AdminSplashScreenState extends State<AdminSplashScreen> {
     _show = m['show_slogan'] != false;
     _secs = (m['seconds'] is num) ? (m['seconds'] as num).toDouble().clamp(1.5, 8.0) : 2.8;
     _anim = '${m['anim'] ?? 'drop'}';
+    _sloganAnim = '${m['slogan_anim'] ?? 'type'}';
     for (final c in [_bg1, _bg2, _sc]) {
       c.addListener(() => setState(() {}));
     }
@@ -49,6 +51,7 @@ class _AdminSplashScreenState extends State<AdminSplashScreen> {
       'show_slogan': _show,
       'seconds': _secs,
       'anim': _anim,
+      'slogan_anim': _sloganAnim,
     };
     try {
       await AdminToolsRepository.saveSetting('ui_splash', m);
@@ -118,8 +121,32 @@ class _AdminSplashScreenState extends State<AdminSplashScreen> {
           items: const [
             DropdownMenuItem(value: 'drop', child: Text('نزول بارتداد')),
             DropdownMenuItem(value: 'fade', child: Text('ظهور هادئ')),
+            DropdownMenuItem(value: 'zoom', child: Text('تكبير بنطة مرنة')),
+            DropdownMenuItem(value: 'zoom_out', child: Text('من كبير لصغير')),
+            DropdownMenuItem(value: 'slide_up', child: Text('طلوع من تحت')),
+            DropdownMenuItem(value: 'slide_down', child: Text('نزول من فوق')),
+            DropdownMenuItem(value: 'slide_left', child: Text('دخول من اليمين')),
+            DropdownMenuItem(value: 'slide_right', child: Text('دخول من الشمال')),
+            DropdownMenuItem(value: 'spin', child: Text('دوران وتكبير')),
+            DropdownMenuItem(value: 'flip', child: Text('قلب ثلاثي الأبعاد')),
+            DropdownMenuItem(value: 'swing', child: Text('تأرجح')),
+            DropdownMenuItem(value: 'pulse', child: Text('نبض')),
+            DropdownMenuItem(value: 'rise_bounce', child: Text('طلوع بارتداد')),
           ],
           onChanged: (v) => setState(() => _anim = v ?? 'drop'),
+        ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<String>(
+          initialValue: _sloganAnim,
+          decoration: const InputDecoration(labelText: 'شكل ظهور الشعار'),
+          items: const [
+            DropdownMenuItem(value: 'type', child: Text('كتابة حرف حرف')),
+            DropdownMenuItem(value: 'fade', child: Text('ظهور هادئ')),
+            DropdownMenuItem(value: 'slide_up', child: Text('طلوع من تحت')),
+            DropdownMenuItem(value: 'zoom', child: Text('تكبير')),
+            DropdownMenuItem(value: 'none', child: Text('ثابت من الأول')),
+          ],
+          onChanged: (v) => setState(() => _sloganAnim = v ?? 'type'),
         ),
         const SizedBox(height: 12),
         const Text(

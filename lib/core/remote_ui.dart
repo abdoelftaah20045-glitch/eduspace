@@ -19,6 +19,8 @@ class RemoteUi {
   static Map<String, Map<String, dynamic>> layout = {};
   static List<Map<String, dynamic>> faq = [];
   static String? primaryHex;
+  /// Whole ui_look map: primary, font, text_light, text_dark, bg_light, bg_dark.
+  static Map<String, dynamic> look = {};
   static String brandName = '';
   static String welcomeText = '';
   static Map<String, num> limits = {};
@@ -170,6 +172,7 @@ class RemoteUi {
           continue;
         }
         if (r['setting_key'] == 'ui_look') {
+          look = Map<String, dynamic>.from(v);
           primaryHex = v['primary']?.toString();
           version.value++;
           continue;

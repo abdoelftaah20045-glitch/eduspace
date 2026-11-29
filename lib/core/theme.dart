@@ -1,6 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import 'package:google_fonts/google_fonts.dart';
+
 import 'remote_ui.dart';
 
 // Primary blue taken from the owner's mockups (#2563EB). Light, calm surfaces.
@@ -101,7 +103,7 @@ ThemeData buildLightTheme() {
     surface: Colors.white,
     surfaceContainerHighest: const Color(0xFFFBEBE3),
   );
-  return _base(scheme).copyWith(
+  return _styled(_base(scheme).copyWith(
     scaffoldBackgroundColor: _lightBg,
     appBarTheme: const AppBarTheme(
       centerTitle: true,
@@ -111,7 +113,7 @@ ThemeData buildLightTheme() {
       backgroundColor: _lightBg,
       foregroundColor: Color(0xFF0F172A),
     ),
-  );
+  ), false);
 }
 
 ThemeData buildDarkTheme() {
@@ -133,7 +135,7 @@ ThemeData buildDarkTheme() {
     onSurfaceVariant: const Color(0xFFA9B4CA),
     outline: const Color(0xFF55627E),
   );
-  return _base(scheme).copyWith(
+  return _styled(_base(scheme).copyWith(
     scaffoldBackgroundColor: bg,
     canvasColor: bg,
     iconTheme: const IconThemeData(color: Color(0xFFB4BED2)),
@@ -155,5 +157,45 @@ ThemeData buildDarkTheme() {
       margin: const EdgeInsets.symmetric(vertical: 6),
     ),
     dividerColor: const Color(0xFF3A4660),
-  );
+  ), true);
+}
+
+/// Admin-chosen font, text color and background (ui_look), applied on top of
+/// the base light/dark theme. Anything not set keeps the built-in look.
+ThemeData _styled(ThemeData t, bool dark) {
+  var tt = t.textTheme;
+  final font = '${RemoteUi.look['font'] ?? ''}'.trim();
+  if (font.isNotEmpty) {
+    try {
+      tt = GoogleFonts.getTextTheme(font, tt);
+    } catch (_) {}
+  }
+  final tc = RemoteUi.hexColor('${RemoteUi.look[dark ? 'text_dark' : 'text_light'] ?? ''}');
+  if (tc != null) {
+    try {
+      tt = tt.apply(bodyColor: tc, displayColor: tc);
+    } catch (_) {}
+  }
+  var out = t.copyWith(textTheme: tt);
+  if (tc != null) {
+    out = out.copyWith(colorScheme: out.colorScheme.copyWith(onSurface: tc));
+  }
+  final bg = RemoteUi.hexColor('${RemoteUi.look[dark ? 'bg_dark' : 'bg_light'] ?? ''}');
+  if (bg != null) {
+    out = out.copyWith(
+      scaffoldBackgroundColor: bg,
+      canvasColor: bg,
+      appBarTheme: out.appBarTheme.copyWith(backgroundColor: bg),
+    );
+  }
+  if (font.isNotEmpty) {
+    try {
+      out = out.copyWith(
+        appBarTheme: out.appBarTheme.copyWith(
+            titleTextStyle: GoogleFonts.getFont(font,
+                fontSize: 20, fontWeight: FontWeight.w600, color: tc ?? out.appBarTheme.foregroundColor)),
+      );
+    } catch (_) {}
+  }
+  return out;
 }

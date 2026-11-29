@@ -64,6 +64,64 @@ class _SplashScreenState extends State<SplashScreen>
     super.dispose();
   }
 
+  /// Logo entrance. [d] is the main 0..1 progress (with bounce), [q] the squash.
+  Widget _logoAnim(Widget child, String anim, double h, double d, double q) {
+    final p = _controller.value;
+    final e = Curves.easeOutCubic.transform((p / 0.45).clamp(0.0, 1.0));
+    final o = e.clamp(0.0, 1.0);
+    switch (anim) {
+      case 'fade':
+        return Opacity(opacity: o, child: child);
+      case 'zoom':
+        final v = Curves.elasticOut.transform((p / 0.55).clamp(0.0, 1.0));
+        return Opacity(opacity: o, child: Transform.scale(scale: v, child: child));
+      case 'zoom_out':
+        return Opacity(opacity: o, child: Transform.scale(scale: 2.4 - 1.4 * e, child: child));
+      case 'slide_up':
+        return Opacity(opacity: o, child: Transform.translate(offset: Offset(0, (1 - e) * h * 0.3), child: child));
+      case 'slide_down':
+        return Opacity(opacity: o, child: Transform.translate(offset: Offset(0, -(1 - e) * h * 0.3), child: child));
+      case 'slide_left':
+        return Opacity(opacity: o, child: Transform.translate(offset: Offset((1 - e) * 300, 0), child: child));
+      case 'slide_right':
+        return Opacity(opacity: o, child: Transform.translate(offset: Offset(-(1 - e) * 300, 0), child: child));
+      case 'spin':
+        return Opacity(
+            opacity: o,
+            child: Transform.rotate(angle: (1 - e) * 6.2832, child: Transform.scale(scale: e, child: child)));
+      case 'flip':
+        return Opacity(
+            opacity: o,
+            child: Transform(
+                alignment: Alignment.center,
+                transform: Matrix4.identity()
+                  ..setEntry(3, 2, 0.001)
+                  ..rotateY((1 - e) * 1.5708),
+                child: child));
+      case 'swing':
+        final v = Curves.easeOutBack.transform((p / 0.5).clamp(0.0, 1.0));
+        return Opacity(
+            opacity: o,
+            child: Transform.rotate(angle: (1 - v) * -0.6, alignment: Alignment.topCenter, child: child));
+      case 'pulse':
+        final base = 0.6 + 0.4 * e;
+        final beat = p > 0.45 ? 0.04 * (1 - ((p - 0.45) / 0.55)) * (p * 40 % 2 < 1 ? 1 : -1) : 0.0;
+        return Opacity(opacity: o, child: Transform.scale(scale: base + beat, child: child));
+      case 'rise_bounce':
+        final v = Curves.bounceOut.transform((p / 0.5).clamp(0.0, 1.0));
+        return Opacity(opacity: o, child: Transform.translate(offset: Offset(0, (1 - v) * h * 0.25), child: child));
+      default:
+        return Transform.translate(
+          offset: Offset(0, (1 - d) * -(h * 0.6)),
+          child: Transform(
+            alignment: Alignment.bottomCenter,
+            transform: Matrix4.diagonal3Values(1 + 0.10 * q, 1 - 0.14 * q, 1),
+            child: child,
+          ),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -76,7 +134,8 @@ class _SplashScreenState extends State<SplashScreen>
     final bg2 = RemoteUi.hexColor('${sp['bg2'] ?? ''}') ?? const Color(0xFFDBEAFE);
     final sloganColor =
         RemoteUi.hexColor('${sp['slogan_color'] ?? ''}') ?? const Color(0xFFD96A43);
-    final fade = sp['anim'] == 'fade';
+    final anim = '${sp['anim'] ?? 'drop'}';
+    final sloganAnim = '${sp['slogan_anim'] ?? 'type'}';
     final h = MediaQuery.of(context).size.height;
     // Logo: falls from above and lands with a bounce and a small squash.
     final drop = CurvedAnimation(
@@ -115,31 +174,18 @@ class _SplashScreenState extends State<SplashScreen>
             children: [
               AnimatedBuilder(
                 animation: _controller,
-                builder: (_, child) {
-                  final y = fade ? 0.0 : (1 - drop.value) * -(h * 0.6);
-                  final q = fade ? 0.0 : squash.value;
-                  return Transform.translate(
-                    offset: Offset(0, y),
-                    child: Opacity(
-                      opacity: fade ? drop.value.clamp(0.0, 1.0) : 1.0,
-                      child: Transform(
-                      alignment: Alignment.bottomCenter,
-                      transform: Matrix4.diagonal3Values(
-                          1 + 0.10 * q, 1 - 0.14 * q, 1),
-                      child: child,
-                    ),
-                    ),
-                  );
-                },
+                builder: (_, child) => _logoAnim(child!, anim, h, drop.value, squash.value),
                 child: const AppLockup(width: 280),
               ),
               const SizedBox(height: 28),
               AnimatedBuilder(
                 animation: write,
                 builder: (_, __) {
-                  final n = (slogan.characters.length * write.value).ceil();
-                  final shown = slogan.characters.take(n).toString();
-                  return SizedBox(
+                  final w = write.value;
+                  final isType = sloganAnim == 'type';
+                  final n = isType ? (slogan.characters.length * w).ceil() : slogan.characters.length;
+                  final shown = sloganAnim == 'none' ? slogan : slogan.characters.take(n).toString();
+                  Widget t = SizedBox(
                     height: 36,
                     child: Text(
                       shown,
@@ -151,6 +197,19 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                     ),
                   );
+                  switch (sloganAnim) {
+                    case 'fade':
+                      t = Opacity(opacity: w.clamp(0.0, 1.0), child: t);
+                    case 'slide_up':
+                      t = Opacity(
+                          opacity: w.clamp(0.0, 1.0),
+                          child: Transform.translate(offset: Offset(0, (1 - w) * 30), child: t));
+                    case 'zoom':
+                      t = Opacity(
+                          opacity: w.clamp(0.0, 1.0),
+                          child: Transform.scale(scale: 0.5 + 0.5 * w, child: t));
+                  }
+                  return t;
                 },
               ),
             ],

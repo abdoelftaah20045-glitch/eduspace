@@ -35,6 +35,7 @@ dependencies:
   flutter_foreground_task: ^11.0.3
   flutter_local_notifications: ^23.0.4
   workmanager: ^0.10.10
+  google_fonts: ^6.2.1
 
 dev_dependencies:
   flutter_test:
