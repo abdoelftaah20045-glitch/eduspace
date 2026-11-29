@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/storage_urls.dart';
@@ -96,6 +97,42 @@ class _AssignmentCardState extends State<_AssignmentCard> {
   String? _fileName;
   Uint8List? _fileBytes;
 
+  // Draft: unsent text and link are kept on the device while typing.
+  String get _kText => 'draft_asg_text_${widget.assignment.id}';
+  String get _kLink => 'draft_asg_link_${widget.assignment.id}';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDraft();
+    _text.addListener(_saveDraft);
+    _link.addListener(_saveDraft);
+  }
+
+  Future<void> _loadDraft() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      if (_text.text.isEmpty) _text.text = p.getString(_kText) ?? '';
+      if (_link.text.isEmpty) _link.text = p.getString(_kLink) ?? '';
+    } catch (_) {}
+  }
+
+  Future<void> _saveDraft() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString(_kText, _text.text);
+      await p.setString(_kLink, _link.text);
+    } catch (_) {}
+  }
+
+  Future<void> _clearDraft() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.remove(_kText);
+      await p.remove(_kLink);
+    } catch (_) {}
+  }
+
   Future<void> _pickFile() async {
     final picked = await FilePicker.pickFiles();
     if (picked.isEmpty || !mounted) return;
@@ -122,6 +159,8 @@ class _AssignmentCardState extends State<_AssignmentCard> {
 
   @override
   void dispose() {
+    _text.removeListener(_saveDraft);
+    _link.removeListener(_saveDraft);
     _text.dispose();
     _link.dispose();
     super.dispose();
@@ -157,6 +196,7 @@ class _AssignmentCardState extends State<_AssignmentCard> {
       );
       _fileBytes = null;
       _fileName = null;
+      await _clearDraft();
       await widget.onChanged();
     } catch (_) {
       if (mounted) {

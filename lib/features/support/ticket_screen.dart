@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -22,14 +23,32 @@ class _TicketScreenState extends State<TicketScreen> {
   late String _status = widget.ticket.status;
   bool _sending = false;
 
+  String get _kDraft => 'draft_ticket_${widget.ticket.id}';
+
+  Future<void> _saveDraft() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      if (_reply.text.isEmpty) {
+        await p.remove(_kDraft);
+      } else {
+        await p.setString(_kDraft, _reply.text);
+      }
+    } catch (_) {}
+  }
+
   @override
   void initState() {
     super.initState();
     _load();
+    SharedPreferences.getInstance().then((p) {
+      if (mounted && _reply.text.isEmpty) _reply.text = p.getString(_kDraft) ?? '';
+      _reply.addListener(_saveDraft);
+    }).catchError((_) {});
   }
 
   @override
   void dispose() {
+    _reply.removeListener(_saveDraft);
     _reply.dispose();
     super.dispose();
   }
