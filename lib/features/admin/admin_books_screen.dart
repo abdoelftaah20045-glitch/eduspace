@@ -326,7 +326,7 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
                 ? const Center(child: CircularProgressIndicator())
                 : books.isEmpty
                     ? Center(child: Text(ar ? 'لا توجد كتب' : 'No books yet'))
-                    : ListView.builder(
+                    : RefreshIndicator(onRefresh: _load, child: ListView.builder(
                         itemCount: books.length,
                         itemBuilder: (c, i) {
                           final b = books[i];
@@ -362,7 +362,7 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
                                     builder: (_) => BookReaderScreen(item: b))),
                           );
                         },
-                      ),
+                      )),
           ),
         ],
       ),

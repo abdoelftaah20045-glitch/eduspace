@@ -114,7 +114,7 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
           ? const Center(child: CircularProgressIndicator())
           : sections.isEmpty
               ? Center(child: Text(s.t('no_sections')))
-              : ListView.builder(
+              : RefreshIndicator(onRefresh: _load, child: ListView.builder(
                   padding: const EdgeInsets.fromLTRB(4, 8, 4, 96),
                   itemCount: vis.length,
                   itemBuilder: (context, k) => _SectionCard(
@@ -126,7 +126,7 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
                     onDelete: () => _deleteSection(sections[vis[k]]),
                     courseId: widget.courseId,
                   ),
-                )),
+                ))),
       ]),
     );
   }

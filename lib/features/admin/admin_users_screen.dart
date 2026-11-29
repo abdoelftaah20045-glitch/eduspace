@@ -120,7 +120,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                 ? const Center(child: CircularProgressIndicator())
                 : _users!.isEmpty
                     ? Center(child: Text(s.t('user_not_found')))
-                    : ListView.builder(
+                    : RefreshIndicator(onRefresh: _load, child: ListView.builder(
                         padding: const EdgeInsets.fromLTRB(4, 0, 4, 16),
                         itemCount: _users!.length,
                         itemBuilder: (context, i) {
@@ -193,7 +193,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                             ),
                           );
                         },
-                      ),
+                      )),
           ),
         ],
       ),

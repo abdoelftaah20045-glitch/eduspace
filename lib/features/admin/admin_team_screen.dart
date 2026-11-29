@@ -179,7 +179,7 @@ class _AdminTeamScreenState extends State<AdminTeamScreen> {
           ? const Center(child: CircularProgressIndicator())
           : _failed
               ? Center(child: Text(s.t('generic_error')))
-              : ListView(
+              : RefreshIndicator(onRefresh: _load, child: ListView(
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
                   children: [
                     TextField(
@@ -205,7 +205,7 @@ class _AdminTeamScreenState extends State<AdminTeamScreen> {
                     ..._assigned.keys.map((id) => _userCard(
                         s, id, _profiles[id] ?? <String, dynamic>{})),
                   ],
-                ),
+                )),
     );
   }
 }

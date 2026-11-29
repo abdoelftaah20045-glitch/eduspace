@@ -194,7 +194,7 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
         Expanded(
           child: rows.isEmpty
           ? Center(child: Text(s.t('no_items')))
-          : ListView.builder(
+          : RefreshIndicator(onRefresh: _load, child: ListView.builder(
               padding: const EdgeInsets.fromLTRB(4, 16, 4, 90),
               itemCount: rows.length,
               itemBuilder: (context, i) {
@@ -230,7 +230,7 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
                   ),
                 );
               },
-            ),
+            )),
         ),
       ]),
     );

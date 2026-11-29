@@ -94,7 +94,7 @@ class _AdminCertificatesScreenState extends State<AdminCertificatesScreen> {
                 ? const Center(child: CircularProgressIndicator())
                 : _certs!.isEmpty
                     ? Center(child: Text(s.t('no_certificates')))
-                    : ListView.builder(
+                    : RefreshIndicator(onRefresh: _load, child: ListView.builder(
                         padding: const EdgeInsets.fromLTRB(4, 0, 4, 16),
                         itemCount: _certs!.length,
                         itemBuilder: (context, i) {
@@ -136,7 +136,7 @@ class _AdminCertificatesScreenState extends State<AdminCertificatesScreen> {
                             ),
                           );
                         },
-                      ),
+                      )),
           ),
         ],
       ),
