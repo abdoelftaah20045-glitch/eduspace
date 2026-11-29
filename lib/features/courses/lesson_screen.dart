@@ -5,6 +5,7 @@ import 'lesson_exam_card.dart';
 import 'lesson_assignment_card.dart';
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../admin/data/admin_repo.dart';
