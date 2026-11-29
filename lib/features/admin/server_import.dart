@@ -148,4 +148,35 @@ class ServerPlaylist {
       'busy_until': null,
     }).eq('id', id);
   }
+
+  /// Courses this job created (state ok), split into removable and "has students".
+  static Future<Map<String, List<String>>> undoPlan(Map<String, dynamic> job) async {
+    final ids = <String>{};
+    for (final i in (job['items'] as List? ?? const [])) {
+      if (i is Map && i['state'] == 'ok' && '${i['course_id'] ?? ''}'.isNotEmpty) {
+        ids.add('${i['course_id']}');
+      }
+    }
+    final all = ids.toList();
+    final enrolled = <String>{};
+    for (var k = 0; k < all.length; k += 80) {
+      final part = all.sublist(k, k + 80 > all.length ? all.length : k + 80);
+      final rows = await _c.from('enrollments').select('course_id').inFilter('course_id', part);
+      for (final r in rows) {
+        enrolled.add('${r['course_id']}');
+      }
+    }
+    return {
+      'remove': [for (final x in all) if (!enrolled.contains(x)) x],
+      'skipped': enrolled.toList(),
+    };
+  }
+
+  /// Removes the listed courses (their lessons go with them).
+  static Future<void> undo(List<String> ids) async {
+    for (var k = 0; k < ids.length; k += 40) {
+      final part = ids.sublist(k, k + 40 > ids.length ? ids.length : k + 40);
+      await _c.from('courses').delete().inFilter('id', part);
+    }
+  }
 }

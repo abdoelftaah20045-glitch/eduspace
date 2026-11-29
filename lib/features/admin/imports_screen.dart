@@ -69,6 +69,40 @@ class _ImportsScreenState extends State<ImportsScreen> {
     _poll();
   }
 
+  Future<void> _undoJob(Map<String, dynamic> j) async {
+    final plan = await ServerPlaylist.undoPlan(j);
+    final rm = plan['remove']!;
+    final sk = plan['skipped']!;
+    if (!mounted) return;
+    if (rm.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(sk.isEmpty
+              ? 'مفيش كورسات اتعملت من الملف ده'
+              : 'كل الكورسات فيها طلاب (${sk.length}) ومش هتتحذف')));
+      return;
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('إلغاء الاستيراد'),
+        content: Text(
+            'هيتحذف ${rm.length} كورس بدروسه اللي اتعمل من الملف ده.'
+            '${sk.isEmpty ? '' : '\nهيتخطى ${sk.length} كورس فيه طلاب مسجلين.'}'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('لا')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('احذف')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await ServerPlaylist.undo(rm);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('اتحذف ${rm.length} كورس')));
+    }
+    _poll();
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -168,7 +202,12 @@ class _ImportsScreenState extends State<ImportsScreen> {
                                   style: const TextStyle(fontSize: 11));
                         }),
                       ]),
-                  trailing: (j['status'] == 'running' || j['status'] == 'queued')
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (j['status'] != 'running' && j['status'] != 'queued')
+                      TextButton(
+                          onPressed: () => _undoJob(j),
+                          child: const Text('إلغاء الاستيراد')),
+                    (j['status'] == 'running' || j['status'] == 'queued')
                       ? OutlinedButton(
                           onPressed: () async {
                             await ServerPlaylist.stop('${j['id']}');
@@ -183,6 +222,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
                               },
                               child: const Text('كمّل'))
                           : const Icon(Icons.check_circle_outline),
+                  ]),
                 ),
               ),
             for (final j in _jobs)
