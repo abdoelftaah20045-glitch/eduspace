@@ -25,7 +25,8 @@ class AdminCoursesScreen extends StatefulWidget {
 }
 
 class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
-  List<Map<String, dynamic>>? _courses;
+  static List<Map<String, dynamic>>? _cache;
+  List<Map<String, dynamic>>? _courses = _cache;
   String _query = '';
   String? _statusFilter;
   String? _catFilter; // null = all, '' = no category
@@ -50,6 +51,7 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
       if (!mounted) return;
       setState(() {
         _courses = rows;
+        _cache = rows;
         _loadError = null;
       });
     } catch (e) {

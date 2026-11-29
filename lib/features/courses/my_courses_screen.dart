@@ -17,7 +17,9 @@ class MyCoursesScreen extends StatefulWidget {
 }
 
 class _MyCoursesScreenState extends State<MyCoursesScreen> {
-  List<Course>? _items;
+  static List<Course>? _cache;
+  List<Course>? _items = _cacheGet();
+  static List<Course>? _cacheGet() => _cache;
   bool _failed = false;
   int _tab = 0;
 
@@ -34,6 +36,7 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
       if (mounted) {
         setState(() {
           _items = r;
+          _cache = r;
           _failed = false;
         });
       }

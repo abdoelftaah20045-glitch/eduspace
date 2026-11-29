@@ -352,7 +352,9 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
       case 'video':
         final url = lesson.mediaUrl;
         if (url == null || url.isEmpty) return Padding(padding: const EdgeInsets.all(16), child: Text(s.t('no_content')));
-        _urlFuture ??= resolveStorageUrl(url);
+        _urlFuture ??= url.startsWith('storage://')
+            ? resolveStorageUrl(url)
+            : SynchronousFuture<String>(url);
         return FutureBuilder<String>(
           future: _urlFuture,
           builder: (context, snap) {

@@ -51,7 +51,8 @@ class LibraryScreen extends StatefulWidget {
 
 class _LibraryScreenState extends State<LibraryScreen> {
   final _search = TextEditingController();
-  List<LibraryItem>? _items;
+  static List<LibraryItem>? _cacheItems;
+  List<LibraryItem>? _items = _cacheItems;
   Set<String> _categories = const {};
   String? _category;
   bool _grid = true;
@@ -77,9 +78,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
     try {
       final items = await LibraryRepository.fetchItems(
           query: _search.text, category: _category);
+      if (_search.text.isEmpty && _category == null) _cacheItems = items;
       if (mounted) setState(() => _items = items);
     } catch (_) {
-      if (mounted) setState(() => _items = const []);
+      if (mounted) setState(() => _items ??= const []);
     }
   }
 
