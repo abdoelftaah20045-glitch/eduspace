@@ -86,7 +86,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('إلغاء الاستيراد'),
         content: Text(
-            'هيتحذف ${rm.length} كورس بدروسه اللي اتعمل من الملف ده.'
+            'الملف: ${j['title']}\nهيتحذف ${rm.length} كورس بدروسه اللي اتعمل من الملف ده بس.'
             '${sk.isEmpty ? '' : '\nهيتخطى ${sk.length} كورس فيه طلاب مسجلين.'}'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('لا')),
