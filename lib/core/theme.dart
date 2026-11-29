@@ -31,10 +31,6 @@ ThemeData _base(ColorScheme scheme) {
       contentPadding: EdgeInsets.symmetric(horizontal: 12),
       minVerticalPadding: 6,
     ),
-    snackBarTheme: SnackBarThemeData(
-      behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-    ),
     dialogTheme: DialogThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
