@@ -172,6 +172,9 @@ class _AdminBlockedVideosScreenState extends State<AdminBlockedVideosScreen> {
                   : 'آخر تشغيل: ${'${_run!['started_at']}'.replaceFirst('T', ' ').split('.').first}'
                       '${_run!['finished_at'] == null ? ' (شغّال...)' : ''}\n'
                       'تم فحص ${_run!['checked']} · اتخفى ${_run!['hidden']} · رجع ${_run!['restored']} · تضمين ممنوع ${_run!['embed_blocked']}'),
+              if (_run == null || DateTime.tryParse('${_run!['started_at']}') == null || DateTime.now().difference(DateTime.parse('${_run!['started_at']}')).inHours >= 25)
+                const Text('تنبيه: مفيش تشغيل تلقائي خلال آخر 25 ساعة. الفحص اليومي على السيرفر مش شغال، راجع إعداد الجدولة.',
+                    style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
               if (_kicked) const Text('اتبعت أمر التشغيل، حدّث بعد دقيقة.'),
               Row(children: [
                 TextButton(onPressed: _runNow, child: const Text('شغّل الآن')),

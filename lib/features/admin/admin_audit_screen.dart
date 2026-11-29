@@ -344,6 +344,9 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
             ? 'لسه ما اشتغلش. اضغط "شغّل الفحص الآن".'
             : 'آخر فحص: ${_ago(_run!['started_at'])}${_run!['finished_at'] == null ? ' (شغّال...)' : ''}'
                 ' · تم فحص ${_run!['checked']} · مشاكل: $problems'),
+        if (_run == null || DateTime.tryParse('${_run!['started_at']}') == null || DateTime.now().difference(DateTime.parse('${_run!['started_at']}')).inHours >= 25)
+          const Text('تنبيه: مفيش تشغيل تلقائي خلال آخر 25 ساعة. الفحص اليومي على السيرفر مش شغال، راجع إعداد الجدولة.',
+              style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
         if (_msg != null)
           Padding(padding: const EdgeInsets.only(top: 4), child: Text(_msg!)),
         if (_busy || _loading) const Padding(padding: EdgeInsets.only(top: 6), child: LinearProgressIndicator()),
