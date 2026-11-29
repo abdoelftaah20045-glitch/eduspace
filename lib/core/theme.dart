@@ -27,6 +27,23 @@ ThemeData _base(ColorScheme scheme) {
       scrolledUnderElevation: 1,
       backgroundColor: scheme.surface,
     ),
+    listTileTheme: const ListTileThemeData(
+      contentPadding: EdgeInsets.symmetric(horizontal: 12),
+      minVerticalPadding: 6,
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+    ),
+    dialogTheme: DialogThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      showDragHandle: true,
+    ),
+    dividerTheme: const DividerThemeData(space: 1, thickness: 0.8),
     cardTheme: CardThemeData(
       elevation: 0,
       shadowColor: Colors.transparent,
