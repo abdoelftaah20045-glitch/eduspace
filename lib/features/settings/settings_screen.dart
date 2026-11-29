@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/app_state.dart';
 import '../../core/l10n.dart';
 import '../notifications/notification_prefs_screen.dart';
+import '../payments/my_orders_screen.dart';
 import 'about_screen.dart';
 import 'security_screen.dart';
 
@@ -69,6 +70,15 @@ class SettingsScreen extends StatelessWidget {
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                   builder: (_) => const NotificationPrefsScreen()),
+            ),
+          ),
+          // S28: my orders and payments.
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: const Text('طلباتي ومدفوعاتي'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const MyOrdersScreen()),
             ),
           ),
           // S49: change password.

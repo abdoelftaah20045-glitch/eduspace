@@ -79,6 +79,7 @@ class _SetNewPasswordScreenState extends State<SetNewPasswordScreen> {
                   PasswordField(
                     controller: _password,
                     label: s.t('new_password'),
+                    showStrength: true,
                   ),
                   const SizedBox(height: 12),
                   PasswordField(
