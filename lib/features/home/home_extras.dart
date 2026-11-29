@@ -230,10 +230,11 @@ class HomeNewCourses extends StatefulWidget {
 class _HomeNewCoursesState extends State<HomeNewCourses> {
   List<Course> _list = const [];
 
-  // Stable: the newest courses (the list is already newest first), so the
-  // section only changes when a new course really arrives.
+  // Changes on every open/refresh: a random pick from the newest ~60
+  // courses (list is newest first), so it stays relevant but never the same.
   List<Course> _pick(List<Course> r) {
-    final l = r.where((c) => !c.title.contains('مسودة')).toList();
+    final l = r.where((c) => !c.title.contains('مسودة')).take(60).toList()
+      ..shuffle(math.Random());
     return l.take(RemoteUi.limit('home_new_courses_count', 8).round().clamp(1, 100)).toList();
   }
 
@@ -311,6 +312,36 @@ class HomeVideos extends StatefulWidget {
           });
         }
       } catch (_) {}
+      if (r.length < 6) {
+        // The student's own courses: lessons of every active enrollment
+        // (RLS only returns those), a few per course, mixed.
+        try {
+          final uid = db.auth.currentUser?.id;
+          if (uid != null) {
+            final er = await db.from('enrollments').select('course_id').eq('user_id', uid).eq('status', 'active').limit(500);
+            final eids = {for (final e in er as List) '${(e as Map)['course_id']}'}.toList()
+              ..shuffle(math.Random());
+            if (eids.isNotEmpty) {
+              final lr = await db
+                  .from('lessons')
+                  .select('id,title,course_id,media_url,courses(title)')
+                  .inFilter('course_id', eids.take(120).toList())
+                  .not('media_url', 'is', null)
+                  .limit(1500);
+              final per = <String, int>{};
+              final seen = {for (final x in r) '${x['id']}'};
+              final all = List<Map<String, dynamic>>.from(lr as List)..shuffle(math.Random());
+              for (final x in all) {
+                if (yt('${x['media_url']}') == null || !seen.add('${x['id']}')) continue;
+                final k = '${x['course_id']}';
+                if ((per[k] ?? 0) >= 4) continue;
+                per[k] = (per[k] ?? 0) + 1;
+                r.add(x);
+              }
+            }
+          }
+        } catch (_) {}
+      }
       if (r.length < 6) try {
         // Many different courses: pick random published courses first, then a
         // few lessons from each, so the pool is never one course's videos.

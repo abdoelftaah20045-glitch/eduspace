@@ -680,15 +680,15 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
       ],
       'home.best': [
             if (RemoteUi.visible('home.best') && homeSectionBlock('d_best') != null)
-              HomeBlock(key: const ValueKey('hs_best'), block: homeSectionBlock('d_best')!),
+              HomeBlock(key: ValueKey('hs_best$_vid'), block: homeSectionBlock('d_best')!),
       ],
       'home.new_list': [
             if (RemoteUi.visible('home.new_list') && homeSectionBlock('d_new') != null)
-              HomeBlock(key: const ValueKey('hs_new'), block: homeSectionBlock('d_new')!),
+              HomeBlock(key: ValueKey('hs_new$_vid'), block: homeSectionBlock('d_new')!),
       ],
       'home.free': [
             if (RemoteUi.visible('home.free') && homeSectionBlock('d_free') != null)
-              HomeBlock(key: const ValueKey('hs_free'), block: homeSectionBlock('d_free')!),
+              HomeBlock(key: ValueKey('hs_free$_vid'), block: homeSectionBlock('d_free')!),
       ],
       'home.books': [
             if (RemoteUi.visible('home.books')) HomeBooks(key: ValueKey(_epoch)),
@@ -697,7 +697,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
             if (RemoteUi.visible('home.videos')) HomeVideos(key: ValueKey('hv$_vid')),
       ],
       'home.new_courses': [
-            if (RemoteUi.visible('home.new_courses')) HomeNewCourses(key: const ValueKey('nc'), exclude: {for (final c in _trending) c.id}),
+            if (RemoteUi.visible('home.new_courses')) HomeNewCourses(key: ValueKey('nc$_vid'), exclude: {for (final c in _trending) c.id}),
       ],
       'home.exams': [
             if (RemoteUi.visible('home.exams')) HomeSuggestedExams(key: ValueKey('ex$_vid')),

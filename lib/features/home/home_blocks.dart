@@ -344,7 +344,16 @@ class _HomeBlockState extends State<HomeBlock> {
     return Text(v.isEmpty ? '⭐' : v, style: const TextStyle(fontSize: 26));
   }
 
+  final Map<String, List<Course>> _memo = {};
+
+  /// Same result while this block stays on screen (no flicker on rebuilds);
+  /// a new Home open/refresh makes a new state and so a new shuffle.
   List<Course> _pick(Map<String, dynamic> b) {
+    final key = '${b['id']}|${b['rows']}|${b['source']}|${b['type']}|${_courses?.length}';
+    return _memo[key] ??= _pickNow(b);
+  }
+
+  List<Course> _pickNow(Map<String, dynamic> b) {
     var list = List<Course>.of(_courses ?? const []);
     if ('${b['type']}' == 'picked' || '${b['source']}' == 'picked') {
       final ids = [for (final x in (b['course_ids'] as List? ?? const [])) '$x'];
@@ -361,6 +370,12 @@ class _HomeBlockState extends State<HomeBlock> {
       list.sort((a, c) => (c.ratingAvg ?? 0).compareTo(a.ratingAvg ?? 0));
     }
     final n = (b['rows'] is num) ? (b['rows'] as num).toInt() : 6;
+    if (src == 'latest' || src == 'free' || src == 'rated') {
+      // Relevant but never the same: shuffle the top pool (3x the rows, at
+      // least 24) every time Home is opened or refreshed.
+      final poolN = (n * 3).clamp(24, 200);
+      list = list.take(poolN).toList()..shuffle(math.Random());
+    }
     if (src != 'category') {
       // Mix categories: round-robin by category, keeping the section's own
       // ranking inside each category (best of each category first).
