@@ -153,6 +153,92 @@ class _AdminBlockedVideosScreenState extends State<AdminBlockedVideosScreen> {
     }
   }
 
+  /// One button: inside each course, keep one lesson per identical video and
+  /// delete the other copies. Copies with student progress are never deleted.
+  Future<void> _dedupe() async {
+    try {
+      final all = <Map<String, dynamic>>[];
+      for (var from = 0; from < 60000; from += 1000) {
+        final rows = await _c
+            .from('lessons')
+            .select('id,course_id,media_url,sort_order,created_at')
+            .not('media_url', 'is', null)
+            .order('id')
+            .range(from, from + 999);
+        all.addAll(List<Map<String, dynamic>>.from(rows as List));
+        if (rows.length < 1000) break;
+      }
+      final groups = <String, List<Map<String, dynamic>>>{};
+      for (final l in all) {
+        final u = '${l['media_url'] ?? ''}'.trim();
+        if (u.isEmpty) continue;
+        final y = _ytId(u) ?? u;
+        groups.putIfAbsent('${l['course_id']}|$y', () => []).add(l);
+      }
+      groups.removeWhere((k, v) => v.length < 2);
+      final ids = [for (final g in groups.values) for (final l in g) '${l['id']}'];
+      final withProg = <String>{};
+      for (var k = 0; k < ids.length; k += 80) {
+        final part = ids.sublist(k, k + 80 > ids.length ? ids.length : k + 80);
+        final rows = await _c.from('lesson_progress').select('lesson_id').inFilter('lesson_id', part);
+        for (final r in rows) {
+          withProg.add('${r['lesson_id']}');
+        }
+      }
+      final del = <String>[];
+      var skipped = 0;
+      for (final g in groups.values) {
+        g.sort((a, b) {
+          final pa = withProg.contains('${a['id']}') ? 0 : 1;
+          final pb = withProg.contains('${b['id']}') ? 0 : 1;
+          if (pa != pb) return pa.compareTo(pb);
+          final sa = (a['sort_order'] as num?) ?? 0;
+          final sb = (b['sort_order'] as num?) ?? 0;
+          if (sa != sb) return sa.compareTo(sb);
+          return '${a['created_at']}'.compareTo('${b['created_at']}');
+        });
+        for (final l in g.skip(1)) {
+          if (withProg.contains('${l['id']}')) {
+            skipped++;
+          } else {
+            del.add('${l['id']}');
+          }
+        }
+      }
+      if (!mounted) return;
+      if (groups.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('مفيش فيديوهات مكررة')));
+        return;
+      }
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('حذف المكرر'),
+          content: Text('مجموعات مكررة: ${groups.length}\n'
+              'هيتحذف: ${del.length} فيديو (بيتساب نسخة واحدة من كل مجموعة)\n'
+              'هيتخطى بسبب تقدم طلاب: $skipped'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('لا')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('احذف المكرر')),
+          ],
+        ),
+      );
+      if (ok != true) return;
+      for (var k = 0; k < del.length; k += 40) {
+        final part = del.sublist(k, k + 40 > del.length ? del.length : k + 40);
+        await _c.from('lessons').delete().inFilter('id', part);
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('تم: اتحذف ${del.length} من ${groups.length} مجموعة · اتخطى $skipped')));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذّر: $e')));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final embed = _bad.where((b) => b['_st'] == 'embed').toList();
@@ -160,6 +246,8 @@ class _AdminBlockedVideosScreenState extends State<AdminBlockedVideosScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('فحص الفيديوهات الممنوعة')),
       body: ListView(padding: const EdgeInsets.all(8), children: [
+        FilledButton.tonal(onPressed: _dedupe, child: const Text('حذف كل الفيديوهات المكررة')),
+        const SizedBox(height: 6),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(10),
