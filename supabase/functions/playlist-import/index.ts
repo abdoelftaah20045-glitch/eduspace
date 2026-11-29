@@ -258,7 +258,7 @@ Deno.serve(async (req: Request) => {
             ];
             const chLow = String(p.channel || '').toLowerCase();
             const hit = known.find((k) => chLow.includes(k[0]));
-            const srcNote: string = typeof it.source === 'string' ? it.source : (hit ? hit[1] : '');
+            const srcNote: string = typeof it.source === 'string' ? it.source : (hit ? hit[1] : (p.channel ? 'المصدر: ' + p.channel + ' · YouTube' : 'المصدر: YouTube'));
             const baseRow = {
               title: clean(p.title), description: clean(`${p.channel ? p.channel + ' - ' : ''}${p.videos.length} درس, ${hours.toFixed(1)} ساعة`),
               field: cat, instructor_name: p.channel, cover_url: `https://i.ytimg.com/vi/${p.videos[0].id}/hqdefault.jpg`,
