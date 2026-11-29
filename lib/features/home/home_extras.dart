@@ -12,6 +12,7 @@ import '../exams/data/exam_models.dart';
 import '../exams/data/exams_repo.dart';
 import '../exams/exam_instructions_screen.dart';
 import '../planner/study_planner_screen.dart';
+import 'home_blocks.dart' show homeLastShown;
 import 'home_widgets.dart';
 
 Widget _title(BuildContext context, String t, {Widget? trailing}) => Padding(
@@ -231,12 +232,17 @@ class HomeNewCourses extends StatefulWidget {
 class _HomeNewCoursesState extends State<HomeNewCourses> {
   List<Course> _list = const [];
 
-  // Changes on every open/refresh: a random pick from the newest ~60
-  // courses (list is newest first), so it stays relevant but never the same.
+  // Changes on every open/refresh: drawn from the newest ~200 courses, those
+  // not shown last time first, so new ones keep coming forward.
   List<Course> _pick(List<Course> r) {
-    final l = r.where((c) => !c.title.contains('مسودة')).take(60).toList()
-      ..shuffle(math.Random());
-    return l.take(RemoteUi.limit('home_new_courses_count', 8).round().clamp(1, 100)).toList();
+    final want = RemoteUi.limit('home_new_courses_count', 8).round().clamp(1, 100);
+    final pool = r.where((c) => !c.title.contains('مسودة')).take(200).toList();
+    final last = homeLastShown['nc'] ?? const <String>{};
+    final fresh = pool.where((c) => !last.contains(c.id)).toList()..shuffle(math.Random());
+    final stale = pool.where((c) => last.contains(c.id)).toList()..shuffle(math.Random());
+    final res = [...fresh, ...stale].take(want).toList();
+    homeLastShown['nc'] = {for (final c in res) c.id};
+    return res;
   }
 
   @override

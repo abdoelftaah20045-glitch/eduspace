@@ -86,6 +86,10 @@ class HomeBlock extends StatefulWidget {
   State<HomeBlock> createState() => _HomeBlockState();
 }
 
+/// Course ids each Home section showed last time, so the next open rotates
+/// them out and brings other courses forward.
+final Map<String, Set<String>> homeLastShown = {};
+
 List<Course>? _allCourses;
 DateTime? _allCoursesAt;
 
@@ -370,11 +374,16 @@ class _HomeBlockState extends State<HomeBlock> {
       list.sort((a, c) => (c.ratingAvg ?? 0).compareTo(a.ratingAvg ?? 0));
     }
     final n = (b['rows'] is num) ? (b['rows'] as num).toInt() : 6;
+    final lastKey = '${b['id']}';
     if (src == 'latest' || src == 'free' || src == 'rated') {
-      // Relevant but never the same: shuffle the top pool (3x the rows, at
-      // least 24) every time Home is opened or refreshed.
-      final poolN = (n * 3).clamp(24, 200);
-      list = list.take(poolN).toList()..shuffle(math.Random());
+      // Relevant but always moving: draw from a LARGE top pool (8x the rows,
+      // at least 80), courses NOT shown last time first, then the rest.
+      final poolN = (n * 8).clamp(80, 400);
+      final pool = list.take(poolN).toList();
+      final last = homeLastShown[lastKey] ?? const <String>{};
+      final fresh = pool.where((c) => !last.contains(c.id)).toList()..shuffle(math.Random());
+      final stale = pool.where((c) => last.contains(c.id)).toList()..shuffle(math.Random());
+      list = [...fresh, ...stale];
     }
     if (src != 'category') {
       // Mix categories: round-robin by category, keeping the section's own
@@ -396,7 +405,9 @@ class _HomeBlockState extends State<HomeBlock> {
       }
       list = mixed;
     }
-    return list.take(n.clamp(1, 500)).toList();
+    final res = list.take(n.clamp(1, 500)).toList();
+    homeLastShown[lastKey] = {for (final c in res) c.id};
+    return res;
   }
 
   Widget _coursesBlock(
