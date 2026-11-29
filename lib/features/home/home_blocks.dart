@@ -451,6 +451,7 @@ class _HomeBlockState extends State<HomeBlock> {
         height: 206,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
+          cacheExtent: 2400,
           itemCount: list.length,
           separatorBuilder: (_, __) => const SizedBox(width: 12),
           itemBuilder: (_, i) => SizedBox(width: 190, child: _card(context, list[i])),
@@ -627,6 +628,7 @@ class _HomeBlockState extends State<HomeBlock> {
           height: 190,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
+            cacheExtent: 2400,
             itemCount: list.length,
             padding: const EdgeInsetsDirectional.only(end: 16),
             separatorBuilder: (_, __) => const SizedBox(width: 10),
@@ -692,9 +694,9 @@ const List<Map<String, dynamic>> defaultHomeBlocks = [
 ];
 
 
-/// Hero carousel that rotates through different lesson VIDEOS: each batch is a
-/// fresh shuffle of the shared pool (one video per course), never the same
-/// fixed courses. Admin banner images stay first.
+/// Hero carousel: the admin's banner images first, then COURSES from the whole
+/// app (every published course with a cover), mixed across categories and
+/// reshuffled each time Home opens. Tapping a slide opens that course.
 class _HeroVideos extends StatefulWidget {
   const _HeroVideos({required this.fixed});
   final List<HeroSlide> fixed;
@@ -704,52 +706,74 @@ class _HeroVideos extends StatefulWidget {
 }
 
 class _HeroVideosState extends State<_HeroVideos> {
-  bool _ready = HomeVideos.pool.isNotEmpty;
-  List<Map<String, dynamic>> _order = [];
+  List<Course> _pool = const [];
+  List<Course> _order = [];
   int _cursor = 0;
 
-  static String? _yt(String? url) => url == null
-      ? null
-      : RegExp(r'(?:youtu\.be/|v=|/embed/|/live/|/shorts/)([A-Za-z0-9_-]{11})')
-          .firstMatch(url)
-          ?.group(1);
+  static List<Course> _source() {
+    final a = _allCourses;
+    if (a != null && a.isNotEmpty) return a;
+    return CoursesScreen.cache.where((c) => c.status == 'published').toList();
+  }
+
+  void _build() {
+    _pool = _source().where((c) => (c.coverUrl ?? '').startsWith('http')).toList();
+    final groups = <String, List<Course>>{};
+    for (final c in _pool) {
+      groups.putIfAbsent((c.field ?? '').trim(), () => []).add(c);
+    }
+    final rnd = math.Random();
+    final keys = groups.keys.toList()..shuffle(rnd);
+    for (final g in groups.values) {
+      g.shuffle(rnd);
+    }
+    final out = <Course>[];
+    for (var i = 0; out.length < _pool.length; i++) {
+      var any = false;
+      for (final k in keys) {
+        final g = groups[k]!;
+        if (i < g.length) {
+          out.add(g[i]);
+          any = true;
+        }
+      }
+      if (!any) break;
+    }
+    _order = out;
+    _cursor = 0;
+  }
 
   @override
   void initState() {
     super.initState();
-    if (!_ready) {
-      HomeVideos.ensurePool().then((_) {
-        if (mounted) setState(() => _ready = true);
-      });
+    _build();
+    if (_pool.isEmpty) {
+      CoursesRepository.fetchCourses(limit: 1000).then((rows) {
+        _allCourses = rows.where((c) => c.status == 'published').toList();
+        _allCoursesAt = DateTime.now();
+        if (mounted) setState(_build);
+      }).catchError((_) {});
     }
   }
 
   List<HeroSlide> _more(int n) {
-    if (HomeVideos.pool.isEmpty) return const [];
+    if (_order.isEmpty) return const [];
     final out = <HeroSlide>[];
-    final seen = <String>{};
-    var guard = 0;
-    while (out.length < n && guard++ < HomeVideos.pool.length * 2 + n) {
-      if (_cursor >= _order.length) {
-        _order = [...HomeVideos.pool]..shuffle(math.Random());
-        _cursor = 0;
-      }
-      final x = _order[_cursor++];
-      final id = _yt('${x['media_url']}');
-      if (id == null || !seen.add('${x['course_id']}')) continue;
-      final cn = (x['courses'] is Map) ? '${x['courses']['title'] ?? ''}' : '';
+    for (var i = 0; i < n; i++) {
+      if (_cursor >= _order.length) _cursor = 0;
+      final c = _order[_cursor++];
       out.add(HeroSlide(
-          title: '${x['title']}',
-          subtitle: cn,
-          image: 'https://i.ytimg.com/vi/$id/hqdefault.jpg',
-          onTap: () => openHomeLink(context, 'course:${x['course_id']}')));
+          title: c.title,
+          subtitle: (c.instructorName ?? '').isNotEmpty ? c.instructorName! : (c.field ?? ''),
+          image: c.coverUrl,
+          onTap: () => openHomeLink(context, 'course:${c.id}')));
     }
     return out;
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_ready && widget.fixed.isEmpty) return const SizedBox.shrink();
-    return HeroBanner(key: ValueKey(_ready), fixed: widget.fixed, more: _more);
+    if (_order.isEmpty && widget.fixed.isEmpty) return const SizedBox.shrink();
+    return HeroBanner(key: ValueKey('${_order.length}'), fixed: widget.fixed, more: _more);
   }
 }

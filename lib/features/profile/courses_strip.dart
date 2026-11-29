@@ -70,6 +70,7 @@ class _CoursesStripState extends State<CoursesStrip> {
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               scrollDirection: Axis.horizontal,
+              cacheExtent: 2400,
               itemCount: items.length,
               separatorBuilder: (_, __) => const SizedBox(width: 12),
               itemBuilder: (_, i) {

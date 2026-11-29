@@ -134,6 +134,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               height: 48,
               child: ListView(
                 scrollDirection: Axis.horizontal,
+                cacheExtent: 2400,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 children: [

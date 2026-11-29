@@ -31,6 +31,8 @@ Future<void> main() async {
         ),
       );
   WidgetsFlutterBinding.ensureInitialized();
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 300 * 1024 * 1024;
+  PaintingBinding.instance.imageCache.maximumSize = 1500;
   FlutterForegroundTask.initCommunicationPort();
   // Paint the splash colour on the very first frame; the slower startup
   // work below then happens behind it instead of a black screen.

@@ -180,7 +180,14 @@ class _CachedImageState extends State<CachedImage> {
 
   @override
   Widget build(BuildContext context) {
-    final u = ImgCache.thumb(widget.url.trim(), widget.cacheWidth);
+    // Always decode at a sane size (big covers decoded at full size used to
+    // push each other out of Flutter's image cache and flash blank again).
+    final dpr = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 2.0;
+    final cw = widget.cacheWidth ??
+        ((widget.width != null && widget.width!.isFinite && widget.width! > 0)
+            ? (widget.width! * dpr).round().clamp(120, 900)
+            : 640);
+    final u = ImgCache.thumb(widget.url.trim(), cw);
     final scheme = Theme.of(context).colorScheme;
     Widget holder([Widget? child]) => Container(
         width: widget.width,
@@ -196,7 +203,7 @@ class _CachedImageState extends State<CachedImage> {
         final b = snap.data;
         if (b != null) {
           return Image.memory(b,
-              cacheWidth: widget.cacheWidth,
+              cacheWidth: cw,
               fit: widget.fit,
               width: widget.width,
               height: widget.height,

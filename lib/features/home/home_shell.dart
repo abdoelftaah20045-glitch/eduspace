@@ -647,6 +647,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
                 height: 168,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
+                  cacheExtent: 2400,
                   itemCount: myCourses.length,
                   separatorBuilder: (_, __) => const SizedBox(width: 12),
                   itemBuilder: (_, i) => _courseCard(
@@ -735,6 +736,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
                 height: 250,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
+                  cacheExtent: 2400,
                   itemCount: _discoverList.length,
                   separatorBuilder: (_, __) => const SizedBox(width: 12),
                   itemBuilder: (_, i) =>
@@ -760,6 +762,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
               height: 86,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
+                cacheExtent: 2400,
                 itemCount: tilesList.length,
                 padding: const EdgeInsetsDirectional.only(end: 16),
                 separatorBuilder: (_, __) => const SizedBox(width: 10),

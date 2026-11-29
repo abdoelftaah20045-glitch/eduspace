@@ -178,6 +178,7 @@ class _HomeSuggestedExamsState extends State<HomeSuggestedExams> {
         height: 112,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
+          cacheExtent: 2400,
           itemCount: _exams.length,
           separatorBuilder: (_, __) => const SizedBox(width: 12),
           itemBuilder: (_, i) {
@@ -258,6 +259,7 @@ class _HomeNewCoursesState extends State<HomeNewCourses> {
         height: 250,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
+          cacheExtent: 2400,
           itemCount: _list.length,
           separatorBuilder: (_, __) => const SizedBox(width: 12),
           itemBuilder: (_, i) => FeaturedCourseCard(course: _list[i]),
@@ -460,6 +462,7 @@ class _HomeVideosState extends State<HomeVideos> {
         height: tw * 9 / 16 + 62,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
+          cacheExtent: 2400,
           itemCount: _list.length,
           separatorBuilder: (_, __) => const SizedBox(width: 10),
           itemBuilder: (_, i) {
