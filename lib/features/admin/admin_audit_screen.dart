@@ -68,10 +68,19 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
     _load();
   }
 
+  bool _failed = false;
+
   Future<void> _load() async {
     setState(() => _loading = true);
     try {
-      final r = await _c.from('audit_runs').select().eq('kind', widget.kind).limit(1);
+      // Newest run first: without the order the server may return the oldest
+      // run, which made the screen claim the daily audit had not run in 25h.
+      final r = await _c
+          .from('audit_runs')
+          .select()
+          .eq('kind', widget.kind)
+          .order('started_at', ascending: false)
+          .limit(1);
       final l = List<Map<String, dynamic>>.from(r as List);
       final f = <Map<String, dynamic>>[];
       for (var from = 0; from < 20000; from += 1000) {
@@ -94,7 +103,9 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
       }
       _items = by.values.toList()
         ..sort((a, b) => (b['f'] as List).length.compareTo((a['f'] as List).length));
+      _failed = false;
     } catch (e) {
+      _failed = true;
       _msg = 'تعذّر التحميل: $e';
     }
     if (mounted) setState(() => _loading = false);
@@ -109,7 +120,23 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
     }
   }
 
-  String _ago(dynamic t) => '$t'.replaceFirst('T', ' ').split('.').first;
+  /// A run that started hours ago and never closed is not "still running".
+  String _runState() {
+    if (_run!['finished_at'] != null) return '';
+    final st = DateTime.tryParse('${_run!['started_at']}');
+    if (st != null && DateTime.now().difference(st).inHours >= 2) {
+      return ' (متوقف من غير ما يقفل)';
+    }
+    return ' (شغّال...)';
+  }
+
+  String _ago(dynamic t) {
+    final p = DateTime.tryParse('$t');
+    if (p == null) return '$t'.replaceFirst('T', ' ').split('.').first;
+    final l = p.toLocal();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${l.year}-${two(l.month)}-${two(l.day)} ${two(l.hour)}:${two(l.minute)}';
+  }
 
   // ---------------------------------------------------------------- fixes
   Future<List<_Fix>> _plan() async {
@@ -340,11 +367,19 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
           ),
         ]),
         const SizedBox(height: 6),
-        Text(_run == null
-            ? 'لسه ما اشتغلش. اضغط "شغّل الفحص الآن".'
-            : 'آخر فحص: ${_ago(_run!['started_at'])}${_run!['finished_at'] == null ? ' (شغّال...)' : ''}'
-                ' · تم فحص ${_run!['checked']} · مشاكل: $problems'),
-        if (_run == null || DateTime.tryParse('${_run!['started_at']}') == null || DateTime.now().difference(DateTime.parse('${_run!['started_at']}')).inHours >= 25)
+        Text(_failed
+            ? 'تعذّر قراءة حالة الفحص من السيرفر. اضغط "تحديث".'
+            : _run == null
+                ? 'لسه ما اشتغلش. اضغط "شغّل الفحص الآن".'
+                : 'آخر فحص: ${_ago(_run!['started_at'])}${_runState()}'
+                    ' · تم فحص ${_run!['checked']} · مشاكل: $problems'),
+        if (!_failed &&
+            (_run == null ||
+                DateTime.tryParse('${_run!['started_at']}') == null ||
+                DateTime.now()
+                        .difference(DateTime.parse('${_run!['started_at']}'))
+                        .inHours >=
+                    25))
           const Text('تنبيه: مفيش تشغيل تلقائي خلال آخر 25 ساعة. الفحص اليومي على السيرفر مش شغال، راجع إعداد الجدولة.',
               style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
         if (_msg != null)
