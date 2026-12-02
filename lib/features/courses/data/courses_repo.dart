@@ -193,10 +193,11 @@ class CoursesRepository {
     var gotStats = false;
     try {
       // One small row per course (needs the course_rating_stats view).
-      final stats = await _c
-          .from('course_rating_stats')
-          .select('course_id, n, avg_rating')
-          .limit(5000);
+      final statIds = courses.map((c) => c.id).toList();
+      final sq = _c.from('course_rating_stats').select('course_id, n, avg_rating');
+      final stats = statIds.length <= 60
+          ? await sq.inFilter('course_id', statIds)
+          : await sq.limit(5000);
       for (final m in stats) {
         final id = m['course_id'] as String;
         final n = (m['n'] as num?)?.toInt() ?? 0;
@@ -359,30 +360,33 @@ class CoursesRepository {
         )
     ];
 
-    final enrollment = await _c
+    final lessonIds = <String>[
+      for (final s in sections) ...s.lessons.map((l) => l.id),
+    ];
+    // Enrollment, progress and social data are independent: ask together.
+    final fEnroll = _c
         .from('enrollments')
-        .select()
+        .select('id')
         .eq('user_id', _uid)
         .eq('course_id', courseId)
         .eq('status', 'active')
         .maybeSingle();
+    final Future<List<Map<String, dynamic>>> fProg = lessonIds.isEmpty
+        ? Future.value(<Map<String, dynamic>>[])
+        : _c
+            .from('lesson_progress')
+            .select()
+            .eq('user_id', _uid)
+            .inFilter('lesson_id', lessonIds)
+            .then((r) => List<Map<String, dynamic>>.from(r));
+    final fSocial = _mergeSocial([course]);
+    final enrollment = await fEnroll;
     final enrolled = enrollment != null;
-
-    final lessonIds = <String>[
-      for (final s in sections) ...s.lessons.map((l) => l.id),
-    ];
-    var progress = <String, LessonProgress>{};
-    if (lessonIds.isNotEmpty) {
-      final progressRows = await _c
-          .from('lesson_progress')
-          .select()
-          .eq('user_id', _uid)
-          .inFilter('lesson_id', lessonIds);
-      progress = <String, LessonProgress>{
-        for (final m in progressRows)
-          m['lesson_id'] as String: LessonProgress.fromMap(m),
-      };
-    }
+    final progressRows = await fProg;
+    final progress = <String, LessonProgress>{
+      for (final m in progressRows)
+        m['lesson_id'] as String: LessonProgress.fromMap(m),
+    };
 
     // Lessons locked until the previous lesson's exam is passed (server decides).
     var locked = <String>{};
@@ -416,7 +420,7 @@ class CoursesRepository {
             ))
         .toList();
 
-    final mergedCourse = (await _mergeSocial([course])).first;
+    final mergedCourse = (await fSocial).first;
     return CourseDetails(
       course: mergedCourse,
       sections: mergedSections,
