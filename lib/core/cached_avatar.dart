@@ -67,6 +67,37 @@ class ImgCache {
 
   static Uint8List? peek(String url) => _mem[url];
 
+  // Pictures uploaded by the app have a small copy next to them
+  // (<name>.t.jpg). Older uploads do not; they are remembered here so the
+  // missing thumbnail is asked for only once.
+  static final Set<String> _noThumb = {};
+  static String? thumbOf(String url) {
+    if (!url.contains('/storage/v1/object/public/covers/') ||
+        url.endsWith('.t.jpg') ||
+        _noThumb.contains(url)) {
+      return null;
+    }
+    return '$url.t.jpg';
+  }
+
+  static Uint8List? peekSmart(String url, int cw) {
+    final t = cw <= 520 ? thumbOf(url) : null;
+    if (t == null) return _mem[url];
+    return _mem[t] ?? _mem[url];
+  }
+
+  static Future<Uint8List?> getSmart(String url, int cw) {
+    final t = cw <= 520 ? thumbOf(url) : null;
+    if (t == null) return get(url);
+    final hit = _mem[t];
+    if (hit != null) return Future.value(hit);
+    return get(t).then((b) {
+      if (b != null) return b;
+      _noThumb.add(url);
+      return get(url);
+    });
+  }
+
   // At most 8 downloads at once, the rest wait (a Home with 100 covers no
   // longer starves every request into a timeout).
   static int _active = 0;
@@ -103,7 +134,7 @@ class ImgCache {
 
   /// Small YouTube thumbnail (320x180, no black bars) for small tiles.
   static String thumb(String url, int? px) {
-    if (px != null && px <= 360 && url.contains('ytimg.com/vi/')) {
+    if (px != null && px <= 520 && url.contains('ytimg.com/vi/')) {
       return url.replaceFirst(
           RegExp(r'/(hqdefault|maxresdefault|hq720|sddefault)(_live)?\.jpg'), '/mqdefault.jpg');
     }
@@ -149,7 +180,7 @@ class ImgCache {
             } catch (_) {}
             return r.bodyBytes;
           }
-          if (r.statusCode == 404) break;
+          if (r.statusCode == 404 || r.statusCode == 400) break;
         } catch (_) {}
         await Future<void>.delayed(Duration(milliseconds: 400 * (attempt + 1)));
       }
@@ -244,8 +275,8 @@ class _CachedImageState extends State<CachedImage> {
     if (u.isEmpty) return holder();
     return FutureBuilder<Uint8List?>(
       key: ValueKey('$u#$_try'),
-      future: ImgCache.get(u),
-      initialData: ImgCache.peek(u),
+      future: ImgCache.getSmart(u, cw),
+      initialData: ImgCache.peekSmart(u, cw),
       builder: (ctx, snap) {
         final b = snap.data;
         if (b != null) {

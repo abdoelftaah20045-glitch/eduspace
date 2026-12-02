@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/img_compress.dart';
+import '../../courses/data/courses_repo.dart';
 
 import '../../../core/tenant.dart';
 
@@ -120,13 +122,27 @@ class AdminRepository {
     required Uint8List bytes,
   }) async {
     final safe = fileName.replaceAll(RegExp(r'[^\w.\-]'), '_');
-    final path =
+    var path =
         '${TenantContext.id}/${DateTime.now().millisecondsSinceEpoch}_$safe';
-    await _c.storage.from('covers').uploadBinary(path, bytes);
+    final pack = await ImgCompress.pack(bytes);
+    if (pack == null) {
+      await _c.storage.from('covers').uploadBinary(path, bytes);
+      return _c.storage.from('covers').getPublicUrl(path);
+    }
+    if (pack.ext.isNotEmpty && !path.toLowerCase().endsWith(pack.ext)) {
+      path = '$path${pack.ext}';
+    }
+    await _c.storage.from('covers').uploadBinary(path, pack.full);
+    try {
+      await _c.storage
+          .from('covers')
+          .uploadBinary('$path.t.jpg', pack.thumb);
+    } catch (_) {}
     return _c.storage.from('covers').getPublicUrl(path);
   }
 
   static Future<String> createCourse(Map<String, dynamic> values) async {
+    CoursesRepository.invalidateList();
     final row = await _c
         .from('courses')
         .insert({...values, 'created_by': _uid, 'tenant_id': TenantContext.id})
@@ -136,6 +152,7 @@ class AdminRepository {
   }
 
   static Future<void> updateCourse(String id, Map<String, dynamic> values) async {
+    CoursesRepository.invalidateList();
     await _c.from('courses').update({
       ...values,
       'updated_at': DateTime.now().toIso8601String(),
@@ -143,6 +160,7 @@ class AdminRepository {
   }
 
   static Future<void> deleteCourse(String id) async {
+    CoursesRepository.invalidateList();
     await _c.from('courses').delete().eq('id', id);
   }
 

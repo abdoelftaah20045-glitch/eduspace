@@ -107,6 +107,8 @@ class _CoursesScreenState extends State<CoursesScreen> {
     return out;
   }
 
+  int _shown = 20;
+
   Future<void> _load() async {
     try {
       final raw = await CoursesRepository.fetchCourses(limit: 1000);
@@ -223,9 +225,20 @@ class _CoursesScreenState extends State<CoursesScreen> {
     return RefreshIndicator(
       onRefresh: () {
         _seed = DateTime.now().microsecondsSinceEpoch;
+        CoursesRepository.invalidateList();
+        _shown = 20;
         return _load();
       },
-      child: ListView(
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (n) {
+          if (n.metrics.axis == Axis.vertical &&
+              n.metrics.extentAfter < 900 &&
+              _shown < list.length) {
+            setState(() => _shown += 20);
+          }
+          return false;
+        },
+        child: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           if (RemoteUi.visible('courses.search'))
@@ -329,7 +342,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
               padding: const EdgeInsets.all(32),
               child: Center(child: Text(s.t('no_courses'))),
             ),
-          for (var i = 0; i < list.length; i++)
+          for (var i = 0; i < list.length && i < _shown; i++)
             FadeSlideIn(
               delay: Duration(milliseconds: 40 * (i < 8 ? i : 8)),
               child: Padding(
@@ -338,6 +351,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
               ),
             ),
         ],
+      ),
       ),
     );
   }

@@ -14,14 +14,67 @@ class CoursesRepository {
 
   static String get _uid => _c.auth.currentUser!.id;
 
-  /// Published courses, newest first, optional free-text filter.
-  static Future<List<Course>> fetchCourses({String? query, int limit = 300}) async {
+  /// Columns a list or card needs. The long description is left out (it
+  /// is only fetched on the course details screen), which keeps the list
+  /// download small.
+  static const String listCols =
+      'id,title,cover_url,field,level,instructor_name,language,hours,price,'
+      'currency,status,visibility,lessons_sequential,instructor_photo_url,'
+      'discount_percent,discount_starts_at,discount_ends_at,created_at,'
+      'tenant_id,available_at,available_until,source_note';
+
+  static List<Course>? _listCache;
+  static int _listCacheLimit = 0;
+  static String? _listCacheTenant;
+  static DateTime _listCacheAt = DateTime.fromMillisecondsSinceEpoch(0);
+  static Future<List<Course>>? _listBusy;
+  static int _listBusyLimit = 0;
+
+  /// Drops the short-lived list cache (pull to refresh, after edits).
+  static void invalidateList() {
+    _listCache = null;
+    _listBusy = null;
+  }
+
+  /// Published courses, newest first, optional free-text filter. The same
+  /// list asked for by several screens at once (Home blocks, Courses tab)
+  /// is downloaded once and reused for 60 seconds.
+  static Future<List<Course>> fetchCourses({String? query, int limit = 300}) {
+    if (query != null && query.trim().isNotEmpty) {
+      return _fetchCoursesRaw(query: query, limit: limit);
+    }
+    final fresh = DateTime.now().difference(_listCacheAt).inSeconds < 60;
+    if (_listCache != null &&
+        fresh &&
+        _listCacheTenant == TenantContext.id &&
+        _listCacheLimit >= limit) {
+      return Future.value(_listCache!);
+    }
+    if (_listBusy != null && _listBusyLimit >= limit) return _listBusy!;
+    final big = limit < 1000 ? 1000 : limit;
+    _listBusyLimit = big;
+    final f = _fetchCoursesRaw(limit: big).then((r) {
+      _listCache = r;
+      _listCacheLimit = big;
+      _listCacheTenant = TenantContext.id;
+      _listCacheAt = DateTime.now();
+      return r;
+    });
+    _listBusy = f;
+    f.whenComplete(() {
+      if (identical(_listBusy, f)) _listBusy = null;
+    });
+    return f;
+  }
+
+  static Future<List<Course>> _fetchCoursesRaw(
+      {String? query, int limit = 300}) async {
     // The server (RLS) decides who may see drafts: tenant admins get them,
     // students only ever get published rows.
     const admin = true;
     var q = _c
         .from('courses')
-        .select()
+        .select(listCols)
         .inFilter('status', ['published', 'draft'])
         .eq('tenant_id', TenantContext.id);
     if (query != null && query.trim().isNotEmpty) {
@@ -75,7 +128,6 @@ class CoursesRepository {
   /// Merges favorites and rating stats into courses.
   static Future<List<Course>> _mergeSocial(List<Course> courses) async {
     if (courses.isEmpty) return courses;
-    final ids = courses.map((c) => c.id).toList();
     Set<String> favorites = {};
     try {
       final favRows = await _c
@@ -83,23 +135,41 @@ class CoursesRepository {
           .select('course_id')
           .eq('user_id', _uid)
           .eq('tenant_id', TenantContext.id)
-          .inFilter('course_id', ids);
+          .limit(2000);
       favorites = favRows.map((m) => m['course_id'] as String).toSet();
     } catch (_) {}
     final ratingSum = <String, double>{};
     final ratingCount = <String, int>{};
+    var gotStats = false;
     try {
-      final reviewRows = await _c
-          .from('course_reviews')
-          .select('course_id, rating')
-          .inFilter('course_id', ids);
-      for (final m in reviewRows) {
+      // One small row per course (needs the course_rating_stats view).
+      final stats = await _c
+          .from('course_rating_stats')
+          .select('course_id, n, avg_rating')
+          .limit(5000);
+      for (final m in stats) {
         final id = m['course_id'] as String;
-        ratingSum[id] =
-            (ratingSum[id] ?? 0) + ((m['rating'] as num?)?.toDouble() ?? 0);
-        ratingCount[id] = (ratingCount[id] ?? 0) + 1;
+        final n = (m['n'] as num?)?.toInt() ?? 0;
+        ratingCount[id] = n;
+        ratingSum[id] = ((m['avg_rating'] as num?)?.toDouble() ?? 0) * n;
       }
+      gotStats = true;
     } catch (_) {}
+    if (!gotStats) {
+      try {
+        final ids = courses.map((c) => c.id).toList();
+        final reviewRows = await _c
+            .from('course_reviews')
+            .select('course_id, rating')
+            .inFilter('course_id', ids.take(300).toList());
+        for (final m in reviewRows) {
+          final id = m['course_id'] as String;
+          ratingSum[id] =
+              (ratingSum[id] ?? 0) + ((m['rating'] as num?)?.toDouble() ?? 0);
+          ratingCount[id] = (ratingCount[id] ?? 0) + 1;
+        }
+      } catch (_) {}
+    }
     return [
       for (final c in courses)
         c.withSocial(
@@ -114,6 +184,7 @@ class CoursesRepository {
 
   /// Student removes a course from their own account.
   static Future<void> unenroll(String courseId) async {
+    invalidateList();
     final r = await _c
         .from('enrollments')
         .delete()
@@ -127,7 +198,7 @@ class CoursesRepository {
   static Future<List<Course>> fetchMyCourses() async {
     final rows = await _c
         .from('enrollments')
-        .select('*, courses(*)')
+        .select('*, courses($listCols)')
         .eq('user_id', _uid)
         .eq('status', 'active')
         .eq('tenant_id', TenantContext.id)
@@ -307,6 +378,7 @@ class CoursesRepository {
   // ---------- favorites & reviews (doc 20) ----------
 
   static Future<void> setFavorite(String courseId, bool favorite) async {
+    invalidateList();
     if (favorite) {
       await _c.from('favorites').upsert({
         'user_id': _uid,
@@ -366,6 +438,7 @@ class CoursesRepository {
 
   /// Self-enroll into a free, published course (RLS enforces both).
   static Future<void> enroll(String courseId) async {
+    invalidateList();
     await _c.from('enrollments').insert({
       'user_id': _uid,
       'course_id': courseId,
