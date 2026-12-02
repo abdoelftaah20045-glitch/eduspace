@@ -55,7 +55,9 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
 
   Future<void> _start() async {
     try {
-      final attemptId = await ExamsRepository.startAttempt(widget.exam.id);
+      // Retrying must not open a second attempt for the same exam.
+      final attemptId =
+          _attemptId ?? await ExamsRepository.startAttempt(widget.exam.id);
       final questions = await ExamsRepository.fetchQuestions(widget.exam);
       if (!mounted) return;
       _startedAt = DateTime.now();
@@ -221,7 +223,22 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
         ],
       ),
       body: _error != null
-          ? Center(child: Text(s.t('generic_error')))
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text(s.t('generic_error'), textAlign: TextAlign.center),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () {
+                      setState(() => _error = null);
+                      _start();
+                    },
+                    child: Text(s.t('retry')),
+                  ),
+                ]),
+              ),
+            )
           : questions == null
               ? const Center(child: CircularProgressIndicator())
               : questions.isEmpty
