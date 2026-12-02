@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/tenant.dart';
@@ -46,8 +47,12 @@ class SupportMessage {
     required this.body,
     required this.isAdmin,
     required this.createdAt,
+    this.attachmentPath,
+    this.attachmentName,
   });
 
+  final String? attachmentPath;
+  final String? attachmentName;
   final String id;
   final String senderId;
   final String body;
@@ -59,6 +64,8 @@ class SupportMessage {
         senderId: m['sender_id'] as String,
         body: (m['body'] as String?) ?? '',
         isAdmin: (m['is_admin'] as bool?) ?? false,
+        attachmentPath: m['attachment_path'] as String?,
+        attachmentName: m['attachment_name'] as String?,
         createdAt:
             DateTime.tryParse((m['created_at'] ?? '').toString())?.toLocal() ??
                 DateTime.now(),
@@ -164,13 +171,29 @@ class SupportRepository {
     required SupportTicket ticket,
     required String body,
     required bool asAdmin,
+    String? fileName,
+    List<int>? fileBytes,
   }) async {
     final uid = _c.auth.currentUser!.id;
+    String? path;
+    if (fileBytes != null && fileName != null) {
+      final dot = fileName.lastIndexOf('.');
+      final ext = dot > 0 && fileName.length - dot <= 6
+          ? fileName.substring(dot).replaceAll(RegExp(r'[^A-Za-z0-9.]'), '')
+          : '';
+      path =
+          '${ticket.id}/${DateTime.now().millisecondsSinceEpoch}$ext';
+      await _c.storage
+          .from('ticket-files')
+          .uploadBinary(path, Uint8List.fromList(fileBytes));
+    }
     await _c.from('support_messages').insert({
       'ticket_id': ticket.id,
       'sender_id': uid,
       'body': body,
       'is_admin': asAdmin,
+      if (path != null) 'attachment_path': path,
+      if (path != null) 'attachment_name': fileName,
     });
     await _c.from('support_tickets').update({
       'status': asAdmin ? 'waiting_user' : 'new',
@@ -188,6 +211,9 @@ class SupportRepository {
       } catch (_) {}
     }
   }
+
+  static Future<String> signedAttachmentUrl(String path) =>
+      _c.storage.from('ticket-files').createSignedUrl(path, 600);
 
   static Future<void> setStatus(String ticketId, String status) async {
     await _c.from('support_tickets').update({

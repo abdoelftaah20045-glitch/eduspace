@@ -1,6 +1,8 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/l10n.dart';
 import 'data/support_repo.dart';
@@ -22,6 +24,39 @@ class _TicketScreenState extends State<TicketScreen> {
   List<SupportMessage>? _messages;
   late String _status = widget.ticket.status;
   bool _sending = false;
+  String? _fileName;
+  List<int>? _fileBytes;
+
+  Future<void> _pickFile() async {
+    final picked = await FilePicker.pickFiles();
+    if (picked.isEmpty || !mounted) return;
+    final f = picked.first;
+    final b = await f.readAsBytes();
+    if (!mounted) return;
+    if (b.length > 5 * 1024 * 1024) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(S.of(context).locale.languageCode == 'ar'
+              ? 'الملف أكبر من 5 ميجا'
+              : 'File is larger than 5 MB')));
+      return;
+    }
+    setState(() {
+      _fileName = f.name;
+      _fileBytes = b;
+    });
+  }
+
+  Future<void> _openAttachment(String path) async {
+    try {
+      final url = await SupportRepository.signedAttachmentUrl(path);
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(S.of(context).t('generic_error'))));
+      }
+    }
+  }
 
   String get _kDraft => 'draft_ticket_${widget.ticket.id}';
 
@@ -65,13 +100,20 @@ class _TicketScreenState extends State<TicketScreen> {
 
   Future<void> _send() async {
     final s = S.of(context);
-    if (_reply.text.trim().isEmpty) return;
+    if (_reply.text.trim().isEmpty && _fileBytes == null) return;
     setState(() => _sending = true);
     try {
       await SupportRepository.reply(
-          ticket: widget.ticket, body: _reply.text.trim(),
-          asAdmin: widget.asAdmin);
+          ticket: widget.ticket,
+          body: _reply.text.trim().isEmpty
+              ? (_fileName ?? '')
+              : _reply.text.trim(),
+          asAdmin: widget.asAdmin,
+          fileName: _fileName,
+          fileBytes: _fileBytes);
       _reply.clear();
+      _fileName = null;
+      _fileBytes = null;
       await _load();
       if (mounted) {
         setState(() => _status = widget.asAdmin ? 'waiting_user' : 'new');
@@ -188,6 +230,31 @@ class _TicketScreenState extends State<TicketScreen> {
                                 Text(s.t('support_team'),
                                     style: theme.textTheme.labelSmall),
                               Text(m.body),
+                              if (m.attachmentPath != null)
+                                InkWell(
+                                  onTap: () =>
+                                      _openAttachment(m.attachmentPath!),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 4),
+                                    child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(Icons.attach_file,
+                                              size: 16),
+                                          Flexible(
+                                              child: Text(
+                                                  m.attachmentName ?? '',
+                                                  style: TextStyle(
+                                                      color: theme
+                                                          .colorScheme
+                                                          .primary,
+                                                      decoration:
+                                                          TextDecoration
+                                                              .underline))),
+                                        ]),
+                                  ),
+                                ),
                               Text(
                                 DateFormat('d MMM, h:mm a',
                                         s.locale.languageCode)
@@ -206,6 +273,14 @@ class _TicketScreenState extends State<TicketScreen> {
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
               child: Row(
                 children: [
+                  IconButton(
+                    onPressed: _sending ? null : _pickFile,
+                    icon: Icon(Icons.attach_file,
+                        color: _fileBytes == null
+                            ? null
+                            : theme.colorScheme.primary),
+                    tooltip: _fileName,
+                  ),
                   Expanded(
                     child: TextField(
                       controller: _reply,

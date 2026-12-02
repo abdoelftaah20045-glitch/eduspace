@@ -34,6 +34,8 @@ import 'admin_users_screen.dart';
 import 'admin_reports_screen.dart';
 import 'admin_categories_screen.dart';
 import 'admin_audit_screen.dart';
+import 'admin_instructors_screen.dart';
+import 'admin_invites_screen.dart';
 import 'admin_payments_screen.dart';
 import 'admin_notify_screen.dart';
 import 'admin_org_settings_screen.dart';
@@ -183,6 +185,10 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
           const Color(0xFFF57C00), const AdminMaintenanceScreen()),
       ('integrations_label', 'admin_sub_integrations', Icons.extension_outlined,
           const Color(0xFF3949AB), const AdminIntegrationsScreen()),
+      ('admin_instructors', 'admin_sub_instructors', Icons.school_outlined,
+          const Color(0xFF00897B), const AdminInstructorsScreen()),
+      ('admin_invites', 'admin_sub_invites', Icons.mail_outline,
+          const Color(0xFF5E35B1), const AdminInvitesScreen()),
       ('audit_label', 'admin_sub_audit', Icons.history, 
           const Color(0xFF8D6E63), const AdminAuditScreen()),
       ('users_label', 'admin_sub_users', Icons.people_outline,

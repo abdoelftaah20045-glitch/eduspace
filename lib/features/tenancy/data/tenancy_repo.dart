@@ -23,6 +23,9 @@ class TenancyRepository {
   /// My memberships with tenant names, active first.
   static Future<List<TenantMembership>> fetchMine() async {
     final uid = _c.auth.currentUser!.id;
+    try {
+      await _c.rpc('accept_my_invitations');
+    } catch (_) {}
     final rows = await _c
         .from('tenant_memberships')
         .select('tenant_id, status, tenants(name)')
