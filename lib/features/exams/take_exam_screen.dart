@@ -134,6 +134,13 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
     setState(() => _submitting = true);
     _timer?.cancel();
     try {
+      final result = await ExamsRepository.submitAttempt(
+        attemptId: _attemptId!,
+        exam: widget.exam,
+        questions: _questions!,
+        selected: _selected,
+        texts: _texts,
+      );
       // Counts for the result card (objective questions only).
       var correctCount = 0, incorrectCount = 0, skippedCount = 0;
       for (final q in _questions!) {
@@ -152,24 +159,20 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
                 ? o.body.trim().toLowerCase()
                 : o.id)
             .toSet();
-        final isRight = switch (q.type) {
-          'multi' => chosen.length == right.length && chosen.containsAll(right),
-          'fill_blank' => right.contains(given.toLowerCase()),
-          _ => chosen.length == 1 && right.contains(chosen.first),
-        };
+        final srv = ExamsRepository.lastResults;
+        final isRight = srv != null
+            ? srv[q.id] == true
+            : switch (q.type) {
+                'multi' => chosen.length == right.length && chosen.containsAll(right),
+                'fill_blank' => right.contains(given.toLowerCase()),
+                _ => chosen.length == 1 && right.contains(chosen.first),
+              };
         if (isRight) {
           correctCount++;
         } else {
           incorrectCount++;
         }
       }
-      final result = await ExamsRepository.submitAttempt(
-        attemptId: _attemptId!,
-        exam: widget.exam,
-        questions: _questions!,
-        selected: _selected,
-        texts: _texts,
-      );
       if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => ExamResultScreen(

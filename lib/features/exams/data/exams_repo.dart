@@ -107,6 +107,13 @@ class ExamsRepository {
 
   /// The exam's questions in order (shuffled if the exam says so).
   static Future<List<ExamQuestion>> fetchQuestions(Exam exam) async {
+    // Students get questions without the right answers (views from the
+    // security SQL). Falls back to the old read when the views do not exist.
+    try {
+      final qs = await _fetchStudentQuestions(exam);
+      if (exam.shuffleQuestions) qs.shuffle();
+      return qs;
+    } catch (_) {}
     final links = await _c
         .from('exam_questions')
         .select('sort_order, questions(*, question_options(*))')
@@ -120,9 +127,63 @@ class ExamsRepository {
     return questions;
   }
 
+  static bool _missing(Object e) {
+    final m = '$e';
+    return m.contains('PGRST202') ||
+        m.contains('PGRST205') ||
+        m.contains('Could not find') ||
+        m.contains('does not exist') ||
+        m.contains('42883') ||
+        m.contains('42P01');
+  }
+
+  static Future<List<ExamQuestion>> _fetchStudentQuestions(Exam exam) async {
+    final links = await _c
+        .from('exam_questions')
+        .select('question_id, sort_order')
+        .eq('exam_id', exam.id)
+        .order('sort_order');
+    final ids = [for (final l in links) '${l['question_id']}'];
+    if (ids.isEmpty) return <ExamQuestion>[];
+    final res = await Future.wait<dynamic>([
+      _c.from('student_questions').select('id,type,body,points').inFilter('id', ids),
+      _c
+          .from('student_question_options')
+          .select('id,question_id,body,sort_order')
+          .inFilter('question_id', ids),
+    ]);
+    final qrows = <String, Map<String, dynamic>>{
+      for (final q in res[0] as List)
+        '${(q as Map)['id']}': Map<String, dynamic>.from(q),
+    };
+    if (qrows.isEmpty) throw Exception('student_questions empty');
+    final opts = <String, List<Map<String, dynamic>>>{};
+    for (final o in res[1] as List) {
+      final m = Map<String, dynamic>.from(o as Map);
+      (opts['${m['question_id']}'] ??= []).add(m);
+    }
+    final out = <ExamQuestion>[];
+    for (final id in ids) {
+      final q = qrows[id];
+      if (q == null) continue;
+      out.add(ExamQuestion.fromMap({...q, 'question_options': opts[id] ?? const []}));
+    }
+    return out;
+  }
+
+  /// Per-question result of the last server-graded submit (question id ->
+  /// correct). Null when the old client-side grading was used.
+  static Map<String, bool?>? lastResults;
+
   /// Start an attempt row; returns its id.
   static Future<String> startAttempt(String examId) async {
     forgetExams();
+    try {
+      final r = await _c.rpc('start_exam_attempt', params: {'p_exam': examId});
+      if (r != null && '$r'.isNotEmpty) return '$r';
+    } catch (e) {
+      if (!_missing(e)) rethrow;
+    }
     final row = await _c
         .from('exam_attempts')
         .insert({
@@ -143,6 +204,12 @@ class ExamsRepository {
         List<ExamQuestion> questions,
         Map<String, Map<String, dynamic>> answers,
       })?> fetchReview(Exam exam) async {
+    try {
+      final r = await _fetchReviewServer(exam);
+      return r;
+    } catch (e) {
+      if (!_missing(e)) rethrow;
+    }
     final attempts = await _c
         .from('exam_attempts')
         .select('id, score, max_score, passed, submitted_at')
@@ -174,6 +241,38 @@ class ExamsRepository {
     return (attempt: attempt, questions: questions, answers: answers);
   }
 
+  static Future<
+      ({
+        Map<String, dynamic> attempt,
+        List<ExamQuestion> questions,
+        Map<String, Map<String, dynamic>> answers,
+      })?> _fetchReviewServer(Exam exam) async {
+    final attempts = await _c
+        .from('exam_attempts')
+        .select('id')
+        .eq('exam_id', exam.id)
+        .eq('user_id', _uid)
+        .neq('status', 'in_progress')
+        .order('submitted_at', ascending: false)
+        .limit(1);
+    if (attempts.isEmpty) return null;
+    final r = await _c
+        .rpc('get_attempt_review', params: {'p_attempt': '${attempts.first['id']}'});
+    final data = r is List && r.isNotEmpty ? r.first : r;
+    if (data is! Map) throw Exception('PGRST202 review');
+    final attempt = Map<String, dynamic>.from((data['attempt'] as Map?) ?? const {});
+    final questions = <ExamQuestion>[];
+    final answers = <String, Map<String, dynamic>>{};
+    for (final q in (data['questions'] as List? ?? const [])) {
+      final m = Map<String, dynamic>.from(q as Map);
+      final opts = m['options'] ?? m['question_options'] ?? const [];
+      questions.add(ExamQuestion.fromMap({...m, 'question_options': opts}));
+      final a = m['my_answer'];
+      if (a is Map) answers['${m['id']}'] = Map<String, dynamic>.from(a);
+    }
+    return (attempt: attempt, questions: questions, answers: answers);
+  }
+
   /// Grade objective questions locally against the options already fetched
   /// (RLS exposes them for published exams), store answers, close the attempt.
   /// Essay answers are stored ungraded for a later review stage.
@@ -184,9 +283,40 @@ class ExamsRepository {
     required Map<String, Set<String>> selected,
     required Map<String, String> texts,
   }) async {
-    var score = 0.0;
     forgetExams();
     ScopedCache.invalidateAll();
+    lastResults = null;
+    // Server grading (security SQL): the phone only sends the answers.
+    try {
+      final payload = [
+        for (final q in questions)
+          {
+            'question_id': q.id,
+            if (q.type == 'fill_blank' || q.type == 'essay')
+              'text_answer': texts[q.id] ?? ''
+            else
+              'selected_option_ids': (selected[q.id] ?? const <String>{}).toList(),
+          }
+      ];
+      final r = await _c.rpc('submit_exam_attempt',
+          params: {'p_attempt': attemptId, 'p_answers': payload});
+      final d = r is List && r.isNotEmpty ? r.first : r;
+      if (d is Map) {
+        final res = <String, bool?>{};
+        for (final x in (d['results'] as List? ?? const [])) {
+          res['${(x as Map)['question_id']}'] = x['is_correct'] as bool?;
+        }
+        lastResults = res;
+        return (
+          score: (d['score'] as num?)?.toDouble() ?? 0,
+          maxScore: (d['max_score'] as num?)?.toDouble() ?? 0,
+          passed: d['passed'] == true,
+        );
+      }
+    } catch (e) {
+      if (!_missing(e)) rethrow;
+    }
+    var score = 0.0;
     var maxScore = 0.0;
     final answerRows = <Map<String, dynamic>>[];
     for (final q in questions) {

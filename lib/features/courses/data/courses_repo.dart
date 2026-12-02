@@ -576,6 +576,19 @@ class CoursesRepository {
       if (completed == true) 'completed_at': DateTime.now().toIso8601String(),
       'last_viewed_at': DateTime.now().toIso8601String(),
     };
+    if (completed == true && watchedSeconds == null) {
+      // Non-video lessons: completion goes through the server (security SQL).
+      try {
+        await _c.rpc('complete_lesson', params: {'p_lesson': lessonId});
+        return;
+      } catch (e) {
+        final m = '$e';
+        final missing = m.contains('PGRST202') ||
+            m.contains('Could not find') ||
+            m.contains('42883');
+        if (!missing) rethrow;
+      }
+    }
     if (watchedSeconds != null) {
       try {
         await _c
