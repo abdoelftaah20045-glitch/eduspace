@@ -36,7 +36,7 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (!_cache.fresh(const Duration(minutes: 2))) _load();
     ImportJob.courseTick.addListener(_load);
   }
 

@@ -43,6 +43,9 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
   // Last loaded details per course: reopening shows them at once while the
   // fresh copy loads in the background (no spinner).
   static final Map<String, CourseDetails> _cache = {};
+  static final Map<String, DateTime> _cacheAt = {};
+  static final Map<String, ({int n, List<String> avatars})> _membersCache = {};
+  static final Map<String, List<Map<String, dynamic>>> _livesCache = {};
   static bool _hooked = false;
 
   @override
@@ -50,12 +53,29 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
     super.initState();
     if (!_hooked) {
       _hooked = true;
-      ScopedCache.onClear(_cache.clear);
+      ScopedCache.onClear(() {
+        _cache.clear();
+        _cacheAt.clear();
+        _membersCache.clear();
+        _livesCache.clear();
+      });
+      // Something changed (progress, enrollment, order): reload on next open.
+      ScopedCache.onStale(_cacheAt.clear);
     }
     final c = _cache[widget.courseId];
     if (c != null) {
       _details = c;
       _isFav = c.course.isFavorite;
+      final at = _cacheAt[widget.courseId];
+      if (at != null && DateTime.now().difference(at).inMinutes < 10) {
+        final m = _membersCache[widget.courseId];
+        if (m != null) {
+          _members = m.n;
+          _avatars = m.avatars;
+        }
+        _lives = _livesCache[widget.courseId] ?? _lives;
+        return; // fresh: no request
+      }
     }
     _load();
   }
@@ -65,18 +85,21 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
       final details = await CoursesRepository.fetchCourseDetails(widget.courseId);
       if (!mounted) return;
       _cache[widget.courseId] = details;
+      _cacheAt[widget.courseId] = DateTime.now();
       setState(() {
         _details = details;
         _error = null;
         _isFav = details.course.isFavorite;
       });
       CoursesRepository.fetchMembers(widget.courseId).then((m) {
+        _membersCache[widget.courseId] = m;
         if (mounted) setState(() {
           _members = m.n;
           _avatars = m.avatars;
         });
       });
       CoursesRepository.fetchCourseLives(widget.courseId).then((r) {
+        _livesCache[widget.courseId] = r;
         if (mounted) setState(() => _lives = r);
       });
       // A fully completed course earns its certificate automatically.

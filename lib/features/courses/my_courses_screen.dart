@@ -26,7 +26,7 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (!_cache.fresh(const Duration(minutes: 5))) _load();
   }
 
   Future<void> _load() async {
@@ -158,7 +158,10 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
                         ])
                       : const CircularProgressIndicator())
               : RefreshIndicator(
-                  onRefresh: _load,
+                  onRefresh: () {
+                    CoursesRepository.invalidateList();
+                    return _load();
+                  },
                   child: shown.isEmpty
                       ? ListView(children: [
                           const SizedBox(height: 100),

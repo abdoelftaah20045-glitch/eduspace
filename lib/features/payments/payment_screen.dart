@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/l10n.dart';
+import '../../core/scoped_cache.dart';
 import '../../core/tenant.dart';
 
 SupabaseClient get _c => Supabase.instance.client;
@@ -133,6 +134,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         'p_receipt': path,
         'p_note': _note.text.trim(),
       });
+      ScopedCache.invalidateAll();
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(s.t('pay_sent'))));

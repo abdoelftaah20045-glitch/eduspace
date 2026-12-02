@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/scoped_cache.dart';
 import '../../../core/tenant.dart';
 import '../../admin/data/admin_repo.dart';
 
@@ -34,19 +35,68 @@ class CoursesRepository {
   static void invalidateList() {
     _listCache = null;
     _listBusy = null;
+    _mine = null;
+    _mineBusy = null;
+    ScopedCache.invalidateAll();
+  }
+
+  // My courses: kept 5 minutes, one request at a time, only for the same
+  // user and organization.
+  static List<Course>? _mine;
+  static String? _mineScope;
+  static DateTime _mineAt = DateTime.fromMillisecondsSinceEpoch(0);
+  static Future<List<Course>>? _mineBusy;
+  static bool _hooked = false;
+
+  static void _hook() {
+    if (_hooked) return;
+    _hooked = true;
+    ScopedCache.onClear(() {
+      _mine = null;
+      _listCache = null;
+      _mineBusy = null;
+      _listBusy = null;
+    });
+  }
+
+  static String get _scope => '${_c.auth.currentUser?.id}|${TenantContext.id}';
+
+  static Future<List<Course>> fetchMyCourses() {
+    _hook();
+    if (_mine != null &&
+        _mineScope == _scope &&
+        DateTime.now().difference(_mineAt).inSeconds < 300) {
+      return Future.value(_mine!);
+    }
+    if (_mineBusy != null) return _mineBusy!;
+    final sc = _scope;
+    final f = _fetchMyCoursesRaw().then((r) {
+      if (_scope == sc) {
+        _mine = r;
+        _mineScope = sc;
+        _mineAt = DateTime.now();
+      }
+      return r;
+    });
+    _mineBusy = f;
+    f.whenComplete(() {
+      if (identical(_mineBusy, f)) _mineBusy = null;
+    });
+    return f;
   }
 
   /// Published courses, newest first, optional free-text filter. The same
   /// list asked for by several screens at once (Home blocks, Courses tab)
-  /// is downloaded once and reused for 60 seconds.
+  /// is downloaded once and reused for 5 minutes.
   static Future<List<Course>> fetchCourses({String? query, int limit = 300}) {
+    _hook();
     if (query != null && query.trim().isNotEmpty) {
       return _fetchCoursesRaw(query: query, limit: limit);
     }
-    final fresh = DateTime.now().difference(_listCacheAt).inSeconds < 60;
+    final fresh = DateTime.now().difference(_listCacheAt).inSeconds < 300;
     if (_listCache != null &&
         fresh &&
-        _listCacheTenant == TenantContext.id &&
+        _listCacheTenant == _scope &&
         _listCacheLimit >= limit) {
       return Future.value(_listCache!);
     }
@@ -56,7 +106,7 @@ class CoursesRepository {
     final f = _fetchCoursesRaw(limit: big).then((r) {
       _listCache = r;
       _listCacheLimit = big;
-      _listCacheTenant = TenantContext.id;
+      _listCacheTenant = _scope;
       _listCacheAt = DateTime.now();
       return r;
     });
@@ -195,7 +245,7 @@ class CoursesRepository {
   }
 
   /// Courses the current user is enrolled in, with progress percent.
-  static Future<List<Course>> fetchMyCourses() async {
+  static Future<List<Course>> _fetchMyCoursesRaw() async {
     final rows = await _c
         .from('enrollments')
         .select('*, courses($listCols)')
@@ -454,6 +504,8 @@ class CoursesRepository {
     bool? completed,
     int? watchedSeconds,
   }) async {
+    _mine = null;
+    ScopedCache.invalidateAll();
     final row = {
       'user_id': _uid,
       'lesson_id': lessonId,

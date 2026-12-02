@@ -52,16 +52,46 @@ class ScopedCache<T> {
 
   T? _value;
   String? _key;
+  DateTime? _at;
 
   T? get() => _key == _scope() ? _value : null;
+
+  /// True when this user/organization's data was loaded less than [ttl]
+  /// ago and nothing marked it stale since. A fresh screen shows its data
+  /// and sends no request at all; a stale one shows the data and refreshes
+  /// in the background.
+  bool fresh(Duration ttl) {
+    final at = _at;
+    return at != null &&
+        _key == _scope() &&
+        _value != null &&
+        DateTime.now().difference(at) < ttl;
+  }
 
   void set(T v) {
     _value = v;
     _key = _scope();
+    _at = DateTime.now();
   }
 
   void clear() {
     _value = null;
     _key = null;
+    _at = null;
   }
+
+  /// Something changed on the server (progress, order, enrollment, admin
+  /// edit): every screen cache keeps its data for instant display but
+  /// reloads the next time it is opened.
+  static void invalidateAll() {
+    for (final c in _all) {
+      c._at = null;
+    }
+    for (final h in _staleHooks) {
+      h();
+    }
+  }
+
+  static final List<void Function()> _staleHooks = [];
+  static void onStale(void Function() f) => _staleHooks.add(f);
 }

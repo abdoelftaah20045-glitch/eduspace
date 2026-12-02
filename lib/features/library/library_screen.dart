@@ -61,7 +61,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (!_cacheItems.fresh(const Duration(minutes: 5))) _load();
     LibraryRepository.fetchCategories()
         .then((cats) {
           if (mounted) setState(() => _categories = cats);
