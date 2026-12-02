@@ -42,48 +42,80 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   Future<void> _load() => NetStats.scope('schedule', _loadZ);
 
   Future<void> _loadZ() async {
-    final out = <_Entry>[];
-    try {
-      for (final l in await LivesRepository.fetchUpcoming(limit: 50)) {
-        out.add(_Entry('live', l.title, l.startsAt, live: l));
+    // The four sources are independent: ask for them together instead of
+    // one after another, so the schedule tab fills in one round trip.
+    Future<List<_Entry>> lives() async {
+      try {
+        return [
+          for (final l in await LivesRepository.fetchUpcoming(limit: 50))
+            _Entry('live', l.title, l.startsAt, live: l)
+        ];
+      } catch (_) {
+        return const [];
       }
-    } catch (_) {}
-    try {
-      for (final e in await ExamsRepository.fetchExams()) {
-        final at = e.availableUntil ?? e.availableFrom;
-        if (at != null && at.isAfter(DateTime.now().subtract(const Duration(days: 1)))) {
-          out.add(_Entry('exam', e.title, at));
+    }
+
+    Future<List<_Entry>> exams() async {
+      try {
+        final out = <_Entry>[];
+        for (final e in await ExamsRepository.fetchExams()) {
+          final at = e.availableUntil ?? e.availableFrom;
+          if (at != null &&
+              at.isAfter(DateTime.now().subtract(const Duration(days: 1)))) {
+            out.add(_Entry('exam', e.title, at));
+          }
         }
+        return out;
+      } catch (_) {
+        return const [];
       }
-    } catch (_) {}
-    try {
-      final rows = await Supabase.instance.client
-          .from('assignments')
-          .select('title, due_at')
-          .eq('tenant_id', TenantContext.id)
-          .not('due_at', 'is', null)
-          .gte('due_at',
-              DateTime.now().subtract(const Duration(days: 1)).toUtc().toIso8601String())
-          .order('due_at')
-          .limit(50);
-      for (final r in rows) {
-        final d = DateTime.tryParse((r['due_at'] ?? '').toString())?.toLocal();
-        if (d != null) out.add(_Entry('assignment', (r['title'] as String?) ?? '', d));
-      }
-    } catch (_) {}
-    try {
-      await RemoteUi.load();
-      for (final e in RemoteUi.events) {
-        final d = DateTime.tryParse((e['at'] ?? '').toString())?.toLocal();
-        if (d != null &&
-            d.isAfter(DateTime.now().subtract(const Duration(days: 1)))) {
-          out.add(_Entry('event', (e['title'] ?? '').toString(), d));
+    }
+
+    Future<List<_Entry>> assignments() async {
+      try {
+        final rows = await Supabase.instance.client
+            .from('assignments')
+            .select('title, due_at')
+            .eq('tenant_id', TenantContext.id)
+            .not('due_at', 'is', null)
+            .gte('due_at',
+                DateTime.now().subtract(const Duration(days: 1)).toUtc().toIso8601String())
+            .order('due_at')
+            .limit(50);
+        final out = <_Entry>[];
+        for (final r in rows) {
+          final d = DateTime.tryParse((r['due_at'] ?? '').toString())?.toLocal();
+          if (d != null) out.add(_Entry('assignment', (r['title'] as String?) ?? '', d));
         }
+        return out;
+      } catch (_) {
+        return const [];
       }
-    } catch (_) {}
-    out.sort((a, b) => a.at.compareTo(b.at));
+    }
+
+    Future<List<_Entry>> events() async {
+      try {
+        await RemoteUi.load();
+        final out = <_Entry>[];
+        for (final e in RemoteUi.events) {
+          final d = DateTime.tryParse((e['at'] ?? '').toString())?.toLocal();
+          if (d != null &&
+              d.isAfter(DateTime.now().subtract(const Duration(days: 1)))) {
+            out.add(_Entry('event', (e['title'] ?? '').toString(), d));
+          }
+        }
+        return out;
+      } catch (_) {
+        return const [];
+      }
+    }
+
+    final parts = await Future.wait([lives(), exams(), assignments(), events()]);
+    final out = <_Entry>[
+      for (final p in parts) ...p,
+    ]..sort((a, b) => a.at.compareTo(b.at));
     _cache.set(out);
-      if (mounted) setState(() => _items = out);
+    if (mounted) setState(() => _items = out);
   }
 
   IconData _icon(String k) => switch (k) {

@@ -31,13 +31,21 @@ class _ProfileStatsState extends State<ProfileStats> {
     final c = Supabase.instance.client;
     final uid = c.auth.currentUser?.id;
     if (uid == null) return;
+    // The three numbers are independent: ask for them together instead of
+    // one after another, so the profile stats appear in one round trip.
     try {
-      final e = await CoursesRepository.fetchMyCourses();
-      final l = await c.from('lesson_progress').select('lesson_id').eq('user_id', uid).eq('completed', true);
-      final k = (await CertificatesRepository.fetchMine()).where((x) => x.isValid).toList();
-      _courses = e.length;
-      _lessons = l.length;
-      _certs = k.length;
+      final r = await Future.wait<dynamic>([
+        CoursesRepository.fetchMyCourses(),
+        c
+            .from('lesson_progress')
+            .select('lesson_id')
+            .eq('user_id', uid)
+            .eq('completed', true),
+        CertificatesRepository.fetchMine(),
+      ]);
+      _courses = (r[0] as List).length;
+      _lessons = (r[1] as List).length;
+      _certs = (r[2] as List).where((x) => x is Certificate && x.isValid).length;
     } catch (_) {}
     if (mounted) setState(() => _ready = true);
   }
