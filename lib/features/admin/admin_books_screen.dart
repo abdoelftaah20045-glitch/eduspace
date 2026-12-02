@@ -45,7 +45,11 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _books = const []);
+      if (mounted) {
+        setState(() => _books = const []);
+        // Say it failed instead of leaving an empty list that looks like no data.
+        _snack(_ar(context) ? 'تعذر تحميل الكتب' : 'Could not load books');
+      }
     }
   }
 

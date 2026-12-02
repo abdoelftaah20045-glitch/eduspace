@@ -28,7 +28,12 @@ class _SuperAdminScreenState extends State<SuperAdminScreen> {
       final rows = await TenancyRepository.fetchAllTenants();
       if (mounted) setState(() => _tenants = rows);
     } catch (_) {
-      if (mounted) setState(() => _tenants = const []);
+      if (mounted) {
+        setState(() => _tenants = const []);
+        // Say it failed instead of leaving an empty list that looks like no data.
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            SnackBar(content: Text(S.of(context).t('generic_error'))));
+      }
     }
   }
 

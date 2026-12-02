@@ -31,7 +31,12 @@ class _AdminAttemptsScreenState extends State<AdminAttemptsScreen> {
           widget.exam['id'] as String);
       if (mounted) setState(() => _attempts = rows);
     } catch (_) {
-      if (mounted) setState(() => _attempts = const []);
+      if (mounted) {
+        setState(() => _attempts = const []);
+        // Say it failed instead of leaving an empty list that looks like no data.
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            SnackBar(content: Text(S.of(context).t('generic_error'))));
+      }
     }
   }
 
@@ -162,7 +167,12 @@ class _AttemptReviewScreenState extends State<AttemptReviewScreen> {
       }
       if (mounted) setState(() => _answers = rows);
     } catch (_) {
-      if (mounted) setState(() => _answers = const []);
+      if (mounted) {
+        setState(() => _answers = const []);
+        // Say it failed instead of leaving an empty list that looks like no data.
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            SnackBar(content: Text(S.of(context).t('generic_error'))));
+      }
     }
   }
 

@@ -35,7 +35,12 @@ class _SelectTenantScreenState extends State<SelectTenantScreen> {
       final items = await TenancyRepository.fetchMine();
       if (mounted) setState(() => _items = items);
     } catch (_) {
-      if (mounted) setState(() => _items = const []);
+      if (mounted) {
+        setState(() => _items = const []);
+        // Say it failed instead of leaving an empty list that looks like no data.
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            SnackBar(content: Text(S.of(context).t('generic_error'))));
+      }
     }
   }
 

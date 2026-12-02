@@ -33,7 +33,12 @@ class _ExamQuestionsScreenState extends State<ExamQuestionsScreen> {
       final qs = await AdminExamsRepository.fetchExamQuestions(widget.examId);
       if (mounted) setState(() => _questions = qs);
     } catch (_) {
-      if (mounted) setState(() => _questions = const []);
+      if (mounted) {
+        setState(() => _questions = const []);
+        // Say it failed instead of leaving an empty list that looks like no data.
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            SnackBar(content: Text(S.of(context).t('generic_error'))));
+      }
     }
   }
 
@@ -191,7 +196,12 @@ class _BankPickerState extends State<_BankPicker> {
       final qs = await AdminExamsRepository.fetchBankQuestions(bankId: _bankId);
       if (mounted) setState(() => _questions = qs);
     } catch (_) {
-      if (mounted) setState(() => _questions = const []);
+      if (mounted) {
+        setState(() => _questions = const []);
+        // Say it failed instead of leaving an empty list that looks like no data.
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            SnackBar(content: Text(S.of(context).t('generic_error'))));
+      }
     }
   }
 

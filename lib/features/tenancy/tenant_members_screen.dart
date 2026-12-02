@@ -330,7 +330,12 @@ class _RolesSheetState extends State<_RolesSheet> {
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _roles = const []);
+      if (mounted) {
+        setState(() => _roles = const []);
+        // Say it failed instead of leaving an empty list that looks like no data.
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            SnackBar(content: Text(S.of(context).t('generic_error'))));
+      }
     }
   }
 
