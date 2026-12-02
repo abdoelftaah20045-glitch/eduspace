@@ -230,6 +230,9 @@ class _AdminExamGenScreenState extends State<AdminExamGenScreen> {
       'stopped': 'متوقف',
     }[st] ?? st;
     final paused = j['paused_until'] != null && DateTime.tryParse('${j['paused_until']}')?.isAfter(DateTime.now()) == true;
+    // Gemini deletes the uploaded documents after 48 hours; such a job can
+    // never resume, the files have to be uploaded again.
+    final expired = '${j['last_error'] ?? ''}'.contains('انتهت صلاحيتها');
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -244,7 +247,13 @@ class _AdminExamGenScreenState extends State<AdminExamGenScreen> {
           Row(children: [
             if (st == 'queued' || st == 'running')
               TextButton(onPressed: () => _stop('${j['id']}'), child: const Text('إيقاف')),
-            if (st == 'stopped' || st == 'error' || st == 'done')
+            if (expired)
+              const Expanded(
+                child: Text(
+                    'المهمة دي مش هتكمّل: ملفاتها خلصت مدتها عند جوجل (48 ساعة). ارفع الملفات من تاني وابدأ مهمة جديدة.',
+                    style: TextStyle(fontSize: 12, color: Color(0xFFE53935))),
+              )
+            else if (st == 'stopped' || st == 'error' || st == 'done')
               TextButton(onPressed: () => _resume('${j['id']}'), child: Text(st == 'done' ? 'كمّل بأسئلة زيادة' : 'استئناف')),
           ]),
         ]),
