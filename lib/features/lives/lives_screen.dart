@@ -37,12 +37,17 @@ class _LivesScreenState extends State<LivesScreen> {
     try {
       final r = await LivesRepository.fetchAll();
       if (mounted) setState(() => _all = r);
-      final c = await LivesRepository.counts([for (final l in r) l.id]);
-      final mine = await LivesRepository.myReservations();
-      if (mounted) setState(() {
-        _counts = c;
-        _mine = mine;
-      });
+      // Counts and own reservations are independent: ask together.
+      final results = await Future.wait<dynamic>([
+        LivesRepository.counts([for (final l in r) l.id]),
+        LivesRepository.myReservations(),
+      ]);
+      if (mounted) {
+        setState(() {
+          _counts = results[0] as Map<String, int>;
+          _mine = results[1] as Set<String>;
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
