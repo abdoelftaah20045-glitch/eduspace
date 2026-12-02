@@ -124,11 +124,16 @@ class _CoursesScreenState extends State<CoursesScreen> {
 
   Future<void> _loadZ() async {
     try {
-      final raw = await CoursesRepository.fetchCourses(limit: _full ? 1000 : 150);
+      // The list and the student's own progress are independent: start both
+      // together. A failure of the progress call never hides the list.
+      final rawF = CoursesRepository.fetchCourses(limit: _full ? 1000 : 150);
+      final mineF =
+          CoursesRepository.fetchMyCourses().catchError((_) => <Course>[]);
+      final raw = await rawF;
       CoursesScreen.cache = raw;
       final courses = _mixed(raw);
       try {
-        final mine = await CoursesRepository.fetchMyCourses();
+        final mine = await mineF;
         _mine = {for (final c in mine) c.id: c};
       } catch (_) {}
       if (!mounted) return;
