@@ -17,6 +17,7 @@ class AdminSupportScreen extends StatefulWidget {
 
 class _AdminSupportScreenState extends State<AdminSupportScreen> {
   List<SupportTicket>? _tickets;
+  bool _failed = false;
   String _q = '';
   List<SupportTicket> get _shown => (_tickets ?? const <SupportTicket>[])
       .where((t) => matchesSearch(_q, [t.subject, t.studentName]))
@@ -31,9 +32,19 @@ class _AdminSupportScreenState extends State<AdminSupportScreen> {
   Future<void> _load() async {
     try {
       final tickets = await SupportRepository.fetchTickets(admin: true);
-      if (mounted) setState(() => _tickets = tickets);
+      if (mounted) {
+        setState(() {
+          _tickets = tickets;
+          _failed = false;
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() => _tickets = const []);
+      if (mounted) {
+        setState(() {
+          _tickets = const [];
+          _failed = true;
+        });
+      }
     }
   }
 
@@ -54,7 +65,7 @@ class _AdminSupportScreenState extends State<AdminSupportScreen> {
                     padding: const EdgeInsets.all(32),
                     children: [
                       const SizedBox(height: 80),
-                      Center(child: Text(s.t('no_tickets'))),
+                      Center(child: Text(_failed ? s.t('generic_error') : s.t('no_tickets'))),
                     ],
                   )
                 : ListView.builder(

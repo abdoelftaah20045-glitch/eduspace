@@ -20,6 +20,7 @@ class AdminSubmissionsScreen extends StatefulWidget {
 
 class _AdminSubmissionsScreenState extends State<AdminSubmissionsScreen> {
   List<Submission>? _subs;
+  bool _failed = false;
   String _q = '';
   List<Submission> get _shown => (_subs ?? const <Submission>[])
       .where((x) => matchesSearch(_q, [x.studentName, x.textAnswer, x.linkUrl, x.feedback]))
@@ -35,9 +36,19 @@ class _AdminSubmissionsScreenState extends State<AdminSubmissionsScreen> {
     try {
       final subs =
           await AssignmentsRepository.fetchSubmissions(widget.assignment.id);
-      if (mounted) setState(() => _subs = subs);
+      if (mounted) {
+        setState(() {
+          _subs = subs;
+          _failed = false;
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() => _subs = const []);
+      if (mounted) {
+        setState(() {
+          _subs = const [];
+          _failed = true;
+        });
+      }
     }
   }
 
@@ -87,7 +98,7 @@ class _AdminSubmissionsScreenState extends State<AdminSubmissionsScreen> {
                     padding: const EdgeInsets.all(32),
                     children: [
                       const SizedBox(height: 80),
-                      Center(child: Text(s.t('no_submissions'))),
+                      Center(child: Text(_failed ? s.t('generic_error') : s.t('no_submissions'))),
                     ],
                   )
                 : ListView.builder(

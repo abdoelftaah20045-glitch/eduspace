@@ -24,6 +24,7 @@ class AdminExamsScreen extends StatefulWidget {
 class _AdminExamsScreenState extends State<AdminExamsScreen> {
   static final _cache = ScopedCache<List<Map<String, dynamic>>>();
   List<Map<String, dynamic>>? _exams = _cache.get();
+  bool _failed = false;
   String _q = '';
   List<Map<String, dynamic>> get _shown => (_exams ?? const <Map<String, dynamic>>[])
       .where((e) => matchesSearch(_q, [e['title']?.toString()]))
@@ -39,9 +40,19 @@ class _AdminExamsScreenState extends State<AdminExamsScreen> {
     try {
       final exams = await AdminExamsRepository.fetchAllExams();
       _cache.set(exams);
-      if (mounted) setState(() => _exams = exams);
+      if (mounted) {
+        setState(() {
+          _exams = exams;
+          _failed = false;
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() => _exams = const []);
+      if (mounted) {
+        setState(() {
+          _exams = const [];
+          _failed = true;
+        });
+      }
     }
   }
 
@@ -147,7 +158,10 @@ class _AdminExamsScreenState extends State<AdminExamsScreen> {
                           size: 56, color: Colors.grey),
                       const SizedBox(height: 12),
                       Center(
-                        child: Text(s.t('empty_questions'),
+                        child: Text(
+                            _failed
+                                ? s.t('generic_error')
+                                : s.t('empty_questions'),
                             style: const TextStyle(color: Colors.grey)),
                       ),
                     ],

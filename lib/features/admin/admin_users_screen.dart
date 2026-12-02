@@ -29,6 +29,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   final _search = TextEditingController();
   String? _statusFilter;
   List<Map<String, dynamic>>? _users;
+  bool _failed = false;
 
   static const _statuses = ['pending', 'active', 'rejected', 'suspended'];
 
@@ -49,9 +50,19 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     try {
       final users = await AdminPanelRepository.fetchProfiles(
           query: _search.text, status: _statusFilter);
-      if (mounted) setState(() => _users = users);
+      if (mounted) {
+        setState(() {
+          _users = users;
+          _failed = false;
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() => _users = const []);
+      if (mounted) {
+        setState(() {
+          _users = const [];
+          _failed = true;
+        });
+      }
     }
   }
 
@@ -131,7 +142,10 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
             child: _users == null
                 ? const Center(child: CircularProgressIndicator())
                 : _users!.isEmpty
-                    ? Center(child: Text(s.t('user_not_found')))
+                    ? Center(
+                        child: Text(_failed
+                            ? s.t('generic_error')
+                            : s.t('user_not_found')))
                     : RefreshIndicator(onRefresh: _load, child: ListView.builder(
                         padding: const EdgeInsets.fromLTRB(4, 0, 4, 16),
                         itemCount: _users!.length,
