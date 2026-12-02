@@ -1,3 +1,4 @@
+import '../../core/net_stats.dart';
 import '../certificates/data/certificates_repo.dart';
 import '../courses/data/courses_repo.dart';
 import 'package:flutter/material.dart';
@@ -24,7 +25,9 @@ class _ProfileStatsState extends State<ProfileStats> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load() => NetStats.scope('profile_stats', _loadZ);
+
+  Future<void> _loadZ() async {
     final c = Supabase.instance.client;
     final uid = c.auth.currentUser?.id;
     if (uid == null) return;

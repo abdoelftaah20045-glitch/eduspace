@@ -1,3 +1,4 @@
+import '../../core/net_stats.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../core/cached_avatar.dart';
@@ -428,7 +429,9 @@ class _HomeVideosState extends State<HomeVideos> {
     }
   }
 
-  Future<void> _fetch() async {
+  Future<void> _fetch() => NetStats.scope('home_extras', _fetchZ);
+
+  Future<void> _fetchZ() async {
     await HomeVideos.ensurePool();
     if (mounted) setState(_pick);
   }

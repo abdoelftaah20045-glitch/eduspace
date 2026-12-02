@@ -1,3 +1,4 @@
+import '../../core/net_stats.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -38,7 +39,9 @@ class _HomeBooksState extends State<HomeBooks> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load() => NetStats.scope('home_books', _loadZ);
+
+  Future<void> _loadZ() async {
     try {
       final all = await LibraryRepository.fetchItems(limit: 300);
       final sp = await SharedPreferences.getInstance();

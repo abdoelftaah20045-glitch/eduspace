@@ -1,3 +1,4 @@
+import '../../core/net_stats.dart';
 import 'package:flutter/material.dart';
 import '../../core/tenant.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -105,7 +106,9 @@ class _HomeBlockState extends State<HomeBlock> {
     if (_type == 'courses' || _type == 'picked' || _type == 'teacher' || _type == 'categories' || _type == 'numbered' || _type == 'chips' || _type == 'hero') _fetch();
   }
 
-  Future<void> _fetch() async {
+  Future<void> _fetch() => NetStats.scope('home_blocks', _fetchZ);
+
+  Future<void> _fetchZ() async {
     final fresh = _allCoursesAt != null &&
         DateTime.now().difference(_allCoursesAt!).inSeconds < 60;
     if (fresh && _allCourses != null) return;
@@ -578,7 +581,9 @@ class _HomeBlockState extends State<HomeBlock> {
   static List<String>? _chipNames;
   bool _chipsLoading = false;
 
-  Future<void> _loadChips() async {
+  Future<void> _loadChips() => NetStats.scope('home_chips', _loadChipsZ);
+
+  Future<void> _loadChipsZ() async {
     if (_chipsLoading) return;
     _chipsLoading = true;
     try {

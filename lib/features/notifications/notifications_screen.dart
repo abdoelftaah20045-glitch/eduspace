@@ -1,3 +1,4 @@
+import '../../core/net_stats.dart';
 import 'dart:async';
 import '../../core/push_service.dart';
 import '../../core/cached_avatar.dart';
@@ -43,7 +44,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _load() => NetStats.scope('notifications', _loadZ);
+
+  Future<void> _loadZ() async {
     try {
       final items = await NotificationsRepository.fetchMine();
       if (mounted) setState(() => _items = items);

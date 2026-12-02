@@ -1,3 +1,4 @@
+import '../../core/net_stats.dart';
 import '../../core/profile_cache.dart';
 import '../../core/push_service.dart';
 import '../../core/cached_avatar.dart';
@@ -269,7 +270,9 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _load() => NetStats.scope('home', _loadZ);
+
+  Future<void> _loadZ() async {
     RemoteUi.load().then((_) {
       if (mounted) setState(() {});
     });

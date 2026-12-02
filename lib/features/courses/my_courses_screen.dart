@@ -1,3 +1,4 @@
+import '../../core/net_stats.dart';
 import '../../core/scoped_cache.dart';
 import '../../core/cached_avatar.dart';
 import '../../core/maintenance.dart';
@@ -29,7 +30,9 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
     if (!_cache.fresh(const Duration(minutes: 5))) _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load() => NetStats.scope('my_courses', _loadZ);
+
+  Future<void> _loadZ() async {
     try {
       final r = await CoursesRepository.fetchMyCourses()
           .timeout(const Duration(seconds: 20));

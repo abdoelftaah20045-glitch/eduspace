@@ -1,3 +1,4 @@
+import '../../core/net_stats.dart';
 import '../../core/scoped_cache.dart';
 import 'dart:math' as math;
 import '../../core/cached_avatar.dart';
@@ -119,7 +120,9 @@ class _CoursesScreenState extends State<CoursesScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load() => NetStats.scope('courses', _loadZ);
+
+  Future<void> _loadZ() async {
     try {
       final raw = await CoursesRepository.fetchCourses(limit: _full ? 1000 : 150);
       CoursesScreen.cache = raw;

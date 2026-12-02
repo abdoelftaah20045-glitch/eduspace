@@ -1,3 +1,4 @@
+import '../../core/net_stats.dart';
 import '../../core/scoped_cache.dart';
 import '../../core/maintenance.dart';
 import 'package:flutter/material.dart';
@@ -38,7 +39,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     if (!_cache.fresh(const Duration(minutes: 5))) _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load() => NetStats.scope('schedule', _loadZ);
+
+  Future<void> _loadZ() async {
     final out = <_Entry>[];
     try {
       for (final l in await LivesRepository.fetchUpcoming(limit: 50)) {

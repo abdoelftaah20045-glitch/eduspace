@@ -1,3 +1,4 @@
+import '../../core/net_stats.dart';
 import '../../core/scoped_cache.dart';
 import '../../core/maintenance.dart';
 import 'package:flutter/material.dart';
@@ -75,7 +76,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _load() => NetStats.scope('library', _loadZ);
+
+  Future<void> _loadZ() async {
     try {
       final items = await LibraryRepository.fetchItems(
           query: _search.text, category: _category);

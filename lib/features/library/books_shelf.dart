@@ -1,3 +1,4 @@
+import '../../core/net_stats.dart';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -134,7 +135,9 @@ class _BooksShelfScreenState extends State<BooksShelfScreen> {
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _load() => NetStats.scope('books_shelf', _loadZ);
+
+  Future<void> _loadZ() async {
     try {
       final all = await LibraryRepository.fetchItems(limit: 500);
       final feat = await LibraryRepository.fetchFeatured();

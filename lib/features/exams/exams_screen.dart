@@ -1,3 +1,4 @@
+import '../../core/net_stats.dart';
 import '../../core/scoped_cache.dart';
 import '../../core/maintenance.dart';
 import 'package:flutter/material.dart';
@@ -29,7 +30,9 @@ class _ExamsScreenState extends State<ExamsScreen> {
     if (!_cache.fresh(const Duration(minutes: 5))) _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load() => NetStats.scope('exams', _loadZ);
+
+  Future<void> _loadZ() async {
     try {
       final exams = await ExamsRepository.fetchExams();
       if (!mounted) return;

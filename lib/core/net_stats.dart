@@ -48,14 +48,23 @@ class NetStats {
 
   /// Which screen file asked for this request (best effort, from the call
   /// stack): the first features/ file that is not a repository.
+  static const Symbol _zk = #netStatsScreen;
+
+  /// Run [f] so every request it (and the futures it starts) makes is
+  /// counted under [name] in the by-screen list.
+  static Future<T> scope<T>(String name, Future<T> Function() f) =>
+      runZoned(f, zoneValues: {_zk: name});
+
   static String _screenOf(StackTrace st) {
+    final z = Zone.current[_zk];
+    if (z is String) return z;
     final re = RegExp(r'package:[a-z_0-9]+/((?:features/[a-z_0-9]+|core)/[a-z_0-9]+)\.dart');
     String first = '';
     for (final l in st.toString().split('\n')) {
       final m = re.firstMatch(l);
       if (m == null) continue;
       final f = m.group(1)!;
-      if (f.contains('net_stats') || f.contains('scoped_cache')) continue;
+      if (f.contains('net_stats') || f.contains('scoped_cache') || f.contains('client')) continue;
       if (first.isEmpty) first = f;
       if (f.startsWith('features/') && !f.contains('_repo') && !f.contains('data')) {
         return f.substring(9);
