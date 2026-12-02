@@ -213,16 +213,21 @@ class CoursesRepository {
   /// Merges favorites and rating stats into courses.
   static Future<List<Course>> _mergeSocial(List<Course> courses) async {
     if (courses.isEmpty) return courses;
-    Set<String> favorites = {};
-    try {
-      final favRows = await _c
-          .from('favorites')
-          .select('course_id')
-          .eq('user_id', _uid)
-          .eq('tenant_id', TenantContext.id)
-          .limit(2000);
-      favorites = favRows.map((m) => m['course_id'] as String).toSet();
-    } catch (_) {}
+    Future<Set<String>> favF() async {
+      try {
+        final favRows = await _c
+            .from('favorites')
+            .select('course_id')
+            .eq('user_id', _uid)
+            .eq('tenant_id', TenantContext.id)
+            .limit(2000);
+        return favRows.map((m) => m['course_id'] as String).toSet();
+      } catch (_) {
+        return <String>{};
+      }
+    }
+
+    final favFuture = favF();
     final ratingSum = <String, double>{};
     final ratingCount = <String, int>{};
     var gotStats = false;
@@ -256,6 +261,7 @@ class CoursesRepository {
         }
       } catch (_) {}
     }
+    final favorites = await favFuture;
     return [
       for (final c in courses)
         c.withSocial(

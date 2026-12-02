@@ -273,6 +273,14 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
     RemoteUi.load().then((_) {
       if (mounted) setState(() {});
     });
+    // Start the independent requests together; the code below joins the
+    // same in-flight requests instead of waiting for each in turn.
+    CoursesRepository.facets().then((_) {}, onError: (_) {});
+    ProfileCache.get().then((_) {}, onError: (_) {});
+    TenantSettingsCache.value('category_images').then((_) {}, onError: (_) {});
+    if (_trending.isEmpty || _dirty) {
+      CoursesRepository.fetchCourses(limit: 150).then((_) {}, onError: (_) {});
+    }
     try {
       final results = await Future.wait([
         CoursesRepository.fetchContinueLearning(),
