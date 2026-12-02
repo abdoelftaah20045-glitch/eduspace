@@ -57,7 +57,39 @@ class CertificatesRepository {
 
   static SupabaseClient get _c => Supabase.instance.client;
 
-  static Future<List<Certificate>> fetchMine() async {
+  static List<Certificate>? _mine;
+  static String? _mineUid;
+  static DateTime _mineAt = DateTime.fromMillisecondsSinceEpoch(0);
+  static Future<List<Certificate>>? _mineBusy;
+
+  static void forgetMine() {
+    _mine = null;
+  }
+
+  /// Shared by the Profile strip and the stats row: one request, 60 s.
+  static Future<List<Certificate>> fetchMine() {
+    final uid = _c.auth.currentUser?.id;
+    if (uid == null) return Future.value(<Certificate>[]);
+    if (_mine != null &&
+        _mineUid == uid &&
+        DateTime.now().difference(_mineAt).inSeconds < 60) {
+      return Future.value(_mine!);
+    }
+    if (_mineBusy != null) return _mineBusy!;
+    final f = _fetchMineRaw().then((r) {
+      _mine = r;
+      _mineUid = uid;
+      _mineAt = DateTime.now();
+      return r;
+    });
+    _mineBusy = f;
+    f.whenComplete(() {
+      if (identical(_mineBusy, f)) _mineBusy = null;
+    });
+    return f;
+  }
+
+  static Future<List<Certificate>> _fetchMineRaw() async {
     final uid = _c.auth.currentUser?.id;
     if (uid == null) return [];
     final rows = await _c
@@ -72,6 +104,7 @@ class CertificatesRepository {
   /// Issues a certificate for a completed course if none exists yet.
   /// Returns the (new or existing) certificate, or null when not eligible.
   static Future<Certificate?> ensureIssued(CourseDetails details) async {
+    forgetMine();
     ScopedCache.invalidateAll();
     final user = _c.auth.currentUser;
     if (user == null) return null;
@@ -139,6 +172,7 @@ class CertificatesRepository {
 
   /// Issues the certificate of a passed exam (server checks the rules).
   static Future<List<Certificate>> issueForExam(String examId) async {
+    forgetMine();
     try {
       final r = await _c.rpc('issue_exam_certificate', params: {'p_exam': examId});
       if (r is List) {

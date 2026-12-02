@@ -586,7 +586,7 @@ class _HomeBlockState extends State<HomeBlock> {
       final cnt = <String, int>{};
       for (final m in fr as List) {
         final f = '${(m as Map)['field'] ?? ''}'.trim();
-        if (f.isNotEmpty) cnt[f] = (cnt[f] ?? 0) + 1;
+        if (f.isNotEmpty) cnt[f] = (cnt[f] ?? 0) + (((m as Map)['n'] as num?)?.toInt() ?? 1);
       }
       _chipNames = cnt.keys.toList()..sort((a, c) => cnt[c]!.compareTo(cnt[a]!));
       if (mounted) setState(() {});

@@ -322,7 +322,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
         final bestScore = <String, int>{};
         for (final m in fr as List) {
           final f = '${(m as Map)['field'] ?? ''}'.trim();
-          if (f.isNotEmpty) cnt[f] = (cnt[f] ?? 0) + 1;
+          if (f.isNotEmpty) cnt[f] = (cnt[f] ?? 0) + ((m['n'] as num?)?.toInt() ?? 1);
           final u = '${m['cover_url'] ?? ''}'.trim();
           if (f.isEmpty || !u.startsWith('http')) continue;
           // Prefer real wide covers (no letterbox bars): maxres/hq720 or own

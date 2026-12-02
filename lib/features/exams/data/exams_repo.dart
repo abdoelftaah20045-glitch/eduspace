@@ -14,23 +14,58 @@ class ExamsRepository {
   static String get _uid => _c.auth.currentUser!.id;
 
   /// Published exams with the current user's attempt counts and best score.
-  static Future<List<Exam>> fetchExams({bool lessonQuizzes = false}) async {
+  static final Map<String, List<Exam>> _exCache = {};
+  static final Map<String, DateTime> _exAt = {};
+  static final Map<String, Future<List<Exam>>> _exBusy = {};
+
+  static void forgetExams() {
+    _exCache.clear();
+  }
+
+  /// Exams and Schedule ask at the same time: one request each, 45 s.
+  static Future<List<Exam>> fetchExams({bool lessonQuizzes = false}) {
+    final k = '${_c.auth.currentUser?.id}|${TenantContext.id}|$lessonQuizzes';
+    final at = _exAt[k];
+    if (_exCache[k] != null &&
+        at != null &&
+        DateTime.now().difference(at).inSeconds < 45) {
+      return Future.value(_exCache[k]!);
+    }
+    final busy = _exBusy[k];
+    if (busy != null) return busy;
+    final f = _fetchExamsRaw(lessonQuizzes: lessonQuizzes).then((r) {
+      _exCache[k] = r;
+      _exAt[k] = DateTime.now();
+      return r;
+    });
+    _exBusy[k] = f;
+    f.whenComplete(() {
+      if (identical(_exBusy[k], f)) _exBusy.remove(k);
+    });
+    return f;
+  }
+
+  static Future<List<Exam>> _fetchExamsRaw({bool lessonQuizzes = false}) async {
     final base = _c
         .from('exams')
         .select()
         .eq('status', 'published')
         .eq('tenant_id', TenantContext.id);
-    final rows = await (lessonQuizzes
-            ? base.not('lesson_id', 'is', null)
-            : base.filter('lesson_id', 'is', null))
-        .order('created_at', ascending: false)
-        .limit(lessonQuizzes ? 200 : 50);
-    final attempts = await _c
-        .from('exam_attempts')
-        .select()
-        .eq('user_id', _uid)
-        .eq('tenant_id', TenantContext.id)
-        .neq('status', 'in_progress');
+    final both = await Future.wait<dynamic>([
+      (lessonQuizzes
+              ? base.not('lesson_id', 'is', null)
+              : base.filter('lesson_id', 'is', null))
+          .order('created_at', ascending: false)
+          .limit(lessonQuizzes ? 200 : 50),
+      _c
+          .from('exam_attempts')
+          .select('exam_id,score,max_score,status')
+          .eq('user_id', _uid)
+          .eq('tenant_id', TenantContext.id)
+          .neq('status', 'in_progress'),
+    ]);
+    final rows = both[0] as List;
+    final attempts = both[1] as List;
     final byExam = <String, List<Map<String, dynamic>>>{};
     for (final a in attempts) {
       byExam.putIfAbsent(a['exam_id'] as String, () => []).add(a);
@@ -87,6 +122,7 @@ class ExamsRepository {
 
   /// Start an attempt row; returns its id.
   static Future<String> startAttempt(String examId) async {
+    forgetExams();
     final row = await _c
         .from('exam_attempts')
         .insert({
@@ -149,6 +185,7 @@ class ExamsRepository {
     required Map<String, String> texts,
   }) async {
     var score = 0.0;
+    forgetExams();
     ScopedCache.invalidateAll();
     var maxScore = 0.0;
     final answerRows = <Map<String, dynamic>>[];

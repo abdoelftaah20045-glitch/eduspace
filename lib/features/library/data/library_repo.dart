@@ -109,7 +109,7 @@ class LibraryRepository {
       return _lc!.length > limit ? _lc!.sublist(0, limit) : _lc!;
     }
     final sc = _lscope;
-    final f = _lcBusy ??= _fetchItemsRaw('', null, 250).then((r) {
+    final f = _lcBusy ??= _fetchItemsRaw('', null, 150).then((r) {
       _lc = r;
       _lcScope = sc;
       _lcAt = DateTime.now();

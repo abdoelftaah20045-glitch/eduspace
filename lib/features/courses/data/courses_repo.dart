@@ -74,14 +74,8 @@ class CoursesRepository {
     }
     if (_facetsBusy != null) return _facetsBusy!;
     final sc = _scope;
-    final f = _c
-        .from('courses')
-        .select('field,cover_url,status')
-        .inFilter('status', ['published', 'draft'])
-        .eq('tenant_id', TenantContext.id)
-        .limit(4000)
-        .then((r) {
-      final l = [for (final m in r as List) Map<String, dynamic>.from(m as Map)];
+    final f = _facetsRaw().then((r) {
+      final l = [for (final m in r) Map<String, dynamic>.from(m as Map)];
       _facets = l;
       _facetsScope = sc;
       _facetsAt = DateTime.now();
@@ -92,6 +86,20 @@ class CoursesRepository {
       if (identical(_facetsBusy, f)) _facetsBusy = null;
     });
     return f;
+  }
+
+  static Future<List> _facetsRaw() async {
+    try {
+      // SQL part 67: one row per category (needs course_facets()).
+      final r = await _c.rpc('course_facets', params: {'p_tenant': TenantContext.id});
+      if (r is List) return r;
+    } catch (_) {}
+    return await _c
+        .from('courses')
+        .select('field,cover_url,status')
+        .inFilter('status', ['published', 'draft'])
+        .eq('tenant_id', TenantContext.id)
+        .limit(4000);
   }
 
   static String get _scope => '${_c.auth.currentUser?.id}|${TenantContext.id}';
@@ -286,6 +294,14 @@ class CoursesRepository {
     if (r.isEmpty) throw Exception('not removed');
   }
 
+  static Future<List> _progressRows() async {
+    try {
+      final r = await _c.rpc('my_course_progress');
+      if (r is List) return r;
+    } catch (_) {}
+    return await _c.from('course_progress_summary').select().eq('user_id', _uid);
+  }
+
   /// Courses the current user is enrolled in, with progress percent.
   static Future<List<Course>> _fetchMyCoursesRaw() async {
     final both = await Future.wait<dynamic>([
@@ -296,7 +312,7 @@ class CoursesRepository {
           .eq('status', 'active')
           .eq('tenant_id', TenantContext.id)
           .order('created_at', ascending: false),
-      _c.from('course_progress_summary').select().eq('user_id', _uid),
+      _progressRows(),
     ]);
     final rows = both[0] as List;
     final progressRows = both[1] as List;
