@@ -95,12 +95,24 @@ class _PaymentScreenState extends State<PaymentScreen> {
       } else {
         setState(() {
           _final = null;
-          _couponMsg = s.t('pay_coupon_bad');
+          _couponMsg = _couponUsed('${row ?? ''}')
+              ? s.t('pay_coupon_used')
+              : s.t('pay_coupon_bad');
         });
       }
-    } catch (_) {
-      setState(() => _couponMsg = s.t('generic_error'));
+    } catch (e) {
+      setState(() => _couponMsg =
+          _couponUsed('$e') ? s.t('pay_coupon_used') : s.t('generic_error'));
     }
+  }
+
+  /// The server says the student already used this coupon.
+  bool _couponUsed(String m) {
+    final x = m.toLowerCase();
+    return x.contains('coupon_used') ||
+        x.contains('already_used') ||
+        x.contains('coupon_already') ||
+        x.contains('already used');
   }
 
   Future<void> _pick() async {
@@ -139,10 +151,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(s.t('pay_sent'))));
       Navigator.of(context).pop();
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(s.t('pay_sql_needed'))));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(_couponUsed('$e')
+                ? s.t('pay_coupon_used')
+                : s.t('pay_sql_needed'))));
       }
     }
     if (mounted) setState(() => _busy = false);

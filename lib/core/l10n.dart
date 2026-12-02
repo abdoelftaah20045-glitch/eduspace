@@ -234,6 +234,7 @@ class S {
     'pay_coupon': {'ar': 'كود الخصم', 'en': 'Coupon code', 'fr': 'Code promo', 'es': 'Cupón', 'de': 'Gutscheincode'},
     'pay_apply': {'ar': 'تطبيق', 'en': 'Apply', 'fr': 'Appliquer', 'es': 'Aplicar', 'de': 'Anwenden'},
     'pay_coupon_ok': {'ar': 'تم تطبيق الخصم', 'en': 'Coupon applied', 'fr': 'Code appliqué', 'es': 'Cupón aplicado', 'de': 'Gutschein angewendet'},
+    'pay_coupon_used': {'ar': 'الكوبون ده استخدمته قبل كده', 'en': 'You already used this coupon', 'fr': 'Vous avez déjà utilisé ce code', 'es': 'Ya usaste este cupón', 'de': 'Diesen Gutschein hast du schon benutzt'},
     'pay_coupon_bad': {'ar': 'الكود غير صالح', 'en': 'Invalid coupon', 'fr': 'Code invalide', 'es': 'Cupón no válido', 'de': 'Ungültiger Gutschein'},
     'pay_attach': {'ar': 'ارفع صورة الإيصال', 'en': 'Attach receipt', 'fr': 'Joindre le reçu', 'es': 'Adjuntar recibo', 'de': 'Beleg anhängen'},
     'pay_note': {'ar': 'ملاحظة (اختياري)', 'en': 'Note (optional)', 'fr': 'Note (facultatif)', 'es': 'Nota (opcional)', 'de': 'Notiz (optional)'},
