@@ -337,6 +337,21 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
           _dirty = false;
         } catch (_) {}
       }
+      // Show the course rows as soon as they are here; the category covers
+      // and the profile name can land a moment later without holding up the
+      // whole tab.
+      if (mounted) {
+        setState(() {
+          _continueItem = results[0] as ContinueItem?;
+          _myCourses = results[1] as List<Course>;
+          _unread = unread;
+          _announcements = announcements;
+          _lives = lives;
+          _trending = trending;
+          _mentorPool = pool;
+          _loaded = true;
+        });
+      }
       // Discover categories come from ALL courses (by how many each has),
       // not from the 30 newest ones, so one big import cannot hide the rest.
       var fieldList = <String>[];
