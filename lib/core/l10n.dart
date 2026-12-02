@@ -485,6 +485,8 @@ class S {
     'admin_sub_instructors': {'ar': 'ملفات المحاضرين وربطهم بالكورسات', 'en': 'Instructor profiles and their courses'},
     'admin_invites': {'ar': 'الدعوات', 'en': 'Invitations'},
     'admin_sub_invites': {'ar': 'ادعُ أشخاصاً بالإيميل لينضموا تلقائياً', 'en': 'Invite people by email to join automatically'},
+    'admin_netstats': {'ar': 'إحصائيات الشبكة', 'en': 'Network stats'},
+    'admin_sub_netstats': {'ar': 'عدد الطلبات والحجم والسرعة لكل نوع', 'en': 'Requests, size and speed per kind'},
     'audit_label': {'ar': 'سجل العمليات', 'en': 'Audit log', 'fr': 'Journal d\'activité', 'es': 'Registro de actividad', 'de': 'Aktivitätsprotokoll'},
     'no_audit': {'ar': 'لا توجد عمليات مسجلة', 'en': 'No recorded actions', 'fr': 'Aucune action enregistrée', 'es': 'Sin acciones registradas', 'de': 'Keine Aktionen aufgezeichnet'},
     'org_settings': {'ar': 'إعدادات المؤسسة', 'en': 'Organization settings', 'fr': 'Paramètres de l\'organisation', 'es': 'Ajustes de la organización', 'de': 'Organisationseinstellungen'},

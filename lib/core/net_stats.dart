@@ -37,6 +37,13 @@ class NetStats {
     r.ms += ms;
   }
 
+  /// (kind, requests, bytes, total ms) sorted by bytes, biggest first.
+  static List<(String, int, int, int)> snapshot() {
+    final keys = _rows.keys.toList()
+      ..sort((a, b) => _rows[b]!.bytes.compareTo(_rows[a]!.bytes));
+    return [for (final k in keys) (k, _rows[k]!.n, _rows[k]!.bytes, _rows[k]!.ms)];
+  }
+
   static void reset() {
     _rows.clear();
     since = DateTime.now();
