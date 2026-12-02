@@ -146,7 +146,7 @@ class ExamsRepository {
     final ids = [for (final l in links) '${l['question_id']}'];
     if (ids.isEmpty) return <ExamQuestion>[];
     final res = await Future.wait<dynamic>([
-      _c.from('student_questions').select('id,type,body,points').inFilter('id', ids),
+      _c.from('student_questions').select('id,type,body,points,bank_id').inFilter('id', ids),
       _c
           .from('student_question_options')
           .select('id,question_id,body,sort_order')
