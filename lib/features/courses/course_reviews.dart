@@ -20,6 +20,7 @@ class ReviewsSection extends StatefulWidget {
 
 class _ReviewsSectionState extends State<ReviewsSection> {
   List<CourseReview>? _reviews;
+  bool _failed = false;
 
   @override
   void initState() {
@@ -30,9 +31,19 @@ class _ReviewsSectionState extends State<ReviewsSection> {
   Future<void> _load() async {
     try {
       final reviews = await CoursesRepository.fetchReviews(widget.courseId);
-      if (mounted) setState(() => _reviews = reviews);
+      if (mounted) {
+        setState(() {
+          _reviews = reviews;
+          _failed = false;
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() => _reviews = const []);
+      if (mounted) {
+        setState(() {
+          _reviews = const [];
+          _failed = true;
+        });
+      }
     }
   }
 
@@ -76,7 +87,14 @@ class _ReviewsSectionState extends State<ReviewsSection> {
                 ),
             ],
           ),
-          if (reviews.isEmpty)
+          if (_failed)
+            Row(children: [
+              Expanded(
+                  child: Text(s.t('generic_error'),
+                      style: const TextStyle(color: Colors.grey))),
+              TextButton(onPressed: _load, child: Text(s.t('retry'))),
+            ])
+          else if (reviews.isEmpty)
             Text(s.t('no_reviews'),
                 style: const TextStyle(color: Colors.grey)),
           ...reviews.map((r) => Card(

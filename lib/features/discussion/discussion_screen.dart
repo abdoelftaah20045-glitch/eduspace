@@ -175,6 +175,7 @@ class _ThreadScreenState extends State<_ThreadScreen> {
   final _reply = TextEditingController();
   List<Map<String, dynamic>>? _replies;
   bool _sending = false;
+  bool _repliesFailed = false;
 
   @override
   void initState() {
@@ -196,9 +197,19 @@ class _ThreadScreenState extends State<_ThreadScreen> {
           .eq('thread_id', widget.thread['id'] as String)
           .order('created_at')
           .limit(200);
-      if (mounted) setState(() => _replies = List<Map<String, dynamic>>.from(rows));
+      if (mounted) {
+        setState(() {
+          _replies = List<Map<String, dynamic>>.from(rows);
+          _repliesFailed = false;
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() => _replies = const []);
+      if (mounted) {
+        setState(() {
+          _replies = const [];
+          _repliesFailed = true;
+        });
+      }
     }
   }
 
@@ -247,6 +258,14 @@ class _ThreadScreenState extends State<_ThreadScreen> {
                 const Divider(height: 28),
                 if (replies == null)
                   const Center(child: CircularProgressIndicator())
+                else if (_repliesFailed && replies.isEmpty)
+                  Center(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Text(s.t('generic_error')),
+                      TextButton(
+                          onPressed: _load, child: Text(s.t('retry'))),
+                    ]),
+                  )
                 else if (replies.isEmpty)
                   Center(child: Text(s.t('disc_no_replies')))
                 else

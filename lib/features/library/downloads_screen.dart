@@ -17,6 +17,7 @@ class DownloadsScreen extends StatefulWidget {
 
 class _DownloadsScreenState extends State<DownloadsScreen> {
   List<Map<String, dynamic>>? _items;
+  bool _failed = false;
 
   @override
   void initState() {
@@ -25,8 +26,22 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   }
 
   Future<void> _load() async {
-    final l = await OfflineStore.list();
-    if (mounted) setState(() => _items = l);
+    try {
+      final l = await OfflineStore.list();
+      if (mounted) {
+        setState(() {
+          _items = l;
+          _failed = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _items = const [];
+          _failed = true;
+        });
+      }
+    }
   }
 
   void _open(Map<String, dynamic> e) {
@@ -44,7 +59,17 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       appBar: AppBar(title: Text(s.t('dl_title'))),
       body: items == null
           ? const Center(child: CircularProgressIndicator())
-          : items.isEmpty
+          : _failed
+              ? Center(
+                  child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Text(s.t('generic_error'), textAlign: TextAlign.center),
+                        TextButton(
+                            onPressed: _load, child: Text(s.t('retry'))),
+                      ])),
+                )
+              : items.isEmpty
               ? Center(
                   child: Padding(
                       padding: const EdgeInsets.all(24),
