@@ -4,8 +4,11 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/l10n.dart';
 import '../../core/updater.dart';
+import '../../core/net_stats.dart';
 
 /// About (spec S50): version, terms, privacy, licenses, contact.
+int _taps = 0;
+
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
@@ -34,8 +37,16 @@ class AboutScreen extends StatelessWidget {
           ),
           Center(child: Text('${s.t('app_version')} 0.2.0 (build $kAppBuild)')),
           Center(
-              child: Text('Update #$kPatchNumber',
-                  style: const TextStyle(fontWeight: FontWeight.w700))),
+              child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    if (++_taps >= 7) {
+                      _taps = 0;
+                      NetStats.show(context);
+                    }
+                  },
+                  child: Text('Update #$kPatchNumber',
+                      style: const TextStyle(fontWeight: FontWeight.w700)))),
           const SizedBox(height: 8),
           Center(child: Text(s.t('about_legalese'), textAlign: TextAlign.center)),
           const SizedBox(height: 20),

@@ -3,8 +3,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+
+import 'net_stats.dart';
 
 /// Picture loader with a memory + disk cache, so a picture that was
 /// loaded once appears instantly (also after restarting the app) and
@@ -166,7 +167,7 @@ class ImgCache {
     try {
       for (var attempt = 0; attempt < 3; attempt++) {
         try {
-          final r = await http
+          final r = await NetStats.client
               .get(Uri.parse(url))
               .timeout(Duration(seconds: 12 + attempt * 8));
           if (r.statusCode == 200 && r.bodyBytes.isNotEmpty) {
