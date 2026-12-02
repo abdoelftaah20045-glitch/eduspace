@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -15,6 +16,16 @@ class AdminUsersScreen extends StatefulWidget {
 }
 
 class _AdminUsersScreenState extends State<AdminUsersScreen> {
+
+  Timer? _deb;
+
+  /// Typing used to refetch the whole list on every keystroke; wait for a
+  /// short pause instead.
+  void _searchChanged() {
+    _deb?.cancel();
+    _deb = Timer(const Duration(milliseconds: 350), _load);
+  }
+
   final _search = TextEditingController();
   String? _statusFilter;
   List<Map<String, dynamic>>? _users;
@@ -29,6 +40,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
 
   @override
   void dispose() {
+    _deb?.cancel();
     _search.dispose();
     super.dispose();
   }
@@ -82,7 +94,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                 hintText: s.t('search_users'),
                 prefixIcon: const Icon(Icons.search),
               ),
-              onChanged: (_) => _load(),
+              onChanged: (_) => _searchChanged(),
             ),
           ),
           SingleChildScrollView(

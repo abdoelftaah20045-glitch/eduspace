@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../core/net_stats.dart';
 import '../../core/scoped_cache.dart';
 import '../../core/maintenance.dart';
@@ -70,8 +71,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
         .catchError((_) {});
   }
 
+  Timer? _deb;
+
+  /// Typing used to fire a request on every keystroke; wait for a short
+  /// pause instead.
+  void _searchChanged() {
+    _deb?.cancel();
+    _deb = Timer(const Duration(milliseconds: 350), _load);
+  }
+
   @override
   void dispose() {
+    _deb?.cancel();
     _search.dispose();
     super.dispose();
   }
@@ -137,7 +148,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
             child: TextField(
               controller: _search,
-              onChanged: (_) => _load(),
+              onChanged: (_) => _searchChanged(),
               decoration: InputDecoration(
                 hintText: s.t('search_label'),
                 prefixIcon: const Icon(Icons.search),
