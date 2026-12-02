@@ -28,15 +28,36 @@ class ProfileScreen extends StatelessWidget {
   // Last loaded profile: the tab shows it at once, then refreshes.
   static Map<String, dynamic>? _cached;
 
-  Future<Map<String, dynamic>?> _load() async {
-    final uid = Supabase.instance.client.auth.currentUser!.id;
-    Map<String, dynamic>? profile;
-    try {
-      profile = await ProfileCache.get();
-    } catch (_) {
-      profile = null;
+  static Future<Map<String, dynamic>?>? _busy;
+
+  /// One request at a time: the tab rebuilds often, and every rebuild used to
+  /// fire the profile and admin lookups again.
+  Future<Map<String, dynamic>?> _load() {
+    final b = _busy;
+    if (b != null) return b;
+    final f = _loadNow();
+    _busy = f;
+    f.whenComplete(() {
+      if (identical(_busy, f)) _busy = null;
+    });
+    return f;
+  }
+
+  Future<Map<String, dynamic>?> _loadNow() async {
+    if (Supabase.instance.client.auth.currentUser == null) return null;
+    Future<Map<String, dynamic>?> prof() async {
+      try {
+        return await ProfileCache.get();
+      } catch (_) {
+        return null;
+      }
     }
-    final admin = await AdminRepository.hasAdminAccess();
+
+    // The profile row and the admin check are independent: ask together.
+    final fProfile = prof();
+    final fAdmin = AdminRepository.hasAdminAccess();
+    final profile = await fProfile;
+    final admin = await fAdmin;
     return {...?profile, '_is_admin': admin};
   }
 
