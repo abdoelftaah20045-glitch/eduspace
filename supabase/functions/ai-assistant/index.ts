@@ -1,5 +1,5 @@
 // Deki study assistant. Google Gemini free tier first; optional free fallbacks (Groq, OpenRouter) if their
-// secrets exist. No imports. Secrets: GEMINI_API_KEY (needed), GROQ_API_KEY and/or OPENROUTER_API_KEY (optional).
+// secrets exist. No imports. Signed-in users only (JWT checked against Supabase Auth), rate limited per user, diag for admins only. Secrets: GEMINI_API_KEY (needed), GROQ_API_KEY and/or OPENROUTER_API_KEY (optional).
 // Diagnostic: POST {"diag":true} returns, per model, exactly what works for this key.
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -134,17 +134,71 @@ async function openaiStyle(url: string, key: string, model: string, system: stri
   return { status: r.status, text: String(j?.choices?.[0]?.message?.content ?? "").trim(), err: String(j?.error?.message ?? "").slice(0, 100) };
 }
 
+// Who is calling? The user's JWT is verified by Supabase Auth itself (no trust in the token text).
+async function authUser(req: Request): Promise<{ id: string; jwt: string } | null> {
+  const authz = req.headers.get("Authorization") ?? "";
+  if (!authz.toLowerCase().startsWith("bearer ")) return null;
+  const url = Deno.env.get("SUPABASE_URL");
+  const anon = Deno.env.get("SUPABASE_ANON_KEY") ?? req.headers.get("apikey") ?? "";
+  if (!url || !anon) return null;
+  try {
+    const r = await fetch(`${url}/auth/v1/user`, { headers: { Authorization: authz, apikey: anon }, signal: AbortSignal.timeout(6000) });
+    if (!r.ok) return null;
+    const u = await r.json();
+    return u?.id ? { id: String(u.id), jwt: authz } : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function isAdminCaller(jwt: string): Promise<boolean> {
+  const url = Deno.env.get("SUPABASE_URL");
+  const anon = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+  if (!url || !anon) return false;
+  try {
+    const r = await fetch(`${url}/rest/v1/rpc/is_admin`, {
+      method: "POST",
+      headers: { Authorization: jwt, apikey: anon, "Content-Type": "application/json" },
+      body: "{}",
+      signal: AbortSignal.timeout(6000),
+    });
+    return r.ok && (await r.json()) === true;
+  } catch (_) {
+    return false;
+  }
+}
+
+// Per-user limits (per running instance): 12 questions a minute, 150 a day.
+const hits = new Map<string, number[]>();
+function allowed(uid: string): boolean {
+  const now = Date.now();
+  const list = (hits.get(uid) ?? []).filter((t) => now - t < 86400000);
+  const lastMin = list.filter((t) => now - t < 60000).length;
+  if (lastMin >= 12 || list.length >= 150) {
+    hits.set(uid, list);
+    return false;
+  }
+  list.push(now);
+  hits.set(uid, list);
+  if (hits.size > 5000) for (const k of hits.keys()) { hits.delete(k); break; }
+  return true;
+}
+
 console.log("ai-assistant boot ok");
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
+    const me = await authUser(req);
+    if (!me) return new Response(JSON.stringify({ error: "auth" }), { status: 401, headers: { ...cors, "Content-Type": "application/json" } });
     const key = Deno.env.get("GEMINI_API_KEY");
     const body = await req.json();
     if (body.diag === true) {
+      if (!(await isAdminCaller(me.jwt))) return new Response(JSON.stringify({ error: "forbidden" }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
       if (!key) return json({ error: "no_key" });
       return json(await diag(key));
     }
+    if (!allowed(me.id)) return new Response(JSON.stringify({ error: "rate_limited" }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
     const msgs: { role: string; text: string }[] = (body.messages ?? []).slice(-10).map((m: any) => ({
       role: m.role === "assistant" ? "assistant" : "user",
       text: String(m.text ?? "").slice(0, 2000),

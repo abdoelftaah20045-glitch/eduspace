@@ -148,7 +148,11 @@ class _AiChatPanelState extends State<AiChatPanel> {
         reply = s.t('ai_not_ready');
       }
     } on FunctionException catch (e) {
-      reply = e.status == 404
+      reply = e.status == 429
+          ? 'بعتّ أسئلة كتير في وقت قصير. استنى دقيقة وجرّب تاني.'
+          : e.status == 401
+              ? 'لازم تسجّل دخول تاني عشان تستخدم المساعد.'
+              : e.status == 404
           ? 'الدالة ai-assistant مش موجودة في Supabase. اتأكد إن اسمها بالظبط ai-assistant وإنها اتعملها Deploy.'
           : 'الدالة رجّعت خطأ (${e.status}): ${e.details ?? ''}';
     } catch (e) {
