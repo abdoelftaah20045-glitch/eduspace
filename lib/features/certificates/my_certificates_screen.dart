@@ -1,3 +1,4 @@
+import '../../core/scoped_cache.dart';
 import '../../core/maintenance.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -16,17 +17,19 @@ class MyCertificatesScreen extends StatefulWidget {
 }
 
 class _MyCertificatesScreenState extends State<MyCertificatesScreen> {
-  List<Certificate>? _certs;
+  static final _cache = ScopedCache<List<Certificate>>();
+  List<Certificate>? _certs = _cache.get();
 
   @override
   void initState() {
     super.initState();
-    _load();
+    if (!_cache.fresh(const Duration(minutes: 5))) _load();
   }
 
   Future<void> _load() async {
     try {
       final certs = await CertificatesRepository.fetchMine();
+      _cache.set(certs);
       if (mounted) setState(() => _certs = certs);
     } catch (_) {
       if (mounted) setState(() => _certs = const []);

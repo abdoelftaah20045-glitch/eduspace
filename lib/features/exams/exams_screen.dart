@@ -1,3 +1,4 @@
+import '../../core/scoped_cache.dart';
 import '../../core/maintenance.dart';
 import 'package:flutter/material.dart';
 import '../../core/pressable.dart';
@@ -18,20 +19,22 @@ class ExamsScreen extends StatefulWidget {
 }
 
 class _ExamsScreenState extends State<ExamsScreen> {
-  List<Exam>? _exams;
+  static final _cache = ScopedCache<List<Exam>>();
+  List<Exam>? _exams = _cache.get();
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    if (!_cache.fresh(const Duration(minutes: 5))) _load();
   }
 
   Future<void> _load() async {
     try {
       final exams = await ExamsRepository.fetchExams();
       if (!mounted) return;
-      setState(() {
+_cache.set([...exams.where((e) => e.isFinal), ...exams.where((e) => !e.isFinal)]);
+            setState(() {
         _exams = [...exams.where((e) => e.isFinal), ...exams.where((e) => !e.isFinal)];
         _error = null;
       });

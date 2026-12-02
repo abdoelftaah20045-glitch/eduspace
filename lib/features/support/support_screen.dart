@@ -1,3 +1,4 @@
+import '../../core/scoped_cache.dart';
 import '../../core/maintenance.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -15,17 +16,19 @@ class SupportScreen extends StatefulWidget {
 }
 
 class _SupportScreenState extends State<SupportScreen> {
-  List<SupportTicket>? _tickets;
+  static final _cache = ScopedCache<List<SupportTicket>>();
+  List<SupportTicket>? _tickets = _cache.get();
 
   @override
   void initState() {
     super.initState();
-    _load();
+    if (!_cache.fresh(const Duration(minutes: 2))) _load();
   }
 
   Future<void> _load() async {
     try {
       final tickets = await SupportRepository.fetchTickets();
+      _cache.set(tickets);
       if (mounted) setState(() => _tickets = tickets);
     } catch (_) {
       if (mounted) setState(() => _tickets = const []);

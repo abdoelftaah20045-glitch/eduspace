@@ -1,3 +1,4 @@
+import '../../core/scoped_cache.dart';
 import 'question_import_screen.dart';
 import 'admin_exam_gen_screen.dart';
 import 'bulk_exam_import_screen.dart';
@@ -21,7 +22,8 @@ class AdminExamsScreen extends StatefulWidget {
 }
 
 class _AdminExamsScreenState extends State<AdminExamsScreen> {
-  List<Map<String, dynamic>>? _exams;
+  static final _cache = ScopedCache<List<Map<String, dynamic>>>();
+  List<Map<String, dynamic>>? _exams = _cache.get();
   String _q = '';
   List<Map<String, dynamic>> get _shown => (_exams ?? const <Map<String, dynamic>>[])
       .where((e) => matchesSearch(_q, [e['title']?.toString()]))
@@ -30,12 +32,13 @@ class _AdminExamsScreenState extends State<AdminExamsScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (!_cache.fresh(const Duration(minutes: 2))) _load();
   }
 
   Future<void> _load() async {
     try {
       final exams = await AdminExamsRepository.fetchAllExams();
+      _cache.set(exams);
       if (mounted) setState(() => _exams = exams);
     } catch (_) {
       if (mounted) setState(() => _exams = const []);

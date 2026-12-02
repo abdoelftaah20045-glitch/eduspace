@@ -1,3 +1,4 @@
+import '../../../core/scoped_cache.dart';
 import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -126,6 +127,7 @@ class SupportRepository {
 
   static Future<String> createTicket(
       String subject, String body, String category) async {
+    ScopedCache.invalidateAll();
     final uid = _c.auth.currentUser!.id;
     final row = await _c
         .from('support_tickets')
@@ -174,6 +176,7 @@ class SupportRepository {
     String? fileName,
     List<int>? fileBytes,
   }) async {
+    ScopedCache.invalidateAll();
     final uid = _c.auth.currentUser!.id;
     String? path;
     if (fileBytes != null && fileName != null) {
@@ -216,6 +219,7 @@ class SupportRepository {
       _c.storage.from('ticket-files').createSignedUrl(path, 600);
 
   static Future<void> setStatus(String ticketId, String status) async {
+    ScopedCache.invalidateAll();
     await _c.from('support_tickets').update({
       'status': status,
       'updated_at': DateTime.now().toIso8601String(),

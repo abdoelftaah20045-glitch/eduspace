@@ -1,3 +1,4 @@
+import '../../core/scoped_cache.dart';
 import '../../core/cached_avatar.dart';
 import '../../core/admin_search.dart';
 import '../../core/search_norm.dart';
@@ -21,7 +22,8 @@ class AdminAnnouncementsScreen extends StatefulWidget {
 }
 
 class _AdminAnnouncementsScreenState extends State<AdminAnnouncementsScreen> {
-  List<Map<String, dynamic>>? _items;
+  static final _cache = ScopedCache<List<Map<String, dynamic>>>();
+  List<Map<String, dynamic>>? _items = _cache.get();
   String _q = '';
   List<Map<String, dynamic>> get _shown => (_items ?? const <Map<String, dynamic>>[])
       .where((a) => matchesSearch(_q, [a['title']?.toString(), a['body']?.toString()]))
@@ -32,7 +34,7 @@ class _AdminAnnouncementsScreenState extends State<AdminAnnouncementsScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (!_cache.fresh(const Duration(minutes: 2))) _load();
   }
 
   Future<void> _load() async {
@@ -43,6 +45,7 @@ class _AdminAnnouncementsScreenState extends State<AdminAnnouncementsScreen> {
           .eq('tenant_id', TenantContext.id)
           .order('created_at', ascending: false)
           .limit(100);
+      _cache.set(rows);
       if (mounted) setState(() => _items = rows);
     } catch (_) {
       if (mounted) setState(() => _items = const []);

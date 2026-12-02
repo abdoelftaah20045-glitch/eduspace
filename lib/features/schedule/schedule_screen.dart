@@ -1,3 +1,4 @@
+import '../../core/scoped_cache.dart';
 import '../../core/maintenance.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -28,12 +29,13 @@ class ScheduleScreen extends StatefulWidget {
 }
 
 class _ScheduleScreenState extends State<ScheduleScreen> {
-  List<_Entry>? _items;
+  static final _cache = ScopedCache<List<_Entry>>();
+  List<_Entry>? _items = _cache.get();
 
   @override
   void initState() {
     super.initState();
-    _load();
+    if (!_cache.fresh(const Duration(minutes: 5))) _load();
   }
 
   Future<void> _load() async {
@@ -77,7 +79,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       }
     } catch (_) {}
     out.sort((a, b) => a.at.compareTo(b.at));
-    if (mounted) setState(() => _items = out);
+    _cache.set(out);
+      if (mounted) setState(() => _items = out);
   }
 
   IconData _icon(String k) => switch (k) {

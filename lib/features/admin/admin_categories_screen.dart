@@ -1,3 +1,4 @@
+import '../../core/scoped_cache.dart';
 import '../../core/admin_search.dart';
 import '../../core/search_norm.dart';
 import 'package:flutter/material.dart';
@@ -17,7 +18,8 @@ class AdminCategoriesScreen extends StatefulWidget {
 }
 
 class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
-  List<Map<String, dynamic>>? _items;
+  static final _cache = ScopedCache<List<Map<String, dynamic>>>();
+  List<Map<String, dynamic>>? _items = _cache.get();
   String _q = '';
   bool _failed = false;
 
@@ -26,12 +28,13 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (!_cache.fresh(const Duration(minutes: 2))) _load();
   }
 
   Future<void> _load() async {
     try {
       final items = await AdminToolsRepository.fetchCategories();
+      _cache.set(items);
       if (mounted) setState(() => _items = items);
     } catch (_) {
       if (mounted) setState(() => _failed = true);

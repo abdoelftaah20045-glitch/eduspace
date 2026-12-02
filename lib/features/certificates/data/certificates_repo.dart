@@ -1,3 +1,4 @@
+import '../../../core/scoped_cache.dart';
 import 'dart:math';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -71,6 +72,7 @@ class CertificatesRepository {
   /// Issues a certificate for a completed course if none exists yet.
   /// Returns the (new or existing) certificate, or null when not eligible.
   static Future<Certificate?> ensureIssued(CourseDetails details) async {
+    ScopedCache.invalidateAll();
     final user = _c.auth.currentUser;
     if (user == null) return null;
     final existing = await _c

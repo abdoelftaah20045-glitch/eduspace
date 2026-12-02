@@ -1,3 +1,4 @@
+import '../../../core/scoped_cache.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/tenant.dart';
@@ -148,6 +149,7 @@ class ExamsRepository {
     required Map<String, String> texts,
   }) async {
     var score = 0.0;
+    ScopedCache.invalidateAll();
     var maxScore = 0.0;
     final answerRows = <Map<String, dynamic>>[];
     for (final q in questions) {
