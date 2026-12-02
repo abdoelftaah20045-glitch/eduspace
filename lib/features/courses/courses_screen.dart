@@ -204,7 +204,15 @@ class _CoursesScreenState extends State<CoursesScreen> {
 
   Widget _buildBody(S s) {
     if (_error != null) {
-      return Center(child: Text(s.t('generic_error')));
+      // A failed load used to leave the tab on a bare error line with no way
+      // back; give it a retry button.
+      return Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(s.t('generic_error')),
+          const SizedBox(height: 8),
+          TextButton(onPressed: _load, child: Text(s.t('retry'))),
+        ]),
+      );
     }
     final all = _courses;
     if (all == null) {

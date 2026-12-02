@@ -71,7 +71,13 @@ _cache.set([...exams.where((e) => e.isFinal), ...exams.where((e) => !e.isFinal)]
     return Scaffold(
       appBar: AppBar(title: Text(s.t('tab_exams'))),
       body: _error != null
-          ? Center(child: Text(s.t('generic_error')))
+          ? Center(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(s.t('generic_error')),
+                const SizedBox(height: 8),
+                TextButton(onPressed: _load, child: Text(s.t('retry'))),
+              ]),
+            )
           : exams == null
               ? const Center(child: CircularProgressIndicator())
               : _list(s, exams),
