@@ -93,11 +93,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
           _couponMsg = s.t('pay_coupon_ok');
         });
       } else {
+        // validate_coupon returns reason = 'coupon_used' when this student
+        // already used the code, 'invalid' for anything else.
+        final reason = '${row?['reason'] ?? ''}'.trim().toLowerCase();
+        final used = reason == 'coupon_used' || _couponUsed('${row ?? ''}');
         setState(() {
           _final = null;
-          _couponMsg = _couponUsed('${row ?? ''}')
-              ? s.t('pay_coupon_used')
-              : s.t('pay_coupon_bad');
+          _couponMsg = used ? s.t('pay_coupon_used') : s.t('pay_coupon_bad');
         });
       }
     } catch (e) {
@@ -110,6 +112,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   bool _couponUsed(String m) {
     final x = m.toLowerCase();
     return x.contains('coupon_used') ||
+        x.contains('coupon_once') ||
         x.contains('already_used') ||
         x.contains('coupon_already') ||
         x.contains('already used');

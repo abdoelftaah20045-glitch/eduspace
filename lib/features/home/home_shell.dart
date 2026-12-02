@@ -285,22 +285,44 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
       CoursesRepository.fetchCourses(limit: 150).then((_) {}, onError: (_) {});
     }
     try {
+      // Notifications tables may not exist yet on older backends; never
+      // let them break the home tab. None of these depend on the course
+      // lists, so start them all together and wait once: home shows up in
+      // one round trip instead of four in a row.
+      Future<int> unreadF() async {
+        try {
+          return await NotificationsRepository.unreadCount();
+        } catch (_) {
+          return 0;
+        }
+      }
+
+      Future<List<Announcement>> annF() async {
+        try {
+          return await NotificationsRepository.fetchActiveAnnouncements();
+        } catch (_) {
+          return <Announcement>[];
+        }
+      }
+
+      Future<List<LiveSession>> livesF() async {
+        try {
+          return await LivesRepository.fetchUpcoming();
+        } catch (_) {
+          return <LiveSession>[];
+        }
+      }
+
+      final unreadFut = unreadF();
+      final annFut = annF();
+      final livesFut = livesF();
       final results = await Future.wait([
         CoursesRepository.fetchContinueLearning(),
         CoursesRepository.fetchMyCourses(),
       ]);
-      // Notifications tables may not exist yet on older backends; never
-      // let them break the home tab.
-      var unread = 0;
-      var announcements = <Announcement>[];
-      var lives = <LiveSession>[];
-      try {
-        unread = await NotificationsRepository.unreadCount();
-        announcements = await NotificationsRepository.fetchActiveAnnouncements();
-      } catch (_) {}
-      try {
-        lives = await LivesRepository.fetchUpcoming();
-      } catch (_) {}
+      final unread = await unreadFut;
+      final announcements = await annFut;
+      final lives = await livesFut;
       var trending = _trending;
       var pool = _mentorPool;
       if (_trending.isEmpty || _dirty) {

@@ -412,8 +412,15 @@ class CoursesRepository {
           title: sec.title,
           sortOrder: sec.sortOrder,
           lessons: [
+            // Hidden lessons (admin-hidden or auto-hidden after a broken
+            // video) are not shown to students, so they must not sit in the
+            // progress total either: that is what kept progress stuck
+            // around 88-90%.
             for (final l in sec.lessons)
-              if (videoKey(l.mediaUrl) == null || seenVideos.add(videoKey(l.mediaUrl)!)) l
+              if (!l.isHidden &&
+                  (videoKey(l.mediaUrl) == null ||
+                      seenVideos.add(videoKey(l.mediaUrl)!)))
+                l
           ],
         )
     ];
