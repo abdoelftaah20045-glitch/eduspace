@@ -124,18 +124,30 @@ class _RequestsTabState extends State<_RequestsTab> {
         ],
       ),
     );
-    if (go != true) return;
+    if (go != true) {
+      note.dispose();
+      return;
+    }
     try {
       await _c.rpc('review_payment', params: {
         'p_id': id,
         'p_approve': ok,
         'p_note': note.text.trim(),
       });
-    } catch (_) {
+      // The admin needs to see that the decision landed.
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(s.t('pay_sql_needed'))));
+            .showSnackBar(SnackBar(content: Text(s.t('done'))));
       }
+    } catch (e) {
+      if (mounted) {
+        final t = '$e'.replaceAll('\n', ' ');
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(
+                '${s.t('generic_error')} ${t.length > 120 ? t.substring(0, 120) : t}')));
+      }
+    } finally {
+      note.dispose();
     }
     _load();
   }
@@ -187,7 +199,6 @@ class _RequestsTabState extends State<_RequestsTab> {
           Text(_errText.isEmpty ? s.t('generic_error') : _errText,
               textAlign: TextAlign.center),
           const SizedBox(height: 8),
-          Text(s.t('pay_sql_needed'), textAlign: TextAlign.center),
           TextButton(onPressed: _load, child: Text(s.t('retry'))),
         ]),
       ));
