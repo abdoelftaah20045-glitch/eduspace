@@ -464,17 +464,20 @@ class _SubsTabState extends State<_SubsTab> {
       _err = '';
     });
     try {
-      final plans = await _c
+      // Plans and subscriptions are independent: ask for both together.
+      final fPlans = _c
           .from('subscription_plans')
           .select('id, name, months, price, currency, active')
           .eq('tenant_id', TenantContext.id)
           .order('created_at');
-      final subs = await _c
+      final fSubs = _c
           .from('subscriptions')
           .select('id, status, ends_at, user_id, subscription_plans(name)')
           .eq('tenant_id', TenantContext.id)
           .order('created_at', ascending: false)
           .limit(100);
+      final plans = await fPlans;
+      final subs = await fSubs;
       final ids = subs.map((r) => r['user_id']).toSet().toList();
       final names = <String, String>{};
       if (ids.isNotEmpty) {
@@ -577,13 +580,57 @@ class _SubsTabState extends State<_SubsTab> {
     _load();
   }
 
-  Future<void> _cancel(String id) async {
+  Future<void> _cancel(Map<String, dynamic> r) async {
+    final s = S.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.t('sub_cancel_q')),
+        content: Text('${r['who']}'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(s.t('cancel'))),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(s.t('sub_cancel_do'))),
+        ],
+      ),
+    );
+    if (ok != true) return;
     try {
-      await _c.rpc('cancel_subscription', params: {'p_id': id});
+      await _c.rpc('cancel_subscription', params: {'p_id': r['id']});
     } catch (e) {
       _toast('$e');
     }
     _load();
+  }
+
+  String _planName(Map<String, dynamic> r) {
+    final p = r['subscription_plans'];
+    return p is Map ? '${p['name'] ?? ''}' : '';
+  }
+
+  String _statusLabel(S s, String st) {
+    if (st == 'active') return s.t('status_active');
+    if (st == 'canceled' || st == 'cancelled') return s.t('status_cancelled');
+    if (st == 'expired') return s.t('sub_status_expired');
+    if (st == 'pending') return s.t('status_pending');
+    return st;
+  }
+
+  String _endsLabel(Map<String, dynamic> r) {
+    final t = DateTime.tryParse('${r['ends_at']}');
+    if (t == null) return '';
+    final l = t.toLocal();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${l.year}-${two(l.month)}-${two(l.day)}';
+  }
+
+  String _planLine(Map<String, dynamic> p) {
+    final cur = '${p['currency'] ?? ''}'.trim();
+    return '${p['months']} ${S.of(context).t('admin_plan_months')} · '
+        '${p['price']}${cur.isEmpty ? '' : ' $cur'}';
   }
 
   void _toast(String m) {
@@ -618,12 +665,17 @@ class _SubsTabState extends State<_SubsTab> {
             icon: const Icon(Icons.add),
             label: Text(s.t('admin_plan_add'))),
       ]),
+      if (_plans.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text(s.t('plans_none'),
+              style: const TextStyle(color: Colors.grey)),
+        ),
       for (final p in _plans)
         Card(
           child: ListTile(
             title: Text('${p['name']}'),
-            subtitle: Text(
-                '${p['months']} ${s.t('admin_plan_months')} - ${p['price']} ${p['currency']}'),
+            subtitle: Text(_planLine(p)),
             trailing: OutlinedButton(
                 onPressed: () => _grant(p),
                 child: Text(s.t('admin_plan_grant'))),
@@ -632,15 +684,24 @@ class _SubsTabState extends State<_SubsTab> {
       const SizedBox(height: 12),
       Text(s.t('admin_subs'),
           style: const TextStyle(fontWeight: FontWeight.bold)),
+      if (_subs.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text(s.t('subs_none'),
+              style: const TextStyle(color: Colors.grey)),
+        ),
       for (final r in _subs)
         Card(
           child: ListTile(
-            title: Text('${r['who']}'),
-            subtitle: Text(
-                '${(r['subscription_plans'] is Map) ? r['subscription_plans']['name'] : ''} - ${r['status']} - ${'${r['ends_at']}'.split('T').first}'),
+            title: Text('${r['who']}'.isEmpty ? s.t('student') : '${r['who']}'),
+            subtitle: Text([
+              _planName(r),
+              _statusLabel(s, '${r['status']}'),
+              _endsLabel(r),
+            ].where((x) => x.isNotEmpty).join(' · ')),
             trailing: r['status'] == 'active'
                 ? TextButton(
-                    onPressed: () => _cancel(r['id'] as String),
+                    onPressed: () => _cancel(r),
                     child: Text(s.t('cancel')))
                 : null,
           ),
