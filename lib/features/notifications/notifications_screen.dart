@@ -46,12 +46,25 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Future<void> _load() => NetStats.scope('notifications', _loadZ);
 
+  bool _failed = false;
+
   Future<void> _loadZ() async {
     try {
       final items = await NotificationsRepository.fetchMine();
-      if (mounted) setState(() => _items = items);
+      if (mounted) {
+        setState(() {
+          _items = items;
+          _failed = false;
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() => _items = const []);
+      // A failed load is not "no notifications".
+      if (mounted) {
+        setState(() {
+          _items = const [];
+          _failed = true;
+        });
+      }
     }
   }
 
@@ -256,16 +269,29 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         child: _items == null
             ? const Center(child: CircularProgressIndicator())
             : _filtered.isEmpty
-                ? ListView(
-                    children: [
-                      const SizedBox(height: 90),
-                      Center(
-                        child: EmptyIllustration(
-                            icon: Icons.notifications_none,
-                            text: s.t('no_notifications')),
-                      ),
-                    ],
-                  )
+                ? (_failed
+                    ? ListView(children: [
+                        const SizedBox(height: 90),
+                        Center(
+                          child: EmptyIllustration(
+                              icon: Icons.error_outline,
+                              text: s.t('generic_error')),
+                        ),
+                        Center(
+                          child: TextButton(
+                              onPressed: _load, child: Text(s.t('retry'))),
+                        ),
+                      ])
+                    : ListView(
+                        children: [
+                          const SizedBox(height: 90),
+                          Center(
+                            child: EmptyIllustration(
+                                icon: Icons.notifications_none,
+                                text: s.t('no_notifications')),
+                          ),
+                        ],
+                      ))
                 : ListView(children: _grouped(s, theme)),
       ),
     );

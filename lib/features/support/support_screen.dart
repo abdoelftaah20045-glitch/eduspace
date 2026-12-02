@@ -28,13 +28,26 @@ class _SupportScreenState extends State<SupportScreen> {
 
   Future<void> _load() => NetStats.scope('support', _loadZ);
 
+  bool _failed = false;
+
   Future<void> _loadZ() async {
     try {
       final tickets = await SupportRepository.fetchTickets();
       _cache.set(tickets);
-      if (mounted) setState(() => _tickets = tickets);
+      if (mounted) {
+        setState(() {
+          _tickets = tickets;
+          _failed = false;
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() => _tickets = const []);
+      // A failed load is not "no tickets".
+      if (mounted) {
+        setState(() {
+          _tickets = const [];
+          _failed = true;
+        });
+      }
     }
   }
 
@@ -69,13 +82,19 @@ class _SupportScreenState extends State<SupportScreen> {
                     padding: const EdgeInsets.all(32),
                     children: [
                       const SizedBox(height: 80),
-                      const Icon(Icons.support_agent,
+                      Icon(_failed ? Icons.error_outline : Icons.support_agent,
                           size: 56, color: Colors.grey),
                       const SizedBox(height: 12),
                       Center(
-                        child: Text(s.t('no_tickets'),
+                        child: Text(
+                            s.t(_failed ? 'generic_error' : 'no_tickets'),
                             style: const TextStyle(color: Colors.grey)),
                       ),
+                      if (_failed)
+                        Center(
+                          child: TextButton(
+                              onPressed: _load, child: Text(s.t('retry'))),
+                        ),
                     ],
                   )
                 : ListView.builder(

@@ -1,3 +1,4 @@
+import '../../core/l10n.dart';
 import '../../core/net_stats.dart';
 import 'dart:io';
 import 'dart:typed_data';
@@ -137,10 +138,17 @@ class _BooksShelfScreenState extends State<BooksShelfScreen> {
 
   Future<void> _load() => NetStats.scope('books_shelf', _loadZ);
 
+  bool _failed = false;
+
   Future<void> _loadZ() async {
     try {
-      final all = await LibraryRepository.fetchItems(limit: 500);
-      final feat = await LibraryRepository.fetchFeatured();
+      // The shelf and the featured row are independent: ask together.
+      final r = await Future.wait<dynamic>([
+        LibraryRepository.fetchItems(limit: 500),
+        LibraryRepository.fetchFeatured(),
+      ]);
+      final all = r[0] as List<LibraryItem>;
+      final feat = r[1] as List<String>;
       final sp = await SharedPreferences.getInstance();
       final rec = <String, int>{};
       for (final e in sp.getStringList('books_recent') ?? const <String>[]) {
@@ -152,10 +160,17 @@ class _BooksShelfScreenState extends State<BooksShelfScreen> {
           _books = all.where((b) => b.kind == 'book').toList();
           _featured = feat;
           _recent = rec;
+          _failed = false;
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _books = const []);
+      // A failed load is not an empty shelf.
+      if (mounted) {
+        setState(() {
+          _books = const [];
+          _failed = true;
+        });
+      }
     }
   }
 
@@ -419,7 +434,18 @@ class _BooksShelfScreenState extends State<BooksShelfScreen> {
                       SliverFillRemaining(
                         hasScrollBody: false,
                         child: Center(
-                            child: Text(ar ? 'لا توجد كتب بعد' : 'No books yet')),
+                          child: _failed
+                              ? Column(mainAxisSize: MainAxisSize.min, children: [
+                                  const Icon(Icons.error_outline,
+                                      size: 48, color: Colors.grey),
+                                  const SizedBox(height: 8),
+                                  Text(S.of(context).t('generic_error')),
+                                  TextButton(
+                                      onPressed: _load,
+                                      child: Text(S.of(context).t('retry'))),
+                                ])
+                              : Text(ar ? 'لا توجد كتب بعد' : 'No books yet'),
+                        ),
                       ),
                   ] else if (shown.isEmpty)
                     SliverFillRemaining(
