@@ -29,6 +29,7 @@ class AnnouncementsScreen extends StatefulWidget {
 
 class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   List<_Ann>? _items;
+  bool _failed = false;
 
   @override
   void initState() {
@@ -63,9 +64,20 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
           ((m['slide_seconds'] as num?)?.toInt() ?? 4).clamp(2, 30),
         ));
       }
-      if (mounted) setState(() => _items = out);
+      if (mounted) {
+        setState(() {
+          _items = out;
+          _failed = false;
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() => _items = const []);
+      // A failed load is not "no announcements".
+      if (mounted) {
+        setState(() {
+          _items = const [];
+          _failed = true;
+        });
+      }
     }
   }
 
@@ -86,7 +98,14 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
               child: items.isEmpty
                   ? ListView(children: [
                       const SizedBox(height: 120),
-                      Center(child: Text(s.t('ann_empty'))),
+                      Center(
+                          child: Text(
+                              s.t(_failed ? 'generic_error' : 'ann_empty'))),
+                      if (_failed)
+                        Center(
+                          child: TextButton(
+                              onPressed: _load, child: Text(s.t('retry'))),
+                        ),
                     ])
                   : ListView.builder(
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
