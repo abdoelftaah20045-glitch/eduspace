@@ -31,12 +31,25 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
     _load();
   }
 
+  bool _failed = false;
+
   Future<void> _load() async {
     try {
       final items = await AssignmentsRepository.fetchForCourse(widget.courseId);
-      if (mounted) setState(() => _items = items);
+      if (mounted) {
+        setState(() {
+          _items = items;
+          _failed = false;
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() => _items = const []);
+      // A failed load is not an empty list.
+      if (mounted) {
+        setState(() {
+          _items = const [];
+          _failed = true;
+        });
+      }
     }
   }
 
@@ -58,13 +71,20 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
                     padding: const EdgeInsets.all(32),
                     children: [
                       const SizedBox(height: 80),
-                      const Icon(Icons.assignment_outlined,
+                      Icon(
+                          _failed ? Icons.error_outline : Icons.assignment_outlined,
                           size: 56, color: Colors.grey),
                       const SizedBox(height: 12),
                       Center(
-                        child: Text(s.t('no_assignments'),
+                        child: Text(
+                            s.t(_failed ? 'generic_error' : 'no_assignments'),
                             style: const TextStyle(color: Colors.grey)),
                       ),
+                      if (_failed)
+                        Center(
+                          child: TextButton(
+                              onPressed: _load, child: Text(s.t('retry'))),
+                        ),
                     ],
                   )
                 : ListView.builder(
