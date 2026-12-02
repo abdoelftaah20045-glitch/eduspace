@@ -88,13 +88,26 @@ class _TicketScreenState extends State<TicketScreen> {
     super.dispose();
   }
 
+  bool _failed = false;
+
   Future<void> _load() async {
     try {
       final messages =
           await SupportRepository.fetchMessages(widget.ticket.id);
-      if (mounted) setState(() => _messages = messages);
+      if (mounted) {
+        setState(() {
+          _messages = messages;
+          _failed = false;
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() => _messages = const []);
+      // A failed load must not look like an empty conversation.
+      if (mounted) {
+        setState(() {
+          _messages = const [];
+          _failed = true;
+        });
+      }
     }
   }
 
@@ -199,7 +212,18 @@ class _TicketScreenState extends State<TicketScreen> {
           Expanded(
             child: _messages == null
                 ? const Center(child: CircularProgressIndicator())
-                : ListView.builder(
+                : (_failed && _shown().isEmpty)
+                    ? Center(
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          const Icon(Icons.error_outline,
+                              size: 48, color: Colors.grey),
+                          const SizedBox(height: 8),
+                          Text(s.t('generic_error')),
+                          TextButton(
+                              onPressed: _load, child: Text(s.t('retry'))),
+                        ]),
+                      )
+                    : ListView.builder(
                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
                     itemCount: _shown().length,
                     itemBuilder: (context, i) {
