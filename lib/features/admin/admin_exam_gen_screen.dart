@@ -26,6 +26,7 @@ class _AdminExamGenScreenState extends State<AdminExamGenScreen> {
   String _lang = 'auto';
   final List<({String name, String mime, String b64, int size})> _files = [];
   List<Map<String, dynamic>> _jobs = [];
+  bool _jobsFailed = false;
   bool _busy = false;
   String? _msg;
   Timer? _timer;
@@ -53,9 +54,16 @@ class _AdminExamGenScreenState extends State<AdminExamGenScreen> {
           .eq('tenant_id', TenantContext.id)
           .order('created_at', ascending: false)
           .limit(20);
-      if (mounted) setState(() => _jobs = [for (final r in rows) Map<String, dynamic>.from(r)]);
+      if (mounted) {
+        setState(() {
+          _jobs = [for (final r in rows) Map<String, dynamic>.from(r)];
+          _jobsFailed = false;
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() => _msg ??= 'شغّل ملف part48 الأول (جدول المهام مش موجود).');
+      // A failed read is not "no jobs yet": the admin must be able to tell a
+      // stopped generator from a list that simply could not load.
+      if (mounted) setState(() => _jobsFailed = true);
     }
   }
 
@@ -213,7 +221,13 @@ class _AdminExamGenScreenState extends State<AdminExamGenScreen> {
           child: Text('المهام (السيرفر شغال حتى لو التطبيق مقفول)', style: TextStyle(fontWeight: FontWeight.w800)),
         ),
         for (final j in _jobs) _jobTile(j),
-        if (_jobs.isEmpty) const Padding(padding: EdgeInsets.all(12), child: Text('مفيش مهام لسه')),
+        if (_jobs.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text(_jobsFailed
+                ? 'تعذّر تحميل المهام من السيرفر. جاري إعادة المحاولة...'
+                : 'مفيش مهام لسه'),
+          ),
       ]),
     );
   }
