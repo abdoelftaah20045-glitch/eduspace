@@ -78,14 +78,28 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   Future<void> _load() => NetStats.scope('library', _loadZ);
 
+  bool _failed = false;
+
   Future<void> _loadZ() async {
     try {
       final items = await LibraryRepository.fetchItems(
           query: _search.text, category: _category);
       if (_search.text.isEmpty && _category == null) _cacheItems.set(items);
-      if (mounted) setState(() => _items = items);
+      if (mounted) {
+        setState(() {
+          _items = items;
+          _failed = false;
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() => _items ??= const []);
+      // A failed load is not an empty library: say so and offer a retry
+      // instead of showing "no items".
+      if (mounted) {
+        setState(() {
+          _items ??= const [];
+          _failed = true;
+        });
+      }
     }
   }
 
@@ -174,7 +188,24 @@ class _LibraryScreenState extends State<LibraryScreen> {
               onRefresh: _load,
               child: items == null
                   ? const Center(child: CircularProgressIndicator())
-                  : items.isEmpty
+                  : (_failed && items.isEmpty)
+                      ? ListView(
+                          padding: const EdgeInsets.all(32),
+                          children: [
+                            const SizedBox(height: 60),
+                            const Icon(Icons.error_outline,
+                                size: 56, color: Colors.grey),
+                            const SizedBox(height: 12),
+                            Center(child: Text(s.t('generic_error'))),
+                            const SizedBox(height: 8),
+                            Center(
+                              child: TextButton(
+                                  onPressed: _load,
+                                  child: Text(s.t('retry'))),
+                            ),
+                          ],
+                        )
+                      : items.isEmpty
                       ? ListView(
                           padding: const EdgeInsets.all(32),
                           children: [
