@@ -4,6 +4,7 @@ import '../../core/maintenance.dart';
 import 'package:flutter/material.dart';
 import '../../core/pressable.dart';
 
+import '../../core/cached_avatar.dart';
 import '../../core/l10n.dart';
 import '../../core/widgets.dart';
 import 'data/exam_models.dart';
@@ -133,7 +134,7 @@ class _ExamCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
                 child: AspectRatio(
                   aspectRatio: 16 / 7,
-                  child: Image.network(exam.imageUrl!, fit: BoxFit.cover,
+                  child: CachedImage(exam.imageUrl!, fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => const SizedBox.shrink()),
                 ),
               ),

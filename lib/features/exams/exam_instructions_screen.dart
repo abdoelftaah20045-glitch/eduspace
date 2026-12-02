@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../admin/data/admin_repo.dart';
 
+import '../../core/cached_avatar.dart';
 import '../../core/l10n.dart';
 import '../../core/remote_ui.dart';
 import 'data/exam_models.dart';
@@ -126,7 +127,7 @@ class _ExamInstructionsScreenState extends State<ExamInstructionsScreen> {
                 borderRadius: BorderRadius.circular(8),
                 child: AspectRatio(
                   aspectRatio: 16 / 7,
-                  child: Image.network(exam.imageUrl!, fit: BoxFit.cover,
+                  child: CachedImage(exam.imageUrl!, fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => const SizedBox.shrink()),
                 ),
               ),

@@ -1,3 +1,4 @@
+import '../../core/cached_avatar.dart';
 import '../../core/l10n.dart';
 import '../../core/net_stats.dart';
 import 'dart:io';
@@ -71,11 +72,10 @@ class BookCover extends StatelessWidget {
           if (cover == null)
             fallback
           else
-            Image.network(
+            CachedImage(
               cover,
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => fallback,
-              loadingBuilder: (c, child, p) => p == null ? child : fallback,
             ),
           // spine shadow on the binding edge
           Positioned(
