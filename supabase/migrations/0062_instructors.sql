@@ -25,7 +25,7 @@ create policy instructors_admin_write on public.instructors
   with check (public.is_tenant_admin(tenant_id));
 
 alter table public.courses
-  add column if not exists instructor_id uuid
+  add column if not exists instructor_ref uuid
     references public.instructors (id) on delete set null;
 
 insert into public.instructors (tenant_id, name, photo_url)
@@ -36,8 +36,8 @@ where coalesce(trim(c.instructor_name), '') <> ''
 on conflict do nothing;
 
 update public.courses c
-set instructor_id = i.id
+set instructor_ref = i.id
 from public.instructors i
-where c.instructor_id is null
+where c.instructor_ref is null
   and i.tenant_id = c.tenant_id
   and lower(i.name) = lower(trim(c.instructor_name));

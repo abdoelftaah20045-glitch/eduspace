@@ -36,13 +36,13 @@ class _AdminInstructorsScreenState extends State<AdminInstructorsScreen> {
           .order('name');
       final cs = await _c
           .from('courses')
-          .select('instructor_id')
+          .select('instructor_ref')
           .eq('tenant_id', TenantContext.id)
-          .not('instructor_id', 'is', null)
+          .not('instructor_ref', 'is', null)
           .limit(2000);
       final counts = <String, int>{};
       for (final r in cs) {
-        final id = r['instructor_id'] as String;
+        final id = r['instructor_ref'] as String;
         counts[id] = (counts[id] ?? 0) + 1;
       }
       if (mounted) {
@@ -124,7 +124,7 @@ class _AdminInstructorsScreenState extends State<AdminInstructorsScreen> {
               'instructor_name': data['name'],
               'instructor_photo_url': data['photo_url'],
             })
-            .eq('instructor_id', cur['id']);
+            .eq('instructor_ref', cur['id']);
       }
       await _load();
     } catch (_) {
@@ -148,7 +148,7 @@ class _AdminInstructorsScreenState extends State<AdminInstructorsScreen> {
     try {
       courses = List<Map<String, dynamic>>.from(await _c
           .from('courses')
-          .select('id, title, instructor_id')
+          .select('id, title, instructor_ref')
           .eq('tenant_id', TenantContext.id)
           .order('title')
           .limit(500));
@@ -158,7 +158,7 @@ class _AdminInstructorsScreenState extends State<AdminInstructorsScreen> {
     }
     final chosen = <String>{
       for (final c in courses)
-        if (c['instructor_id'] == i['id']) c['id'] as String
+        if (c['instructor_ref'] == i['id']) c['id'] as String
     };
     final before = Set<String>.from(chosen);
     if (!mounted) return;
@@ -206,7 +206,7 @@ class _AdminInstructorsScreenState extends State<AdminInstructorsScreen> {
       final drop = before.difference(chosen).toList();
       if (add.isNotEmpty) {
         await _c.from('courses').update({
-          'instructor_id': i['id'],
+          'instructor_ref': i['id'],
           'instructor_name': i['name'],
           'instructor_photo_url': i['photo_url'],
         }).inFilter('id', add);
@@ -214,7 +214,7 @@ class _AdminInstructorsScreenState extends State<AdminInstructorsScreen> {
       if (drop.isNotEmpty) {
         await _c
             .from('courses')
-            .update({'instructor_id': null}).inFilter('id', drop);
+            .update({'instructor_ref': null}).inFilter('id', drop);
       }
       await _load();
     } catch (_) {
