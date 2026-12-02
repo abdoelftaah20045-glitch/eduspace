@@ -110,7 +110,7 @@ class _HomeBlockState extends State<HomeBlock> {
         DateTime.now().difference(_allCoursesAt!).inSeconds < 60;
     if (fresh && _allCourses != null) return;
     try {
-      final rows = await CoursesRepository.fetchCourses(limit: 1000);
+      final rows = await CoursesRepository.fetchCourses(limit: 150);
       _allCourses = rows.where((c) => c.status == 'published').toList();
       _allCoursesAt = DateTime.now();
       if (mounted) setState(() => _courses = _allCourses);
@@ -582,12 +582,7 @@ class _HomeBlockState extends State<HomeBlock> {
     if (_chipsLoading) return;
     _chipsLoading = true;
     try {
-      final fr = await Supabase.instance.client
-          .from('courses')
-          .select('field')
-          .inFilter('status', ['published', 'draft'])
-          .eq('tenant_id', TenantContext.id)
-          .limit(4000);
+      final fr = await CoursesRepository.facets();
       final cnt = <String, int>{};
       for (final m in fr as List) {
         final f = '${(m as Map)['field'] ?? ''}'.trim();
@@ -759,7 +754,7 @@ class _HeroVideosState extends State<_HeroVideos> {
     super.initState();
     _build();
     if (_pool.isEmpty) {
-      CoursesRepository.fetchCourses(limit: 1000).then((rows) {
+      CoursesRepository.fetchCourses(limit: 150).then((rows) {
         _allCourses = rows.where((c) => c.status == 'published').toList();
         _allCoursesAt = DateTime.now();
         if (mounted) setState(_build);

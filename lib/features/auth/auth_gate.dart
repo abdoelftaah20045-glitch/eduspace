@@ -1,3 +1,4 @@
+import '../../core/profile_cache.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -59,11 +60,7 @@ class _ProfileStatusLoader extends StatelessWidget {
   Future<Map<String, dynamic>?> _loadProfile() async {
     final uid = Supabase.instance.client.auth.currentUser!.id;
     try {
-      return await Supabase.instance.client
-          .from('profiles')
-          .select('status, status_reason, locale, theme')
-          .eq('id', uid)
-          .maybeSingle();
+      return await ProfileCache.get();
     } catch (_) {
       return null;
     }

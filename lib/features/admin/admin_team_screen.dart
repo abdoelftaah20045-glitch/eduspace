@@ -120,6 +120,7 @@ class _AdminTeamScreenState extends State<AdminTeamScreen> {
             .eq('user_id', userId)
             .eq('role_id', roleId);
       }
+      AdminRepository.forgetRoles();
       await AdminToolsRepository.log(grant ? 'role.grant' : 'role.revoke',
           entity: 'user', entityId: userId, details: {'role': roleName});
       await _load();

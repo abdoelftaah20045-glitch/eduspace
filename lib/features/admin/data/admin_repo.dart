@@ -16,7 +16,47 @@ class AdminRepository {
   static String get _uid => _c.auth.currentUser!.id;
 
   /// Client-side check used to show or hide admin entry points.
-  static Future<bool> isAdmin() async {
+  static bool? _adminV;
+  static String? _adminK;
+  static DateTime _adminAt = DateTime.fromMillisecondsSinceEpoch(0);
+  static Future<bool>? _adminBusy;
+  static List<String>? _scopesV;
+  static String? _scopesK;
+  static DateTime _scopesAt = DateTime.fromMillisecondsSinceEpoch(0);
+  static Future<List<String>>? _scopesBusy;
+
+  static String get _ck => '${_c.auth.currentUser?.id}|${TenantContext.id}';
+
+  /// Drop the remembered role answers (after roles change).
+  static void forgetRoles() {
+    _adminV = null;
+    _scopesV = null;
+  }
+
+  /// Asked by many screens at open: one request, remembered 10 minutes.
+  static Future<bool> isAdmin() {
+    if (_c.auth.currentUser == null) return Future.value(false);
+    if (_adminV != null &&
+        _adminK == _ck &&
+        DateTime.now().difference(_adminAt).inSeconds < (_adminV! ? 600 : 30)) {
+      return Future.value(_adminV!);
+    }
+    if (_adminBusy != null) return _adminBusy!;
+    final k = _ck;
+    final f = _isAdminRaw().then((v) {
+      _adminV = v;
+      _adminK = k;
+      _adminAt = DateTime.now();
+      return v;
+    });
+    _adminBusy = f;
+    f.whenComplete(() {
+      if (identical(_adminBusy, f)) _adminBusy = null;
+    });
+    return f;
+  }
+
+  static Future<bool> _isAdminRaw() async {
     try {
       final rows = await _c
           .from('user_roles')
@@ -35,7 +75,29 @@ class AdminRepository {
 
   /// Staff scopes (courses, exams, support, ...) from the my_scopes RPC.
   /// Empty when SQL part 11 is not installed or the user has no staff role.
-  static Future<List<String>> myScopes() async {
+  static Future<List<String>> myScopes() {
+    if (_c.auth.currentUser == null) return Future.value(const []);
+    if (_scopesV != null &&
+        _scopesK == _ck &&
+        DateTime.now().difference(_scopesAt).inSeconds < (_scopesV!.isNotEmpty ? 600 : 30)) {
+      return Future.value(_scopesV!);
+    }
+    if (_scopesBusy != null) return _scopesBusy!;
+    final k = _ck;
+    final f = _myScopesRaw().then((v) {
+      _scopesV = v;
+      _scopesK = k;
+      _scopesAt = DateTime.now();
+      return v;
+    });
+    _scopesBusy = f;
+    f.whenComplete(() {
+      if (identical(_scopesBusy, f)) _scopesBusy = null;
+    });
+    return f;
+  }
+
+  static Future<List<String>> _myScopesRaw() async {
     try {
       final r = await _c.rpc('my_scopes', params: {'t': TenantContext.id});
       return (r as List).map((e) => e.toString()).toList();

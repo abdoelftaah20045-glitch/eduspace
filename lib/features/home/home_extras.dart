@@ -250,7 +250,7 @@ class _HomeNewCoursesState extends State<HomeNewCourses> {
     super.initState();
     if (CoursesScreen.cache.isNotEmpty) _list = _pick(CoursesScreen.cache);
     if (_list.isEmpty) {
-      CoursesRepository.fetchCourses(limit: 400).then((r) {
+      CoursesRepository.fetchCourses(limit: 150).then((r) {
         if (mounted) setState(() => _list = _pick(r));
       }).catchError((_) {});
     }
@@ -326,8 +326,8 @@ class HomeVideos extends StatefulWidget {
         try {
           final uid = db.auth.currentUser?.id;
           if (uid != null) {
-            final er = await db.from('enrollments').select('course_id').eq('user_id', uid).eq('status', 'active').limit(500);
-            final eids = {for (final e in er as List) '${(e as Map)['course_id']}'}.toList()
+            final er = await CoursesRepository.fetchMyCourses();
+            final eids = {for (final e in er) e.id}.toList()
               ..shuffle(math.Random());
             if (eids.isNotEmpty) {
               final lr = await db
@@ -353,8 +353,8 @@ class HomeVideos extends StatefulWidget {
       if (r.length < 6) try {
         // Many different courses: pick random published courses first, then a
         // few lessons from each, so the pool is never one course's videos.
-        final cr = await db.from('courses').select('id').inFilter('status', ['published', 'draft']).limit(2000);
-        final ids = [for (final c in cr as List) '${(c as Map)['id']}']..shuffle(math.Random());
+        final cr = await CoursesRepository.fetchCourses(limit: 150);
+        final ids = [for (final c in cr) c.id]..shuffle(math.Random());
         final pick = ids.take(90).toList();
         if (pick.isNotEmpty) {
           final lr = await db

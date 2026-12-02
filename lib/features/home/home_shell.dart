@@ -1,3 +1,4 @@
+import '../../core/profile_cache.dart';
 import '../../core/push_service.dart';
 import '../../core/cached_avatar.dart';
 import '../../core/security.dart';
@@ -24,6 +25,7 @@ import '../courses/course_details_screen.dart';
 import '../courses/courses_screen.dart';
 import '../courses/data/course_models.dart';
 import '../courses/data/courses_repo.dart';
+import '../../core/tenant_settings_cache.dart';
 import '../courses/lesson_screen.dart';
 import '../exams/exams_screen.dart';
 import '../notifications/data/notifications_repo.dart';
@@ -292,7 +294,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
       var pool = _mentorPool;
       if (_trending.isEmpty || _dirty) {
         try {
-          final all = await CoursesRepository.fetchCourses(limit: 1000);
+          final all = await CoursesRepository.fetchCourses(limit: 150);
           final rnd = math.Random();
           trending = _mixByField(all, rnd).take(30).toList();
           pool = [...all]..shuffle(rnd);
@@ -306,12 +308,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
       // not from the 30 newest ones, so one big import cannot hide the rest.
       var fieldList = <String>[];
       try {
-        final fr = await Supabase.instance.client
-            .from('courses')
-            .select('field,cover_url,status')
-            .inFilter('status', ['published', 'draft'])
-            .eq('tenant_id', TenantContext.id)
-            .limit(4000);
+        final fr = await CoursesRepository.facets();
         final cnt = <String, int>{};
         final best = <String, String>{};
         final bestScore = <String, int>{};
@@ -333,13 +330,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
           }
         }
         try {
-          final cr = await Supabase.instance.client
-              .from('tenant_settings')
-              .select('setting_value')
-              .eq('tenant_id', TenantContext.id)
-              .eq('setting_key', 'category_images')
-              .maybeSingle();
-          final v = cr?['setting_value'];
+          final v = await TenantSettingsCache.value('category_images');
           if (v is Map) {
             v.forEach((k, val) {
               if ('$val'.startsWith('http')) best['$k'] = '$val';
@@ -354,11 +345,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
       try {
         final uid = Supabase.instance.client.auth.currentUser?.id;
         if (uid != null) {
-          final row = await Supabase.instance.client
-              .from('profiles')
-              .select('full_name, avatar_url')
-              .eq('id', uid)
-              .maybeSingle();
+          final row = await ProfileCache.get();
           if (row != null) {
             _name = (row['full_name'] as String? ?? '').trim();
             _avatarUrl = row['avatar_url'] as String?;

@@ -1,3 +1,4 @@
+import '../../core/profile_cache.dart';
 import '../../core/remote_ui.dart';
 import '../../core/cached_avatar.dart';
 import '../../core/maintenance.dart';
@@ -31,18 +32,9 @@ class ProfileScreen extends StatelessWidget {
     final uid = Supabase.instance.client.auth.currentUser!.id;
     Map<String, dynamic>? profile;
     try {
-      profile = await Supabase.instance.client
-          .from('profiles')
-          .select('full_name, email, avatar_url, bio, institution, interests')
-          .eq('id', uid)
-          .maybeSingle();
+      profile = await ProfileCache.get();
     } catch (_) {
-      // interests column missing (SQL part 25 not run yet)
-      profile = await Supabase.instance.client
-          .from('profiles')
-          .select('full_name, email, avatar_url, bio, institution')
-          .eq('id', uid)
-          .maybeSingle();
+      profile = null;
     }
     final admin = await AdminRepository.hasAdminAccess();
     return {...?profile, '_is_admin': admin};
@@ -341,6 +333,7 @@ class _ProfileAvatarState extends State<_ProfileAvatar> {
       await client
           .from('profiles')
           .update({'avatar_url': url}).eq('id', uid);
+      ProfileCache.clear();
       if (mounted) {
         setState(() => _url = url);
         ScaffoldMessenger.of(context).showSnackBar(

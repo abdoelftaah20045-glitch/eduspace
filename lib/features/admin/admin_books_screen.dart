@@ -36,7 +36,7 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
 
   Future<void> _load() async {
     try {
-      final all = await LibraryRepository.fetchItems(limit: 500);
+      final all = await LibraryRepository.fetchItems(limit: 500, fresh: true);
       final feat = await LibraryRepository.fetchFeatured();
       if (mounted) {
         setState(() {

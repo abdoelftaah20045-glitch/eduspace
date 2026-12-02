@@ -1,3 +1,4 @@
+import '../courses/data/courses_repo.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -27,7 +28,7 @@ class _ProfileStatsState extends State<ProfileStats> {
     final uid = c.auth.currentUser?.id;
     if (uid == null) return;
     try {
-      final e = await c.from('enrollments').select('id').eq('user_id', uid).eq('status', 'active');
+      final e = await CoursesRepository.fetchMyCourses();
       final l = await c.from('lesson_progress').select('lesson_id').eq('user_id', uid).eq('completed', true);
       final k = await c.from('certificates').select('id').eq('user_id', uid).eq('status', 'valid');
       _courses = e.length;

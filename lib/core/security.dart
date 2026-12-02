@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../features/admin/data/admin_repo.dart';
 import 'tenant.dart';
+import 'tenant_settings_cache.dart';
 
 /// Screen protection (Android FLAG_SECURE: blocks screenshots, screen
 /// recording, casting and the app-switcher preview). ON by default; the
@@ -25,13 +26,7 @@ class ScreenProtection {
 
   static Future<bool> loadSetting() async {
     try {
-      final row = await Supabase.instance.client
-          .from('tenant_settings')
-          .select('setting_value')
-          .eq('tenant_id', TenantContext.id)
-          .eq('setting_key', 'screen_protection')
-          .maybeSingle();
-      final v = row?['setting_value'];
+      final v = await TenantSettingsCache.value('screen_protection');
       return !(v is Map && v['enabled'] == false);
     } catch (_) {
       return true;

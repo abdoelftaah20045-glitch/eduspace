@@ -76,14 +76,54 @@ class LibraryRepository {
 
   /// Items visible to the user, optionally filtered by search text and
   /// category. Filters before ordering (PostgREST transform builder).
+  static const String _cols =
+      'id,title,description,file_url,file_type,category,size_bytes,course_id,'
+      'downloads,author,cover_url,kind,license,source,language,created_at,'
+      'courses(title)';
+  static List<LibraryItem>? _lc;
+  static String? _lcScope;
+  static DateTime _lcAt = DateTime.fromMillisecondsSinceEpoch(0);
+  static Future<List<LibraryItem>>? _lcBusy;
+
+  static String get _lscope =>
+      '${_c.auth.currentUser?.id}|${TenantContext.id}';
+
+  static void invalidate() {
+    _lc = null;
+  }
+
+  /// The plain list (no search, no category) is shared by the Library tab,
+  /// the Home shelves and the books shelf: one request, kept 2 minutes.
+  /// Admin screens pass [fresh] to always read the server.
   static Future<List<LibraryItem>> fetchItems({
     String query = '',
     String? category,
     int limit = 200,
+    bool fresh = false,
   }) async {
+    final plain = query.trim().isEmpty && (category == null || category.isEmpty);
+    if (!plain || fresh) return _fetchItemsRaw(query, category, limit);
+    if (_lc != null &&
+        _lcScope == _lscope &&
+        DateTime.now().difference(_lcAt).inSeconds < 120) {
+      return _lc!.length > limit ? _lc!.sublist(0, limit) : _lc!;
+    }
+    final sc = _lscope;
+    final f = _lcBusy ??= _fetchItemsRaw('', null, 250).then((r) {
+      _lc = r;
+      _lcScope = sc;
+      _lcAt = DateTime.now();
+      return r;
+    }).whenComplete(() => _lcBusy = null);
+    final r = await f;
+    return r.length > limit ? r.sublist(0, limit) : r;
+  }
+
+  static Future<List<LibraryItem>> _fetchItemsRaw(
+      String query, String? category, int limit) async {
     var q = _c
         .from('library_items')
-        .select('*, courses(title)')
+        .select(_cols)
         .eq('tenant_id', TenantContext.id);
     final safe = query.replaceAll(',', ' ').replaceAll('(', ' ')
         .replaceAll(')', ' ').trim();
@@ -149,6 +189,7 @@ class LibraryRepository {
   }
 
   static Future<String> create(Map<String, dynamic> values) async {
+    invalidate();
     final row = await _c
         .from('library_items')
         .insert({
@@ -186,6 +227,7 @@ class LibraryRepository {
   }
 
   static Future<void> delete(String id) async {
+    invalidate();
     await _c.from('library_items').delete().eq('id', id);
   }
 }

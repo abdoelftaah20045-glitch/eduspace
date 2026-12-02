@@ -236,7 +236,7 @@ class _AdminBookSourcesScreenState extends State<AdminBookSourcesScreen> {
     var added = 0;
     var skipped = 0;
     try {
-      final all = await LibraryRepository.fetchItems(limit: 500);
+      final all = await LibraryRepository.fetchItems(limit: 500, fresh: true);
       final have = {for (final b in all) b.fileUrl};
       final cat = _cat.text.trim().isEmpty ? 'general' : _cat.text.trim();
       for (final f in picks) {

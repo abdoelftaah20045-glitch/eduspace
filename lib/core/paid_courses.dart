@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'tenant.dart';
+import 'tenant_settings_cache.dart';
 
 /// Paid courses are OFF by default: every course is free, no price or
 /// payment UI is shown. An admin turns them on in Organization settings.
@@ -12,13 +11,7 @@ class PaidCourses {
 
   static Future<void> load() async {
     try {
-      final row = await Supabase.instance.client
-          .from('tenant_settings')
-          .select('setting_value')
-          .eq('tenant_id', TenantContext.id)
-          .eq('setting_key', 'paid_courses')
-          .maybeSingle();
-      final v = row?['setting_value'];
+      final v = await TenantSettingsCache.value('paid_courses', maxAge: 15);
       enabled.value = v is Map && v['enabled'] == true;
     } catch (_) {}
   }

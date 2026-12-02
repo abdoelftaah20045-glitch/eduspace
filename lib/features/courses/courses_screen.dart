@@ -109,9 +109,19 @@ class _CoursesScreenState extends State<CoursesScreen> {
 
   int _shown = 20;
 
+  bool _full = false;
+
+  // First paint needs only the newest rows; the whole list is fetched once,
+  // when the user searches, filters or scrolls past what is loaded.
+  void _ensureFull() {
+    if (_full) return;
+    _full = true;
+    _load();
+  }
+
   Future<void> _load() async {
     try {
-      final raw = await CoursesRepository.fetchCourses(limit: 1000);
+      final raw = await CoursesRepository.fetchCourses(limit: _full ? 1000 : 150);
       CoursesScreen.cache = raw;
       final courses = _mixed(raw);
       try {
@@ -198,6 +208,14 @@ class _CoursesScreenState extends State<CoursesScreen> {
       return const Center(child: CircularProgressIndicator());
     }
     final theme = Theme.of(context);
+    if (!_full &&
+        (_searchController.text.trim().isNotEmpty ||
+            _category.isNotEmpty ||
+            _filter != 'all')) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _ensureFull();
+      });
+    }
     final merged = all.map(_merged).toList();
     final cats = <String>{
       for (final c in merged)
@@ -235,6 +253,11 @@ class _CoursesScreenState extends State<CoursesScreen> {
               n.metrics.extentAfter < 900 &&
               _shown < list.length) {
             setState(() => _shown += 20);
+          } else if (n.metrics.axis == Axis.vertical &&
+              n.metrics.extentAfter < 900 &&
+              !_full &&
+              all.length >= 140) {
+            _ensureFull();
           }
           return false;
         },

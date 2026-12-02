@@ -59,6 +59,41 @@ class CoursesRepository {
     });
   }
 
+  static List<Map<String, dynamic>>? _facets;
+  static String? _facetsScope;
+  static DateTime _facetsAt = DateTime.fromMillisecondsSinceEpoch(0);
+  static Future<List<Map<String, dynamic>>>? _facetsBusy;
+
+  /// field, cover_url and status of every course: one shared request for
+  /// the category chips and the Discover tiles (kept 10 minutes).
+  static Future<List<Map<String, dynamic>>> facets() {
+    if (_facets != null &&
+        _facetsScope == _scope &&
+        DateTime.now().difference(_facetsAt).inMinutes < 10) {
+      return Future.value(_facets!);
+    }
+    if (_facetsBusy != null) return _facetsBusy!;
+    final sc = _scope;
+    final f = _c
+        .from('courses')
+        .select('field,cover_url,status')
+        .inFilter('status', ['published', 'draft'])
+        .eq('tenant_id', TenantContext.id)
+        .limit(4000)
+        .then((r) {
+      final l = [for (final m in r as List) Map<String, dynamic>.from(m as Map)];
+      _facets = l;
+      _facetsScope = sc;
+      _facetsAt = DateTime.now();
+      return l;
+    });
+    _facetsBusy = f;
+    f.whenComplete(() {
+      if (identical(_facetsBusy, f)) _facetsBusy = null;
+    });
+    return f;
+  }
+
   static String get _scope => '${_c.auth.currentUser?.id}|${TenantContext.id}';
 
   static Future<List<Course>> fetchMyCourses() {
@@ -101,7 +136,7 @@ class CoursesRepository {
       return Future.value(_listCache!);
     }
     if (_listBusy != null && _listBusyLimit >= limit) return _listBusy!;
-    final big = limit < 1000 ? 1000 : limit;
+    final big = limit;
     _listBusyLimit = big;
     final f = _fetchCoursesRaw(limit: big).then((r) {
       _listCache = r;
@@ -247,17 +282,18 @@ class CoursesRepository {
 
   /// Courses the current user is enrolled in, with progress percent.
   static Future<List<Course>> _fetchMyCoursesRaw() async {
-    final rows = await _c
-        .from('enrollments')
-        .select('*, courses($listCols)')
-        .eq('user_id', _uid)
-        .eq('status', 'active')
-        .eq('tenant_id', TenantContext.id)
-        .order('created_at', ascending: false);
-    final progressRows = await _c
-        .from('course_progress_summary')
-        .select()
-        .eq('user_id', _uid);
+    final both = await Future.wait<dynamic>([
+      _c
+          .from('enrollments')
+          .select('*, courses($listCols)')
+          .eq('user_id', _uid)
+          .eq('status', 'active')
+          .eq('tenant_id', TenantContext.id)
+          .order('created_at', ascending: false),
+      _c.from('course_progress_summary').select().eq('user_id', _uid),
+    ]);
+    final rows = both[0] as List;
+    final progressRows = both[1] as List;
     final percentByCourse = <String, int>{
       for (final p in progressRows)
         p['course_id'] as String: (p['percent'] as num?)?.toInt() ?? 0,

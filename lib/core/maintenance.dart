@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../features/admin/data/admin_repo.dart';
 import 'l10n.dart';
 import 'tenant.dart';
+import 'tenant_settings_cache.dart';
 
 /// Page keys the admin can switch off (key -> l10n label key).
 const Map<String, String> kMaintenancePages = {
@@ -44,17 +45,12 @@ class Maintenance {
 
   static Future<void> refresh({bool force = false}) async {
     final at = _at;
-    if (!force && at != null && DateTime.now().difference(at).inSeconds < 8) {
+    if (!force && at != null && DateTime.now().difference(at).inSeconds < 20) {
       return;
     }
     try {
-      final row = await Supabase.instance.client
-          .from('tenant_settings')
-          .select('setting_value')
-          .eq('tenant_id', TenantContext.id)
-          .eq('setting_key', 'maintenance')
-          .maybeSingle();
-      final v = row?['setting_value'];
+      final v = await TenantSettingsCache.value('maintenance',
+          maxAge: force ? 0 : 20);
       _cfg = v is Map ? Map<String, dynamic>.from(v) : const {};
       _at = DateTime.now();
     } catch (_) {}

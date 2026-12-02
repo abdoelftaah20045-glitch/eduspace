@@ -66,6 +66,36 @@ class _AdminNetStatsScreenState extends State<AdminNetStatsScreen> {
             ),
           ),
           const SizedBox(height: 8),
+          if (NetStats.screens().isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
+              child: Text(ar ? 'حسب الشاشة' : 'By screen',
+                  style: theme.textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w800)),
+            ),
+          for (final sc in NetStats.screens())
+            Card(
+              child: ExpansionTile(
+                title: Text(sc.$1),
+                subtitle: Text(
+                    'x${sc.$2}   ${_mb(sc.$3)} MB   ${sc.$2 == 0 ? 0 : (sc.$4 / sc.$2).round()} ms'),
+                children: [
+                  for (final k in sc.$5)
+                    ListTile(
+                      dense: true,
+                      title: Text(k.$1),
+                      subtitle: Text(
+                          'x${k.$2}   ${_mb(k.$3)} MB   ${k.$2 == 0 ? 0 : (k.$4 / k.$2).round()} ms'),
+                    ),
+                ],
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
+            child: Text(ar ? 'حسب النوع' : 'By kind',
+                style: theme.textTheme.titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w800)),
+          ),
           for (final r in rows)
             Card(
               child: ListTile(

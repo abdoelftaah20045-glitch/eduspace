@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'tenant.dart';
+import 'tenant_settings_cache.dart';
 
 /// Admin-controlled UI: text overrides and layout (visibility + order) are
 /// stored per organization in tenant_settings (keys ui_texts, ui_layout) and
@@ -113,11 +114,7 @@ class RemoteUi {
 
   static Future<void> load() async {
     try {
-      final rows = await Supabase.instance.client
-          .from('tenant_settings')
-          .select('setting_key, setting_value')
-          .eq('tenant_id', TenantContext.id)
-          .inFilter('setting_key', ['ui_texts', 'ui_layout', 'ui_faq', 'ui_look', 'ui_limits', 'ui_events', 'ui_home', 'ui_splash', 'ui_onboarding', 'branding']);
+      final rows = await TenantSettingsCache.rows(maxAge: 0);
       for (final r in rows) {
         final v = r['setting_value'];
         if (v is! Map) continue;

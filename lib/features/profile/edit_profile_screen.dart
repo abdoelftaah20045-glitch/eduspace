@@ -1,3 +1,4 @@
+import '../../core/profile_cache.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -86,6 +87,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   Future<void> _save() async {
     setState(() => _busy = true);
+    ProfileCache.clear();
     try {
       final uid = _c.auth.currentUser!.id;
       final tags = [
@@ -115,6 +117,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             : DateFormat('yyyy-MM-dd').format(_birthDate!),
         'updated_at': DateTime.now().toIso8601String(),
       }).eq('id', uid);
+      ProfileCache.clear();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(S.of(context).t('saved_ok'))),

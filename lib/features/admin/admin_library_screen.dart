@@ -46,7 +46,7 @@ class _AdminLibraryScreenState extends State<AdminLibraryScreen> {
 
   Future<void> _load() async {
     try {
-      final items = await LibraryRepository.fetchItems();
+      final items = await LibraryRepository.fetchItems(fresh: true);
       if (mounted) setState(() => _items = items);
     } catch (_) {
       if (mounted) setState(() => _items = const []);

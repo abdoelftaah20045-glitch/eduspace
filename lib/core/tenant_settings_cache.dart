@@ -1,0 +1,60 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'tenant.dart';
+
+/// One shared request for every tenant setting the app reads at open
+/// (texts, layout, maintenance, paid courses, screen protection...).
+/// Callers share the in-flight request and the result for a short time.
+class TenantSettingsCache {
+  TenantSettingsCache._();
+
+  static const keys = [
+    'ui_texts', 'ui_layout', 'ui_faq', 'ui_look', 'ui_limits', 'ui_events',
+    'ui_home', 'ui_splash', 'ui_onboarding', 'branding', 'maintenance',
+    'paid_courses', 'screen_protection', 'category_images',
+  ];
+
+  static List<Map<String, dynamic>>? _rows;
+  static String? _scope;
+  static DateTime _at = DateTime.fromMillisecondsSinceEpoch(0);
+  static Future<List<Map<String, dynamic>>>? _busy;
+
+  static String get _sc =>
+      '${Supabase.instance.client.auth.currentUser?.id}|${TenantContext.id}';
+
+  static Future<List<Map<String, dynamic>>> rows({int maxAge = 60}) {
+    if (_rows != null &&
+        _scope == _sc &&
+        DateTime.now().difference(_at).inSeconds < maxAge) {
+      return Future.value(_rows!);
+    }
+    if (_busy != null) return _busy!;
+    final sc = _sc;
+    final f = Supabase.instance.client
+        .from('tenant_settings')
+        .select('setting_key, setting_value')
+        .eq('tenant_id', TenantContext.id)
+        .inFilter('setting_key', keys)
+        .then((r) {
+      final l = [for (final m in r as List) Map<String, dynamic>.from(m as Map)];
+      _rows = l;
+      _scope = sc;
+      _at = DateTime.now();
+      return l;
+    });
+    _busy = f;
+    f.whenComplete(() {
+      if (identical(_busy, f)) _busy = null;
+    });
+    return f;
+  }
+
+  /// The value of one setting (null when unset).
+  static Future<dynamic> value(String key, {int maxAge = 60}) async {
+    final r = await rows(maxAge: maxAge);
+    for (final m in r) {
+      if (m['setting_key'] == key) return m['setting_value'];
+    }
+    return null;
+  }
+}
