@@ -26,13 +26,26 @@ class _MyCertificatesScreenState extends State<MyCertificatesScreen> {
     if (!_cache.fresh(const Duration(minutes: 5))) _load();
   }
 
+  bool _failed = false;
+
   Future<void> _load() async {
     try {
       final certs = await CertificatesRepository.fetchMine();
       _cache.set(certs);
-      if (mounted) setState(() => _certs = certs);
+      if (mounted) {
+        setState(() {
+          _certs = certs;
+          _failed = false;
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() => _certs = const []);
+      // A failed load is not "no certificates".
+      if (mounted) {
+        setState(() {
+          _certs = const [];
+          _failed = true;
+        });
+      }
     }
   }
 
@@ -66,16 +79,25 @@ class _MyCertificatesScreenState extends State<MyCertificatesScreen> {
                     padding: const EdgeInsets.all(32),
                     children: [
                       const SizedBox(height: 80),
-                      const Icon(Icons.workspace_premium_outlined,
-                          size: 56, color: Colors.grey),
+                      Icon(
+                          _failed
+                              ? Icons.error_outline
+                              : Icons.workspace_premium_outlined,
+                          size: 56,
+                          color: Colors.grey),
                       const SizedBox(height: 12),
                       Center(
                         child: Text(
-                          s.t('no_certificates'),
+                          s.t(_failed ? 'generic_error' : 'no_certificates'),
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: Colors.grey),
                         ),
                       ),
+                      if (_failed)
+                        Center(
+                          child: TextButton(
+                              onPressed: _load, child: Text(s.t('retry'))),
+                        ),
                     ],
                   )
                 : ListView.builder(
