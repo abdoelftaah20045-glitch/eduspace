@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../core/in_app_player.dart';
+import '../../core/attachment_viewer.dart';
 import '../../core/storage_urls.dart';
 
 import '../../core/l10n.dart';
@@ -168,16 +168,11 @@ class _AssignmentCardState extends State<_AssignmentCard> {
   Future<void> _openFile(String path) async {
     try {
       final url = await AssignmentsRepository.signedSubmissionUrl(path);
-      // Inside the app, like every other document: a PDF or a doc opens in
-      // the app's own viewer instead of a browser tab.
-      final low = url.toLowerCase();
-      var target = url;
-      if (low.contains('.pdf') || low.contains('.doc') || low.contains('.ppt')) {
-        target = 'https://docs.google.com/gview?embedded=1&url=${Uri.encodeComponent(url)}';
-      }
       if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => InAppPlayerScreen(url: target, title: _fileName ?? '')));
+      // Straight from our own storage: a PDF is drawn on the device and an
+      // image shown on the device, so the link never reaches an outside
+      // viewer.
+      openAttachment(context, url: url, title: _fileName ?? '');
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -298,18 +293,9 @@ class _AssignmentCardState extends State<_AssignmentCard> {
                 onPressed: () async {
                   final url = await resolveStorageUrl(a.attachmentUrl!);
                   if (!mounted) return;
-                  // The teacher's attachment opens in the app's viewer too.
-                  final low = url.toLowerCase();
-                  var target = url;
-                  if (low.contains('.pdf') ||
-                      low.contains('.doc') ||
-                      low.contains('.ppt')) {
-                    target =
-                        'https://docs.google.com/gview?embedded=1&url=${Uri.encodeComponent(url)}';
-                  }
-                  await Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) =>
-                          InAppPlayerScreen(url: target, title: a.title)));
+                  // The teacher's attachment is read by the app itself, like
+                  // the student's own file.
+                  openAttachment(context, url: url, title: a.title);
                 },
                 icon: const Icon(Icons.attach_file, size: 18),
                 label: Text(s.t('attachment')),

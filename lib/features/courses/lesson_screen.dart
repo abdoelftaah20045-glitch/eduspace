@@ -1,4 +1,5 @@
 import '../ai/ai_fab.dart';
+import '../../core/attachment_viewer.dart';
 import '../../core/in_app_player.dart';
 import 'lesson_files.dart';
 import 'lesson_exam_card.dart';
@@ -316,14 +317,22 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
   Future<void> _openExternal(String url) async {
     final resolved = await resolveStorageUrl(url);
     if (!mounted) return;
-    // Everything opens inside the app (PDF/docs through the viewer page).
-    var target = resolved;
+    // A private document is read by the app itself and drawn on the device;
+    // a video or page link opens in the in-app player.
+    if (canShowInsideApp(resolved)) {
+      openAttachment(context, url: resolved, title: lesson.title);
+      return;
+    }
     final low = resolved.toLowerCase();
-    if (low.contains('.pdf') || low.contains('.doc') || low.contains('.ppt')) {
-      target = 'https://docs.google.com/gview?embedded=1&url=${Uri.encodeComponent(resolved)}';
+    if (low.contains('.doc') ||
+        low.contains('.ppt') ||
+        low.contains('.xls') ||
+        low.contains('.zip')) {
+      openAttachment(context, url: resolved, title: lesson.title);
+      return;
     }
     await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => InAppPlayerScreen(url: target, title: lesson.title)));
+        builder: (_) => InAppPlayerScreen(url: resolved, title: lesson.title)));
   }
 
   @override

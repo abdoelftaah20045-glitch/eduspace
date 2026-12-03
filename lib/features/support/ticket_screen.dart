@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:file_picker/file_picker.dart';
 
-import '../../core/in_app_player.dart';
+import '../../core/attachment_viewer.dart';
 import '../../core/l10n.dart';
 import 'data/support_repo.dart';
 import 'ticket_student_card.dart';
@@ -48,14 +48,9 @@ class _TicketScreenState extends State<TicketScreen> {
     try {
       final url = await SupportRepository.signedAttachmentUrl(path);
       if (!mounted) return;
-      // Inside the app, never the system browser.
-      final low = url.toLowerCase();
-      final target = (low.contains('.pdf') || low.contains('.doc') ||
-              low.contains('.ppt'))
-          ? 'https://docs.google.com/gview?embedded=1&url=${Uri.encodeComponent(url)}'
-          : url;
-      await Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => InAppPlayerScreen(url: target, title: '')));
+      // Inside the app, read by the app itself: a support attachment is a
+      // private file and is never handed to an outside viewer.
+      openAttachment(context, url: url, title: '');
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
