@@ -361,8 +361,9 @@ class _BooksShelfScreenState extends State<BooksShelfScreen> {
         for (final b in all)
           if (b.id == id) b
     ];
-    String langName(String l) =>
-        l == 'ar' ? (ar ? 'العربية' : 'Arabic') : (l == 'en' ? (ar ? 'الإنجليزية' : 'English') : l);
+    String langName(String l) => l == 'ar'
+        ? S.of(context).t('lang_arabic')
+        : (l == 'en' ? S.of(context).t('lang_english') : l);
     return Scaffold(
       appBar: AppBar(
         title: Text(S.of(context).t('library_label')),

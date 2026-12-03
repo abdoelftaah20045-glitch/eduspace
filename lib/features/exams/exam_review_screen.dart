@@ -47,6 +47,11 @@ class _ExamReviewScreenState extends State<ExamReviewScreen> {
     }
   }
 
+  /// Arabic lists read with the Arabic comma; the other languages use a
+  /// plain comma and a space.
+  String get _sep =>
+      S.of(context).locale.languageCode == 'ar' ? '، ' : ', ';
+
   String _givenText(ExamQuestion q, Map<String, dynamic>? a) {
     if (a == null) return '';
     if (q.type == 'fill_blank' || q.type == 'essay') {
@@ -57,13 +62,13 @@ class _ExamReviewScreenState extends State<ExamReviewScreen> {
     return q.options
         .where((o) => ids.contains(o.id))
         .map((o) => o.body)
-        .join('، ');
+        .join(_sep);
   }
 
   String _correctText(ExamQuestion q) {
     final right = q.options.where((o) => o.isCorrect).toList();
     if (q.type == 'fill_blank' && right.isNotEmpty) return right.first.body;
-    return right.map((o) => o.body).join('، ');
+    return right.map((o) => o.body).join(_sep);
   }
 
   @override

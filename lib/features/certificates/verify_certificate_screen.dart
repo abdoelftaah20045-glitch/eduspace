@@ -154,7 +154,11 @@ class _VerifyCertificateScreenState extends State<VerifyCertificateScreen> {
               _row(s.t('tab_courses'), result['course_title'] as String? ?? ''),
               _row(s.t('hours_label'), '${result['hours'] ?? 0}'),
               if (issued.isNotEmpty) _row(s.t('issued_on'), issued),
-              _row('Language', result['lang'] == 'en' ? 'English' : 'العربية'),
+              _row(
+                  s.t('language'),
+                  result['lang'] == 'en'
+                      ? s.t('lang_english')
+                      : s.t('lang_arabic')),
               _row(s.t('cert_number'),
                   result['certificate_number'] as String? ?? ''),
             ],
