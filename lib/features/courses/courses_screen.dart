@@ -55,6 +55,15 @@ class _CoursesScreenState extends State<CoursesScreen> {
       ScopedCache.onClear(() => CoursesScreen.cache = const []);
     }
     if (CoursesScreen.cache.isNotEmpty) _courses = _mixed(CoursesScreen.cache);
+    // The device copy shows the list straight away on a cold start; the live
+    // list replaces it when it lands.
+    if (_courses == null || _courses!.isEmpty) {
+      CoursesRepository.savedCourses().then((saved) {
+        if (!mounted || saved.isEmpty) return;
+        if (_courses != null && _courses!.isNotEmpty) return;
+        setState(() => _courses = _mixed(saved));
+      }).catchError((_) {});
+    }
     _load();
     ImportJob.courseTick.addListener(_load);
     CoursesScreen.reshuffle.addListener(_reshuffleNow);

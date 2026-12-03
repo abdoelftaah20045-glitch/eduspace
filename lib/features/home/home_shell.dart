@@ -199,6 +199,9 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
   int _vid = 0;
   List<Course> _mentorPool = [];
   List<Course> _allCourses = [];
+  // True while the rows on screen came from the device copy, so the live
+  // list still replaces them on this open.
+  bool _fromSaved = false;
   /// Round-robin across ALL categories (random order inside each), so the
   /// "All" Discover list is never one subject even after a huge import.
   static List<Course> _mixByField(List<Course> all, math.Random rnd) {
@@ -284,6 +287,21 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
     if (_trending.isEmpty || _dirty) {
       CoursesRepository.fetchCourses(limit: 150).then((_) {}, onError: (_) {});
     }
+    // The device copy of the course list fills the rows at once on a cold
+    // start; the live list replaces them a moment later.
+    if (_trending.isEmpty) {
+      CoursesRepository.savedCourses().then((saved) {
+        if (!mounted || saved.isEmpty || _trending.isNotEmpty) return;
+        final rnd = math.Random();
+        _fromSaved = true;
+        setState(() {
+          _allCourses = saved;
+          _trending = _mixByField(saved, rnd).take(30).toList();
+          _mentorPool = [...saved]..shuffle(rnd);
+          _loaded = true;
+        });
+      }).catchError((_) {});
+    }
     try {
       // Notifications tables may not exist yet on older backends; never
       // let them break the home tab. None of these depend on the course
@@ -325,13 +343,14 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
       final lives = await livesFut;
       var trending = _trending;
       var pool = _mentorPool;
-      if (_trending.isEmpty || _dirty) {
+      if (_trending.isEmpty || _dirty || _fromSaved) {
         try {
           final all = await CoursesRepository.fetchCourses(limit: 150);
           final rnd = math.Random();
           trending = _mixByField(all, rnd).take(30).toList();
           pool = [...all]..shuffle(rnd);
           _allCourses = all;
+          _fromSaved = false;
           ImgCache.prefetch(all.take(40).map((c) => c.coverUrl), max: 40);
           CoursesScreen.cache = all;
           _dirty = false;

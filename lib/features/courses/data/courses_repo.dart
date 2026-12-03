@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/disk_cache.dart';
 import '../../../core/scoped_cache.dart';
 import '../../../core/tenant.dart';
 import '../../admin/data/admin_repo.dart';
@@ -56,6 +57,8 @@ class CoursesRepository {
       _listCache = null;
       _mineBusy = null;
       _listBusy = null;
+      // Signing out also drops the copy saved on the device.
+      DiskCache.clear();
     });
   }
 
@@ -196,6 +199,11 @@ class CoursesRepository {
       for (final k in order)
         if (seenIds.add('${byKey[k]!['id']}')) byKey[k]!
     ];
+    // Keep a copy on the device: the next cold start shows these rows before
+    // the network answers (and when there is no network at all).
+    if (query == null || query.trim().isEmpty) {
+      DiskCache.save('courses', uniq);
+    }
     return _mergeSocial(uniq.map((m) {
       // Admins also see drafts (marked); students only ever get published.
       if (admin && m['status'] == 'draft') {
@@ -320,6 +328,27 @@ class CoursesRepository {
       for (final p in progressRows)
         p['course_id'] as String: (p['percent'] as num?)?.toInt() ?? 0,
     };
+    final result = _myCoursesFromRows(rows, percentByCourse);
+    // Keep a copy on the device, with the progress percentage folded in, so
+    // the progress bars are right before the network answers.
+    final saveRows = <Map<String, dynamic>>[];
+    for (final m in rows) {
+      final map = Map<String, dynamic>.from(m as Map);
+      map['_percent'] = percentByCourse[_courseIdOf(map)] ?? 0;
+      saveRows.add(map);
+    }
+    DiskCache.save('my_courses', saveRows);
+    return result;
+  }
+
+  static String _courseIdOf(Map m) {
+    final c = m['courses'];
+    if (c is Map) return '${c['id'] ?? ''}';
+    return '';
+  }
+
+  static List<Course> _myCoursesFromRows(
+      List rows, Map<String, int> percentByCourse) {
     final result = <Course>[];
     for (final m in rows) {
       final e = Enrollment.fromMap(m);
@@ -349,6 +378,36 @@ class CoursesRepository {
       ));
     }
     return result;
+  }
+
+  /// The device copy of the student's own courses: shown at once on a cold
+  /// start while the live list is still loading.
+  static Future<List<Course>> savedMyCourses() async {
+    final rows = await DiskCache.load('my_courses');
+    if (rows.isEmpty) return const [];
+    final percent = <String, int>{
+      for (final m in rows)
+        _courseIdOf(m): (m['_percent'] as num?)?.toInt() ?? 0,
+    };
+    try {
+      return _myCoursesFromRows(rows, percent);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// The device copy of the whole course list: shown at once on a cold start
+  /// while the live list is still loading.
+  static Future<List<Course>> savedCourses() async {
+    final rows = await DiskCache.load('courses');
+    if (rows.isEmpty) return const [];
+    final out = <Course>[];
+    for (final m in rows) {
+      try {
+        out.add(Course.fromMap(m));
+      } catch (_) {}
+    }
+    return out;
   }
 
   /// One course with its sections and lessons, merged with the current

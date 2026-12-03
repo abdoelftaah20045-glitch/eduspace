@@ -27,6 +27,14 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
   @override
   void initState() {
     super.initState();
+    // The device copy shows the courses straight away on a cold start, before
+    // the network answers; the live list replaces it when it lands.
+    if (_items == null) {
+      CoursesRepository.savedMyCourses().then((saved) {
+        if (!mounted || saved.isEmpty || _items != null) return;
+        setState(() => _items = saved);
+      }).catchError((_) {});
+    }
     if (!_cache.fresh(const Duration(minutes: 5))) _load();
   }
 
