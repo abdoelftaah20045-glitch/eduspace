@@ -80,7 +80,7 @@ class ProfileScreen extends StatelessWidget {
         ],
       ),
       body: FutureBuilder<Map<String, dynamic>?>(
-        initialData: _cached,
+        initialData: _cached ?? ProfileCache.cached,
         future: _load().then((v) {
           _cached = v;
           return v;

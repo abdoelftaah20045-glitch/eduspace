@@ -16,6 +16,7 @@ import 'core/app_state.dart';
 import 'core/config.dart';
 import 'core/integrations.dart';
 import 'core/recovery.dart';
+import 'core/profile_cache.dart';
 import 'core/push_service.dart';
 import 'core/tenant.dart';
 
@@ -53,6 +54,9 @@ Future<void> main() async {
       ),
     );
     await initRecoveryListener();
+    // The name and avatar from the last run, so the header and the profile
+    // page are not blank while the live row loads.
+    await ProfileCache.prime();
     // "Remember me" unticked at the last login: do not keep the session
     // across app restarts.
     final prefs = await SharedPreferences.getInstance();

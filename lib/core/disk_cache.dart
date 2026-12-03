@@ -49,6 +49,13 @@ class DiskCache {
     }
   }
 
+  static Future<void> remove(String name) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.remove(_key(name));
+    } catch (_) {}
+  }
+
   /// Signing out drops the copies saved for that user.
   static Future<void> clear() async {
     try {

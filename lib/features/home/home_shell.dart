@@ -276,6 +276,16 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
   Future<void> _load() => NetStats.scope('home', _loadZ);
 
   Future<void> _loadZ() async {
+    // Name and avatar from the last run, so the header is not empty on a cold
+    // start; the live row replaces them below.
+    final primed = ProfileCache.cached;
+    if (primed != null && _name.isEmpty) {
+      final n = (primed['full_name'] as String? ?? '').trim();
+      if (n.isNotEmpty) {
+        _name = n;
+        _avatarUrl = primed['avatar_url'] as String?;
+      }
+    }
     RemoteUi.load().then((_) {
       if (mounted) setState(() {});
     });

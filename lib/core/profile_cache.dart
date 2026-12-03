@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'disk_cache.dart';
+
 /// The signed-in user's own profile row, fetched once and shared by the
 /// auth gate, Home header and Profile page (kept 2 minutes, dropped after
 /// an edit).
@@ -13,6 +15,29 @@ class ProfileCache {
 
   static void clear() {
     _row = null;
+    // The saved copy goes too, so an edited name or new avatar is not undone
+    // on the next cold start.
+    DiskCache.remove('profile');
+  }
+
+  /// The last profile row known, without waiting for anything: the header and
+  /// the profile page use it on a cold start.
+  static Map<String, dynamic>? get cached => _row;
+
+  /// Fills the memory cache from the copy saved on the device, so the name and
+  /// avatar are on screen before the network answers.
+  static Future<void> prime() async {
+    try {
+      final uid = Supabase.instance.client.auth.currentUser?.id;
+      if (uid == null || _row != null) return;
+      final rows = await DiskCache.load('profile');
+      if (rows.isEmpty) return;
+      if (Supabase.instance.client.auth.currentUser?.id != uid) return;
+      _row = rows.first;
+      _uid = uid;
+      // Deliberately left stale so the live row still replaces it.
+      _at = DateTime.fromMillisecondsSinceEpoch(0);
+    } catch (_) {}
   }
 
   static Future<Map<String, dynamic>?> get() {
@@ -55,6 +80,7 @@ class ProfileCache {
       _row = Map<String, dynamic>.from(r);
       _uid = uid;
       _at = DateTime.now();
+      DiskCache.save('profile', [_row!]);
     }
     return r;
   }
