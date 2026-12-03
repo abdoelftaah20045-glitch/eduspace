@@ -46,28 +46,39 @@ jobs:
           restore-keys: gradle-${{ runner.os }}-
 
       - name: Gradle mirror for Maven Central rate limits
-        # repo.maven.apache.org answers 429 to shared runner IPs some nights,
+        # repo.maven.apache.org answers 429 to shared runner IPs some hours,
         # which kills plugin resolution before anything compiles. Google's
-        # public mirror of Maven Central goes first, and the original
-        # repositories stay after it as a fallback.
+        # public mirror of Maven Central goes first in every repositories
+        # block, and the original repositories stay after it as a fallback.
         run: |
-          python3 - <<'PY'
+          python3 - <<'PY2'
           import sys
-          p = 'android/settings.gradle.kts'
-          s = open(p).read()
           mirror = 'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }'
-          if 'maven-central.storage-download' in s:
-              print('mirror already present')
-              sys.exit(0)
-          i = s.find('pluginManagement {')
-          j = s.find('repositories {', i) if i >= 0 else -1
-          if i < 0 or j < 0:
-              print('pluginManagement repositories block not found')
-              sys.exit(0)
-          k = j + len('repositories {')
-          open(p, 'w').write(s[:k] + '\n        ' + mirror + s[k:])
-          print('mirror added')
-          PY
+          targets = ['android/settings.gradle.kts', 'android/build.gradle.kts']
+          changed = 0
+          for p in targets:
+              try:
+                  s = open(p).read()
+              except FileNotFoundError:
+                  print('missing', p)
+                  continue
+              if 'maven-central.storage-download' in s:
+                  print('mirror already present in', p)
+                  continue
+              out = []
+              added = 0
+              for line in s.splitlines(keepends=True):
+                  out.append(line)
+                  if line.strip() == 'repositories {':
+                      indent = line[:len(line) - len(line.lstrip())] + '    '
+                      out.append(indent + mirror + '\n')
+                      added += 1
+              open(p, 'w').write(''.join(out))
+              print('mirror added to', p, 'blocks:', added)
+              changed += added
+          if changed == 0:
+              print('no repositories block found')
+          PY2
 
       - name: Light launch background (no black screen at start)
         continue-on-error: true
