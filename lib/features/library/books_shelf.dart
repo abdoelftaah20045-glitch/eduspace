@@ -1,5 +1,6 @@
 import '../../core/cached_avatar.dart';
 import '../../core/l10n.dart';
+import '../../core/search_norm.dart';
 import '../../core/net_stats.dart';
 import '../../core/widgets.dart';
 import 'dart:io';
@@ -349,9 +350,10 @@ class _BooksShelfScreenState extends State<BooksShelfScreen> {
       if (_lang != null && _langOf(b) != _lang) return false;
       if (_src != null && b.source != _src) return false;
       if (q.isEmpty) return true;
-      return b.title.toLowerCase().contains(q) ||
-          b.author.toLowerCase().contains(q) ||
-          b.category.toLowerCase().contains(q);
+      // Same matching as the whole-app search: Arabic letter variants match
+      // each other, and an Arabic subject word also finds the English one.
+      final hay = normSearch('${b.title} ${b.author} ${b.category} ${b.description}');
+      return crossLangQueries(q).any(hay.contains);
     }).toList();
     final recent = all.where((b) => _recent.containsKey(b.id)).toList()
       ..sort((a, b) => _recent[b.id]!.compareTo(_recent[a.id]!));

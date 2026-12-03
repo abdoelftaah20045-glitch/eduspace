@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/disk_cache.dart';
+import '../../../core/search_norm.dart';
 import '../../../core/tenant.dart';
 
 class LibraryItem {
@@ -129,7 +130,16 @@ class LibraryRepository {
     final safe = query.replaceAll(',', ' ').replaceAll('(', ' ')
         .replaceAll(')', ' ').trim();
     if (safe.isNotEmpty) {
-      q = q.or('title.ilike.%$safe%,description.ilike.%$safe%');
+      // Same search as the whole-app search box: Arabic letter variants
+      // (أ إ آ ا, ى ي, ة ه) match each other, words may sit apart, and an
+      // Arabic word also finds the English one for a subject.
+      final pats = <String>{
+        for (final a in crossLangQueries(safe))
+          '%${a.replaceAll(RegExp(r'[اهيى]'), '_').replaceAll(' ', '%')}%',
+      };
+      q = q.or([
+        for (final pat in pats) ...['title.ilike.$pat', 'description.ilike.$pat', 'author.ilike.$pat'],
+      ].join(','));
     }
     if (category != null && category.isNotEmpty) {
       q = q.eq('category', category);
