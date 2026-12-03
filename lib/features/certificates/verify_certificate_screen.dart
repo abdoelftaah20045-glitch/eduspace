@@ -82,7 +82,7 @@ class _VerifyCertificateScreenState extends State<VerifyCertificateScreen> {
                     _verify();
                   },
             icon: const Icon(Icons.photo_camera_outlined),
-            label: const Text('مسح QR الشهادة'),
+            label: Text(S.of(context).t('verify_scan')),
           ),
           const SizedBox(height: 8),
           FilledButton.icon(

@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../exams/data/exam_models.dart';
 import '../exams/exam_instructions_screen.dart';
+import '../../core/l10n.dart';
 
 /// Shows the auto-graded exam attached to a lesson (exams.lesson_id), right
 /// under the lesson. Shows nothing when the lesson has no exam, or when the
@@ -49,7 +50,8 @@ class _LessonExamCardState extends State<LessonExamCard> {
       return Card(
         child: ListTile(
           leading: const Icon(Icons.lock_outline),
-          title: const Text('اختبار الدرس', style: TextStyle(fontWeight: FontWeight.w800)),
+          title: Text(S.of(context).t('lesson_exam'),
+              style: const TextStyle(fontWeight: FontWeight.w800)),
           subtitle: Text(widget.lockedText),
         ),
       );
@@ -58,7 +60,8 @@ class _LessonExamCardState extends State<LessonExamCard> {
       color: scheme.primaryContainer,
       child: ListTile(
         leading: Icon(Icons.quiz_outlined, color: scheme.primary),
-        title: const Text('اختبار الدرس', style: TextStyle(fontWeight: FontWeight.w800)),
+        title: Text(S.of(context).t('lesson_exam'),
+            style: const TextStyle(fontWeight: FontWeight.w800)),
         subtitle: Text(e.title),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => Navigator.of(context)

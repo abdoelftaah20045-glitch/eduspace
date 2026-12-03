@@ -75,7 +75,7 @@ class SettingsScreen extends StatelessWidget {
           // S28: my orders and payments.
           ListTile(
             leading: const Icon(Icons.info_outline),
-            title: const Text('طلباتي ومدفوعاتي'),
+            title: Text(S.of(context).t('ord_title')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const MyOrdersScreen()),

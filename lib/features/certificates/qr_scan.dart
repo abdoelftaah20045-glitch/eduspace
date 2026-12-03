@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:zxing2/qrcode.dart';
+import '../../core/l10n.dart';
 
 /// Reads a certificate QR from a photo (phone camera app or gallery) and
 /// returns the certificate number, or null. Pure Dart, free packages only.
@@ -47,11 +48,11 @@ class QrScan {
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
-            title: const Text('تصوير الـ QR بالكاميرا'),
+            title: Text(S.of(ctx).t('qr_camera')),
             onTap: () => Navigator.pop(ctx, ImageSource.camera),
           ),
           ListTile(
-            title: const Text('اختيار صورة من المعرض'),
+            title: Text(S.of(ctx).t('qr_gallery')),
             onTap: () => Navigator.pop(ctx, ImageSource.gallery),
           ),
         ]),
@@ -63,14 +64,14 @@ class QrScan {
       if (f == null) return null;
       final n = decode(await f.readAsBytes());
       if (n == null && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('مقدرتش أقرأ الـ QR. قرّب الكاميرا وخلي الكود واضح وكامل في الصورة.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(S.of(context).t('qr_unreadable'))));
       }
       return n;
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('تعذر فتح الكاميرا أو الصورة')));
+            .showSnackBar(SnackBar(content: Text(S.of(context).t('qr_open_fail'))));
       }
       return null;
     }

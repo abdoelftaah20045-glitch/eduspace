@@ -195,17 +195,22 @@ class _ExamInstructionsScreenState extends State<ExamInstructionsScreen> {
           _rule(s, 'rule_no_pause', Icons.pause_circle_outline),
           _rule(s, 'rule_attempts', Icons.replay_circle_filled_outlined),
           if (_needLesson)
-            const Padding(
-              padding: EdgeInsets.only(top: 12),
-              child: Text('الاختبار بيفتح بعد ما تخلّص فيديو الدرس.',
-                  style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFE53935))),
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(s.t('exam_need_lesson'),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w800, color: Color(0xFFE53935))),
             ),
           if (_retryAt != null)
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Text(
-                  'خلصت محاولاتك. تقدر تحاول تاني الساعة ${_retryAt!.hour.toString().padLeft(2, '0')}:${_retryAt!.minute.toString().padLeft(2, '0')}. راجع الدرس وجرب بعدها.',
-                  style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFE53935))),
+                  s.t('exam_retry_at').replaceFirst(
+                      '{t}',
+                      '${_retryAt!.hour.toString().padLeft(2, '0')}:'
+                      '${_retryAt!.minute.toString().padLeft(2, '0')}'),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w800, color: Color(0xFFE53935))),
             ),
         ],
       ),

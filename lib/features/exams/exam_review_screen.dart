@@ -192,8 +192,9 @@ class _ExamReviewScreenState extends State<ExamReviewScreen> {
                                 !(_attempt?['passed'] as bool? ?? false) &&
                                 q.type != 'essay') ...[
                               const SizedBox(height: 4),
-                              const Text('الإجابة الصحيحة بتظهر بعد ما تنجح في الاختبار.',
-                                  style: TextStyle(fontSize: 12, color: Colors.grey)),
+                              Text(s.t('review_hidden_answer'),
+                                  style: const TextStyle(
+                                      fontSize: 12, color: Colors.grey)),
                             ],
                           ],
                         ),
