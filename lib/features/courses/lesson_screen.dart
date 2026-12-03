@@ -7,6 +7,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../admin/data/admin_repo.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -60,6 +61,32 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
   int? _lastPos;
   DateTime? _lastAt;
   final Set<int> _pending = {};
+
+  /// Watched seconds the server has not accepted yet are also kept on the
+  /// device, so a lost connection does not throw away honest watch time.
+  String get _pendingKey => 'watch_pending_${lesson.id}';
+
+  Future<void> _savePending() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      if (_pending.isEmpty) {
+        await p.remove(_pendingKey);
+      } else {
+        await p.setStringList(
+            _pendingKey, [for (final x in _pending) '$x']);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _loadPending() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      for (final x in p.getStringList(_pendingKey) ?? const <String>[]) {
+        final v = int.tryParse(x);
+        if (v != null) _pending.add(v);
+      }
+    } catch (_) {}
+  }
   Timer? _flushTimer;
   bool _serverTracking = true;
   bool _admin = false;
@@ -158,6 +185,7 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
       }
     } finally {
       _flushing = false;
+      _savePending();
     }
   }
 
@@ -215,6 +243,7 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
     _fallback?.cancel();
     _flushTimer?.cancel();
     _flushWatch();
+    _savePending();
     WidgetsBinding.instance.addPostFrameCallback((_) => aiFabHidden.value--);
     super.dispose();
   }
@@ -228,6 +257,9 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
       if (mounted) setState(() => _admin = v);
     }).catchError((_) {});
     _restoreWatch();
+    _loadPending().then((_) {
+      if (mounted) _flushWatch();
+    });
     _flushTimer = Timer.periodic(const Duration(seconds: 10), (_) => _flushWatch());
     WidgetsBinding.instance.addPostFrameCallback((_) => aiFabHidden.value++);
     _touchProgress();
