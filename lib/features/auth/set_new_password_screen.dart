@@ -47,6 +47,13 @@ class _SetNewPasswordScreenState extends State<SetNewPasswordScreen> {
   }
 
   @override
+  void dispose() {
+    _password.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     return Scaffold(
