@@ -239,7 +239,11 @@ class _CertificateViewScreenState extends State<CertificateViewScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
-                'PDF / share: ${_cert.lang == 'ar' ? 'العربية' : 'English'} (tap a certificate to choose)',
+                S.of(context)
+                    .t('cert_pdf_share')
+                    .replaceAll('{l}', _cert.lang == 'ar'
+                        ? S.of(context).t('lang_arabic')
+                        : S.of(context).t('lang_english')),
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall,
               ),

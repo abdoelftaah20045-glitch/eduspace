@@ -9,7 +9,7 @@ const _known = <List<String>>[
   ['khan academy', 'Khan Academy', 'CC BY-NC-SA'],
 ];
 
-String courseSourceLine(String? note, String? channel) {
+String courseSourceLine(String? note, String? channel, {String? label}) {
   final n = (note ?? '').trim();
   if (n.isNotEmpty) return n;
   final c = (channel ?? '').trim();
@@ -18,7 +18,7 @@ String courseSourceLine(String? note, String? channel) {
   final low = c.toLowerCase();
   for (final k in _known) {
     if (low.contains(k[0])) {
-      return 'المصدر: ${k[1]} · ${k[2]}';
+      return '${label ?? 'المصدر'}: ${k[1]} · ${k[2]}';
     }
   }
   return '';

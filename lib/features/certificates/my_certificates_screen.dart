@@ -135,7 +135,7 @@ class _MyCertificatesScreenState extends State<MyCertificatesScreen> {
                                 const TextStyle(fontWeight: FontWeight.w600),
                           ),
                           subtitle: Text(
-                            '${group.map((x) => x.lang == 'ar' ? 'العربية' : 'English').join(' / ')}  ·  ${c.certificateNumber}\n'
+                            '${group.map((x) => x.lang == 'ar' ? s.t('lang_arabic') : s.t('lang_english')).join(' / ')}  ·  ${c.certificateNumber}\n'
                             '${DateFormat('d MMM y', s.locale.languageCode).format(c.issuedAt)}'
                             '${c.isValid ? '' : ' · ${s.t('status_cancelled')}'}',
                           ),

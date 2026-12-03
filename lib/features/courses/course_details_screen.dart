@@ -443,7 +443,9 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                   ),
                 ]),
               ],
-              if (courseSourceLine(course.sourceNote, course.instructorName).isNotEmpty)
+              if (courseSourceLine(course.sourceNote, course.instructorName,
+                      label: s.t('source_label'))
+                  .isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: InkWell(
@@ -456,8 +458,9 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                                 title: ''))),
                     child: Text(
                         courseSourceUrl(course.sourceNote, course.instructorName).isEmpty
-                            ? courseSourceLine(course.sourceNote, course.instructorName)
-                            : '${courseSourceLine(course.sourceNote, course.instructorName)}\n${courseSourceUrl(course.sourceNote, course.instructorName)}',
+                            ? courseSourceLine(course.sourceNote, course.instructorName,
+                                label: s.t('source_label'))
+                            : '${courseSourceLine(course.sourceNote, course.instructorName, label: s.t('source_label'))}\n${courseSourceUrl(course.sourceNote, course.instructorName)}',
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
