@@ -19,6 +19,7 @@ import '../../core/l10n.dart';
 import '../../core/remote_ui.dart';
 import 'data/course_models.dart';
 import 'data/courses_repo.dart';
+import '../certificates/data/certificates_repo.dart';
 
 /// One lesson. Video resumes from the saved position and reports progress
 /// back to the server; other types open their content and mark complete.
@@ -249,6 +250,7 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
           completed: true, watchedSeconds: _isVideo ? _seen.length : null);
       if (!mounted) return;
       setState(() => _completed = true);
+      _issueCertificateIfDone();
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -260,6 +262,23 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  /// Finishing the last lesson hands the student their certificate right
+  /// away instead of only the next time they open the course page.
+  Future<void> _issueCertificateIfDone() async {
+    try {
+      final mine = await CoursesRepository.fetchMyCourses(fresh: true);
+      final done = mine.any((c) =>
+          c.id == lesson.courseId && (c.progressPercent ?? 0) >= 100);
+      if (!done) return;
+      final details =
+          await CoursesRepository.fetchCourseDetails(lesson.courseId);
+      final cert = await CertificatesRepository.ensureIssued(details);
+      if (cert == null || !mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(S.of(context).t('cert_ready'))));
+    } catch (_) {}
   }
 
   Future<void> _openExternal(String url) async {

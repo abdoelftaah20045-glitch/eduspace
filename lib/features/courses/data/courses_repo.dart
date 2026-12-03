@@ -107,8 +107,9 @@ class CoursesRepository {
 
   static String get _scope => '${_c.auth.currentUser?.id}|${TenantContext.id}';
 
-  static Future<List<Course>> fetchMyCourses() {
+  static Future<List<Course>> fetchMyCourses({bool fresh = false}) {
     _hook();
+    if (fresh) return _fetchMyCoursesRaw();
     if (_mine != null &&
         _mineScope == _scope &&
         DateTime.now().difference(_mineAt).inSeconds < 300) {

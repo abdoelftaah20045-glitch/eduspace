@@ -259,6 +259,7 @@ class S {
     'lesson_files': {'ar': 'ملفات الدرس', 'en': 'Lesson files', 'fr': 'Fichiers de la leçon', 'es': 'Archivos de la lección', 'de': 'Lektionsdateien'},
     'lesson_files_save_first': {'ar': 'احفظ الدرس الأول ثم ارفع الملفات تحته', 'en': 'Save the lesson first, then upload files under it', 'fr': 'Enregistrez d\'abord la leçon, puis ajoutez les fichiers', 'es': 'Guarda primero la lección y luego sube los archivos', 'de': 'Speichere zuerst die Lektion und lade dann Dateien hoch'},
     'preview_video': {'ar': 'معاينة داخل التطبيق', 'en': 'Preview in app', 'fr': 'Aperçu dans l\'app', 'es': 'Vista previa en la app', 'de': 'Vorschau in der App'},
+    'cert_ready': {'ar': 'شهادتك جاهزة، تلاقيها في شهاداتي', 'en': 'Your certificate is ready, it is in My certificates', 'fr': 'Votre certificat est prêt, dans Mes certificats', 'es': 'Tu certificado está listo, en Mis certificados', 'de': 'Dein Zertifikat ist fertig, unter Meine Zertifikate'},
     'cert_settings': {'ar': 'إعدادات الشهادات', 'en': 'Certificate settings', 'fr': 'Paramètres des certificats', 'es': 'Ajustes de certificados', 'de': 'Zertifikatseinstellungen'},
     'cert_scope': {'ar': 'النطاق', 'en': 'Scope', 'fr': 'Portée', 'es': 'Alcance', 'de': 'Geltungsbereich'},
     'cert_all_courses': {'ar': 'كل الكورسات', 'en': 'All courses', 'fr': 'Tous les cours', 'es': 'Todos los cursos', 'de': 'Alle Kurse'},
