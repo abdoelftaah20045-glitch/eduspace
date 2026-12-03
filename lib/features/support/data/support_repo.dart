@@ -1,3 +1,4 @@
+import '../../../core/disk_cache.dart';
 import '../../../core/scoped_cache.dart';
 import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -122,7 +123,25 @@ class SupportRepository {
         .eq('tenant_id', TenantContext.id)
         .order('updated_at', ascending: false)
         .limit(100);
+    // Keep a copy on the device so the list shows at once on a cold start
+    // and when there is no connection.
+    DiskCache.save('tickets', [
+      for (final m in rows) Map<String, dynamic>.from(m as Map),
+    ]);
     return rows.map(SupportTicket.fromMap).toList();
+  }
+
+  /// The device copy of my tickets.
+  static Future<List<SupportTicket>> savedTickets() async {
+    final rows = await DiskCache.load('tickets');
+    if (rows.isEmpty) return const [];
+    final out = <SupportTicket>[];
+    for (final m in rows) {
+      try {
+        out.add(SupportTicket.fromMap(m));
+      } catch (_) {}
+    }
+    return out;
   }
 
   static Future<String> createTicket(

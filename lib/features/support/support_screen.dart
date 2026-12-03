@@ -23,6 +23,13 @@ class _SupportScreenState extends State<SupportScreen> {
   @override
   void initState() {
     super.initState();
+    // The device copy first, then the live list.
+    if (_tickets == null) {
+      SupportRepository.savedTickets().then((saved) {
+        if (!mounted || _tickets != null || saved.isEmpty) return;
+        setState(() => _tickets = saved);
+      }).catchError((_) {});
+    }
     if (!_cache.fresh(const Duration(minutes: 2))) _load();
   }
 
@@ -41,10 +48,11 @@ class _SupportScreenState extends State<SupportScreen> {
         });
       }
     } catch (_) {
-      // A failed load is not "no tickets".
+      // A failed load is not "no tickets", and it does not throw away the
+      // copy already on the device.
       if (mounted) {
         setState(() {
-          _tickets = const [];
+          if (_tickets == null || _tickets!.isEmpty) _tickets = const [];
           _failed = true;
         });
       }
