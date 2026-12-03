@@ -80,6 +80,11 @@ class _TicketScreenState extends State<TicketScreen> {
   @override
   void initState() {
     super.initState();
+    // The device copy of the thread first, then the live one.
+    SupportRepository.savedMessages(widget.ticket.id).then((saved) {
+      if (!mounted || _messages != null || saved.isEmpty) return;
+      setState(() => _messages = saved);
+    }).catchError((_) {});
     _load();
     SharedPreferences.getInstance().then((p) {
       if (mounted && _reply.text.isEmpty) _reply.text = p.getString(_kDraft) ?? '';
@@ -107,10 +112,11 @@ class _TicketScreenState extends State<TicketScreen> {
         });
       }
     } catch (_) {
-      // A failed load must not look like an empty conversation.
+      // A failed load must not look like an empty conversation, and it does
+      // not throw away the copy already on the device.
       if (mounted) {
         setState(() {
-          _messages = const [];
+          if (_messages == null || _messages!.isEmpty) _messages = const [];
           _failed = true;
         });
       }

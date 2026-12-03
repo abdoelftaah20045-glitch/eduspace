@@ -175,6 +175,11 @@ class SupportRepository {
         .eq('ticket_id', ticketId)
         .order('created_at');
     final list = rows.map(SupportMessage.fromMap).toList();
+    // Keep a copy of the thread on the device, so opening a ticket with no
+    // connection still shows the conversation.
+    DiskCache.save('ticket_$ticketId', [
+      for (final m in rows) Map<String, dynamic>.from(m as Map),
+    ]);
     // Oldest first; on equal timestamps the student's message comes first.
     final indexed = list.asMap().entries.toList()
       ..sort((a, b) {
@@ -184,6 +189,19 @@ class SupportRepository {
         return a.key.compareTo(b.key);
       });
     return [for (final e in indexed) e.value];
+  }
+
+  /// The device copy of one ticket's thread.
+  static Future<List<SupportMessage>> savedMessages(String ticketId) async {
+    final rows = await DiskCache.load('ticket_$ticketId');
+    if (rows.isEmpty) return const [];
+    final out = <SupportMessage>[];
+    for (final m in rows) {
+      try {
+        out.add(SupportMessage.fromMap(m));
+      } catch (_) {}
+    }
+    return out;
   }
 
   /// Reply on a ticket. Admins also mark it in_progress and notify the
