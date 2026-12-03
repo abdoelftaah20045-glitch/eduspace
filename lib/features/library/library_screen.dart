@@ -62,6 +62,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   void initState() {
     super.initState();
+    // The device copy first: the list shows the last known items straight
+    // away, then the live list replaces them.
+    if (_items == null) {
+      LibraryRepository.savedItems().then((saved) {
+        if (!mounted || _items != null || saved.isEmpty) return;
+        setState(() => _items = saved);
+      }).catchError((_) {});
+    }
     if (!_cacheItems.fresh(const Duration(minutes: 5))) _load();
     LibraryRepository.fetchCategories()
         .then((cats) {
