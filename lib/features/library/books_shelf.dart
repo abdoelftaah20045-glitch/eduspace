@@ -1,6 +1,7 @@
 import '../../core/cached_avatar.dart';
 import '../../core/l10n.dart';
 import '../../core/net_stats.dart';
+import '../../core/widgets.dart';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -126,6 +127,18 @@ class _BooksShelfScreenState extends State<BooksShelfScreen> {
   @override
   void initState() {
     super.initState();
+    // The device copy puts the books on the shelf straight away; the live
+    // list replaces them when it lands.
+    if (_books == null || _books!.isEmpty) {
+      LibraryRepository.savedItems().then((saved) {
+        if (!mounted || saved.isEmpty) return;
+        if (_books != null && _books!.isNotEmpty) return;
+        setState(() {
+          _books = saved.where((b) => b.kind == 'book').toList();
+          _failed = false;
+        });
+      }).catchError((_) {});
+    }
     _load();
   }
 
@@ -164,10 +177,11 @@ class _BooksShelfScreenState extends State<BooksShelfScreen> {
         });
       }
     } catch (_) {
-      // A failed load is not an empty shelf.
+      // A failed load is not an empty shelf: keep the device copy if it is
+      // already on screen.
       if (mounted) {
         setState(() {
-          _books = const [];
+          _books ??= const [];
           _failed = true;
         });
       }
@@ -384,6 +398,9 @@ class _BooksShelfScreenState extends State<BooksShelfScreen> {
               onRefresh: _load,
               child: CustomScrollView(
                 slivers: [
+                  // Books came from the copy saved on the device: say so.
+                  if (_failed && _books != null && _books!.isNotEmpty)
+                    SliverToBoxAdapter(child: SavedCopyBar(onRetry: _load)),
                   if (langs.length > 1)
                     SliverToBoxAdapter(
                       child: _chips([

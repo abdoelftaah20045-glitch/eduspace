@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/disk_cache.dart';
 import '../../../core/tenant.dart';
 
 class LibraryItem {
@@ -134,7 +135,27 @@ class LibraryRepository {
       q = q.eq('category', category);
     }
     final rows = await q.order('created_at', ascending: false).limit(limit);
+    // Keep a copy on the device so the shelf opens with books on it before
+    // the network answers (and with no internet).
+    if (safe.isEmpty && (category == null || category.isEmpty)) {
+      DiskCache.save(
+          'library', [for (final m in rows) Map<String, dynamic>.from(m)]);
+    }
     return rows.map(LibraryItem.fromMap).toList();
+  }
+
+  /// The device copy of the shelf: shown at once on a cold start while the
+  /// live list is still loading.
+  static Future<List<LibraryItem>> savedItems({int limit = 500}) async {
+    final rows = await DiskCache.load('library');
+    if (rows.isEmpty) return const [];
+    final out = <LibraryItem>[];
+    for (final m in rows.take(limit)) {
+      try {
+        out.add(LibraryItem.fromMap(m));
+      } catch (_) {}
+    }
+    return out;
   }
 
   static Future<Set<String>> fetchCategories() async {
