@@ -55,10 +55,14 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
 
   Future<void> _start() async {
     try {
-      // Retrying must not open a second attempt for the same exam.
-      final attemptId =
-          _attemptId ?? await ExamsRepository.startAttempt(widget.exam.id);
-      final questions = await ExamsRepository.fetchQuestions(widget.exam);
+      // Retrying must not open a second attempt for the same exam, and the
+      // questions do not depend on the attempt: ask for both together.
+      final fAttempt = _attemptId != null
+          ? Future<String>.value(_attemptId!)
+          : ExamsRepository.startAttempt(widget.exam.id);
+      final fQuestions = ExamsRepository.fetchQuestions(widget.exam);
+      final attemptId = await fAttempt;
+      final questions = await fQuestions;
       if (!mounted) return;
       _startedAt = DateTime.now();
       setState(() {
@@ -193,8 +197,16 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _submitting = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
+      // Never leave a student at 0:00 with a failed submit and no way back:
+      // the snackbar itself retries.
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(s.t('generic_error')),
+        duration: const Duration(seconds: 10),
+        action: SnackBarAction(
+          label: s.t('retry'),
+          onPressed: () => _submit(fromTimer: true),
+        ),
+      ));
     }
   }
 
