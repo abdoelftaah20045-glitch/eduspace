@@ -5,8 +5,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/in_app_player.dart';
 import '../../core/storage_urls.dart';
 
 import '../../core/l10n.dart';
@@ -168,7 +168,16 @@ class _AssignmentCardState extends State<_AssignmentCard> {
   Future<void> _openFile(String path) async {
     try {
       final url = await AssignmentsRepository.signedSubmissionUrl(path);
-      await launchUrl(Uri.parse(url), mode: LaunchMode.inAppBrowserView);
+      // Inside the app, like every other document: a PDF or a doc opens in
+      // the app's own viewer instead of a browser tab.
+      final low = url.toLowerCase();
+      var target = url;
+      if (low.contains('.pdf') || low.contains('.doc') || low.contains('.ppt')) {
+        target = 'https://docs.google.com/gview?embedded=1&url=${Uri.encodeComponent(url)}';
+      }
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => InAppPlayerScreen(url: target, title: _fileName ?? '')));
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -286,9 +295,22 @@ class _AssignmentCardState extends State<_AssignmentCard> {
             ),
             if (a.attachmentUrl != null && a.attachmentUrl!.isNotEmpty)
               TextButton.icon(
-                onPressed: () async => launchUrl(
-                    Uri.parse(await resolveStorageUrl(a.attachmentUrl!)),
-                    mode: LaunchMode.inAppBrowserView),
+                onPressed: () async {
+                  final url = await resolveStorageUrl(a.attachmentUrl!);
+                  if (!mounted) return;
+                  // The teacher's attachment opens in the app's viewer too.
+                  final low = url.toLowerCase();
+                  var target = url;
+                  if (low.contains('.pdf') ||
+                      low.contains('.doc') ||
+                      low.contains('.ppt')) {
+                    target =
+                        'https://docs.google.com/gview?embedded=1&url=${Uri.encodeComponent(url)}';
+                  }
+                  await Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) =>
+                          InAppPlayerScreen(url: target, title: a.title)));
+                },
                 icon: const Icon(Icons.attach_file, size: 18),
                 label: Text(s.t('attachment')),
               ),
