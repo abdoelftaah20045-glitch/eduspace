@@ -70,7 +70,16 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
           : ExamsRepository.startAttempt(widget.exam.id);
       final fQuestions = ExamsRepository.fetchQuestions(widget.exam);
       final attemptId = await fAttempt;
-      final questions = await fQuestions;
+      List<ExamQuestion> questions;
+      try {
+        questions = await fQuestions;
+        _saveQuestions(widget.exam.id, questions);
+      } catch (_) {
+        // No connection: the questions kept from the last time this exam was
+        // opened still let the student carry on and hand in.
+        questions = await _savedQuestions(widget.exam.id);
+        if (questions.isEmpty) rethrow;
+      }
       // Answers given before the app closed or the connection dropped come
       // back instead of a blank sheet.
       await _restoreDraft(attemptId);
@@ -152,6 +161,48 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
             }));
       } catch (_) {}
     });
+  }
+
+  /// The questions are kept on the device without any right/wrong flag, so
+  /// an exam already opened can be resumed with no connection.
+  String _qsKey(String examId) => 'exam_qs_$examId';
+
+  Future<void> _saveQuestions(String examId, List<ExamQuestion> qs) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString(
+          _qsKey(examId),
+          jsonEncode([
+            for (final q in qs)
+              {
+                'id': q.id,
+                'type': q.type,
+                'body': q.body,
+                'points': q.points,
+                'bank_id': q.bankId,
+                'question_options': [
+                  for (final o in q.options)
+                    {'id': o.id, 'body': o.body, 'sort_order': o.sortOrder},
+                ],
+              }
+          ]));
+    } catch (_) {}
+  }
+
+  Future<List<ExamQuestion>> _savedQuestions(String examId) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final raw = p.getString(_qsKey(examId));
+      if (raw == null) return const [];
+      final l = jsonDecode(raw);
+      if (l is! List) return const [];
+      return [
+        for (final e in l)
+          if (e is Map) ExamQuestion.fromMap(Map<String, dynamic>.from(e)),
+      ];
+    } catch (_) {
+      return const [];
+    }
   }
 
   Future<void> _restoreDraft(String attemptId) async {
