@@ -1,6 +1,8 @@
 import '../../../core/html_text.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/disk_cache.dart';
+
 import '../../../core/tenant.dart';
 
 class AppNotification {
@@ -86,7 +88,24 @@ class NotificationsRepository {
         .eq('tenant_id', TenantContext.id)
         .order('created_at', ascending: false)
         .limit(limit);
+    // Keep a copy on the device so the bell opens with its list at once.
+    DiskCache.save(
+        'notifications', [for (final m in rows) Map<String, dynamic>.from(m)]);
     return rows.map(AppNotification.fromMap).toList();
+  }
+
+  /// The device copy of this user's notifications: shown at once on a cold
+  /// start while the live list loads.
+  static Future<List<AppNotification>> savedMine({int limit = 50}) async {
+    final rows = await DiskCache.load('notifications');
+    if (rows.isEmpty) return const [];
+    final out = <AppNotification>[];
+    for (final m in rows.take(limit)) {
+      try {
+        out.add(AppNotification.fromMap(m));
+      } catch (_) {}
+    }
+    return out;
   }
 
   static Future<int> unreadCount() async {

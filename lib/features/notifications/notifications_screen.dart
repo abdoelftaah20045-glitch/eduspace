@@ -29,6 +29,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   void initState() {
     super.initState();
+    // The device copy fills the list at once; the live list replaces it.
+    if (_items == null) {
+      NotificationsRepository.savedMine().then((saved) {
+        if (!mounted || saved.isEmpty) return;
+        if (_items != null && _items!.isNotEmpty) return;
+        setState(() => _items = saved);
+      }).catchError((_) {});
+    }
     _load();
     PushService.arrived.addListener(_load);
     _poll = Timer.periodic(const Duration(seconds: 30), (_) => _load());
@@ -61,7 +69,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       // A failed load is not "no notifications".
       if (mounted) {
         setState(() {
-          _items = const [];
+          _items ??= const [];
           _failed = true;
         });
       }

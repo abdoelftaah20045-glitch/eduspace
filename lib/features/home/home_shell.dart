@@ -300,6 +300,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
           _mentorPool = [...saved]..shuffle(rnd);
           _loaded = true;
         });
+        ImgCache.prefetch(_trending.take(24).map((c) => c.coverUrl), max: 24);
       }).catchError((_) {});
     }
     try {
