@@ -247,11 +247,21 @@ class _CoursesScreenState extends State<CoursesScreen> {
       for (final c in merged)
         if ((c.field ?? '').trim().isNotEmpty) c.field!.trim()
     }.toList();
-    var list = merged.where((c) {
-      if (!matchesSearch(_searchController.text,
-          [c.title, c.instructorName, c.field, c.description])) {
-        return false;
+    final typed = _searchController.text;
+    final cross = crossLangQueries(typed);
+    bool hits(Course c) {
+      if (matchesSearch(typed, [c.title, c.instructorName, c.field, c.description])) {
+        return true;
       }
+      if (cross.length <= 1) return false;
+      // An Arabic subject word also finds the English one, and vice versa.
+      final hay = normSearch('${c.title} ${c.instructorName ?? ''} '
+          '${c.field ?? ''} ${c.description ?? ''}');
+      return cross.any(hay.contains);
+    }
+
+    var list = merged.where((c) {
+      if (!hits(c)) return false;
       if (_category.isNotEmpty && (c.field ?? '').trim() != _category) {
         return false;
       }

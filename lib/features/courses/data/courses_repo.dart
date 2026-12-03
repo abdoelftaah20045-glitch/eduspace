@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/disk_cache.dart';
+import '../../../core/search_norm.dart';
 import '../../../core/scoped_cache.dart';
 import '../../../core/tenant.dart';
 import '../../admin/data/admin_repo.dart';
@@ -175,8 +176,17 @@ class CoursesRepository {
         .inFilter('status', ['published', 'draft'])
         .eq('tenant_id', TenantContext.id);
     if (query != null && query.trim().isNotEmpty) {
-      final pattern = '%${query.trim()}%';
-      q = q.or('title.ilike.$pattern,description.ilike.$pattern,field.ilike.$pattern');
+      // Same matching as the search box: Arabic letter variants match each
+      // other, words may sit apart, and an Arabic subject word finds the
+      // English one.
+      final pats = <String>{
+        for (final a in crossLangQueries(query.trim()))
+          '%${a.replaceAll(RegExp(r'[اهيى]'), '_').replaceAll(' ', '%')}%',
+      };
+      q = q.or([
+        for (final pat in pats)
+          ...['title.ilike.$pat', 'description.ilike.$pat', 'field.ilike.$pat'],
+      ].join(','));
     }
     final rows = await q.order('created_at', ascending: false).limit(limit);
     // One entry per course: same id, or the same title and teacher imported
