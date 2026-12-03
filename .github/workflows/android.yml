@@ -200,9 +200,13 @@ jobs:
           # bad partial download poisons the cache for every later try: clear
           # the module cache between attempts and allow up to five tries.
           ok=0
-          for attempt in 1 2 3 4 5; do
+          for attempt in 1 2 3 4 5 6 7; do
             if [ "$attempt" -ge 2 ]; then
-              rm -rf "$HOME/.gradle/caches/modules-2/files-2.1" 2>/dev/null || true
+              # A repository that answered with a network error is disabled for
+              # the rest of the build, and the metadata cache remembers it: drop
+              # all of modules-2, not just the files, and the per-project cache.
+              rm -rf "$HOME/.gradle/caches/modules-2" 2>/dev/null || true
+              rm -rf android/.gradle 2>/dev/null || true
               sleep 90
             fi
             if shorebird patch android --release-version="$RV" --track=stable --allow-asset-diffs --allow-native-diffs \
