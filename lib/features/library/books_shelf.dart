@@ -367,10 +367,10 @@ class _BooksShelfScreenState extends State<BooksShelfScreen> {
         l == 'ar' ? (ar ? 'العربية' : 'Arabic') : (l == 'en' ? (ar ? 'الإنجليزية' : 'English') : l);
     return Scaffold(
       appBar: AppBar(
-        title: Text(ar ? 'المكتبة' : 'Library'),
+        title: Text(S.of(context).t('library_label')),
         actions: [
           IconButton(
-            tooltip: ar ? 'الملفات والمرفقات' : 'Files',
+            tooltip: S.of(context).t('lib_files'),
             icon: const Icon(Icons.folder_open),
             onPressed: () => Navigator.of(context)
                 .push(MaterialPageRoute(builder: (_) => const LibraryScreen())),
@@ -384,7 +384,7 @@ class _BooksShelfScreenState extends State<BooksShelfScreen> {
               controller: _search,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                hintText: ar ? 'ابحث باسم الكتاب أو المؤلف أو المجال' : 'Search books, authors, fields',
+                hintText: S.of(context).t('lib_search_hint'),
                 prefixIcon: const Icon(Icons.search),
                 isDense: true,
               ),
@@ -404,21 +404,21 @@ class _BooksShelfScreenState extends State<BooksShelfScreen> {
                   if (langs.length > 1)
                     SliverToBoxAdapter(
                       child: _chips([
-                        (null, ar ? 'كل اللغات' : 'All languages'),
+                        (null, S.of(context).t('lib_all_langs')),
                         for (final l in langs) (l, langName(l)),
                       ], _lang, (v) => _lang = v),
                     ),
                   if (cats.length > 1)
                     SliverToBoxAdapter(
                       child: _chips([
-                        (null, ar ? 'كل المجالات' : 'All fields'),
+                        (null, S.of(context).t('lib_all_fields')),
                         for (final c in cats) (c, c),
                       ], _cat, (v) => _cat = v),
                     ),
                   if (srcs.length > 1)
                     SliverToBoxAdapter(
                       child: _chips([
-                        (null, ar ? 'كل المصادر' : 'All sources'),
+                        (null, S.of(context).t('lib_all_sources')),
                         for (final s2 in srcs) (s2, s2),
                       ], _src, (v) => _src = v),
                     ),
@@ -427,18 +427,18 @@ class _BooksShelfScreenState extends State<BooksShelfScreen> {
                       SliverToBoxAdapter(child: _featuredBanner(feat)),
                     if (recent.isNotEmpty) ...[
                       SliverToBoxAdapter(
-                          child: _title(ar ? 'تابع القراءة' : 'Continue reading')),
+                          child: _title(S.of(context).t('lib_continue'))),
                       SliverToBoxAdapter(child: _row(recent.take(10).toList())),
                     ],
                     SliverToBoxAdapter(
-                        child: _title(ar ? 'أحدث الكتب' : 'New books')),
+                        child: _title(S.of(context).t('lib_new_books'))),
                     SliverToBoxAdapter(child: _row(all.take(12).toList())),
                     for (final c in cats)
                       ...[
                         SliverToBoxAdapter(
                           child: _title(c,
                               onMore: () => setState(() => _cat = c),
-                              more: ar ? 'عرض الكل' : 'See all'),
+                              more: S.of(context).t('see_all')),
                         ),
                         SliverToBoxAdapter(
                           child: _row(all
@@ -461,14 +461,14 @@ class _BooksShelfScreenState extends State<BooksShelfScreen> {
                                       onPressed: _load,
                                       child: Text(S.of(context).t('retry'))),
                                 ])
-                              : Text(ar ? 'لا توجد كتب بعد' : 'No books yet'),
+                              : Text(S.of(context).t('lib_empty')),
                         ),
                       ),
                   ] else if (shown.isEmpty)
                     SliverFillRemaining(
                       hasScrollBody: false,
                       child: Center(
-                          child: Text(ar ? 'لا توجد نتائج' : 'No results')),
+                          child: Text(S.of(context).t('lib_no_results'))),
                     )
                   else
                     SliverPadding(
@@ -750,7 +750,7 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
     final v = await showDialog<int>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(ar ? 'اذهب إلى صفحة' : 'Go to page'),
+        title: Text(S.of(context).t('lib_go_page')),
         content: TextField(
           controller: c,
           keyboardType: TextInputType.number,
@@ -759,11 +759,11 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
         actions: [
           TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(ar ? 'إلغاء' : 'Cancel')),
+              child: Text(S.of(context).t('cancel'))),
           FilledButton(
               onPressed: () =>
                   Navigator.of(ctx).pop(int.tryParse(c.text.trim())),
-              child: Text(ar ? 'اذهب' : 'Go')),
+              child: Text(S.of(context).t('lib_go'))),
         ],
       ),
     );
@@ -780,8 +780,8 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
           if (_isPdf)
             IconButton(
               tooltip: _offline
-                  ? (ar ? 'إزالة النسخة من الجهاز' : 'Remove offline copy')
-                  : (ar ? 'حفظ على الجهاز للقراءة بدون إنترنت' : 'Save for offline'),
+                  ? S.of(context).t('lib_remove_offline')
+                  : S.of(context).t('lib_save_offline'),
               icon: Icon(_offline ? Icons.offline_pin : Icons.download_outlined),
               onPressed: _toggleOffline,
             ),
@@ -810,7 +810,7 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
                   else
                     const CircularProgressIndicator(),
                   const SizedBox(height: 12),
-                  Text(ar ? 'جاري تحميل الكتاب...' : 'Loading the book...'),
+                  Text(S.of(context).t('lib_loading')),
                 ],
               ),
             )
