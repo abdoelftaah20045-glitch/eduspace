@@ -23,6 +23,17 @@ class _MyCertificatesScreenState extends State<MyCertificatesScreen> {
   @override
   void initState() {
     super.initState();
+    // The device copy fills the page at once; the live list replaces it.
+    if (_certs == null) {
+      CertificatesRepository.savedMine().then((saved) {
+        if (!mounted || saved.isEmpty) return;
+        if (_certs != null && _certs!.isNotEmpty) return;
+        setState(() {
+          _certs = saved;
+          _failed = false;
+        });
+      }).catchError((_) {});
+    }
     if (!_cache.fresh(const Duration(minutes: 5))) _load();
   }
 
@@ -42,7 +53,7 @@ class _MyCertificatesScreenState extends State<MyCertificatesScreen> {
       // A failed load is not "no certificates".
       if (mounted) {
         setState(() {
-          _certs = const [];
+          _certs ??= const [];
           _failed = true;
         });
       }

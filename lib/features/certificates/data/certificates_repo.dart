@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/disk_cache.dart';
+
 import '../../../core/tenant.dart';
 
 import '../../courses/data/courses_repo.dart';
@@ -98,7 +100,24 @@ class CertificatesRepository {
         .eq('user_id', uid)
         .eq('tenant_id', TenantContext.id)
         .order('issued_at', ascending: false);
+    // Keep a copy on the device so My certificates opens with its cards at
+    // once on a cold start.
+    DiskCache.save(
+        'certificates', [for (final m in rows) Map<String, dynamic>.from(m)]);
     return rows.map(Certificate.fromMap).toList();
+  }
+
+  /// The device copy of this student's certificates.
+  static Future<List<Certificate>> savedMine() async {
+    final rows = await DiskCache.load('certificates');
+    if (rows.isEmpty) return const [];
+    final out = <Certificate>[];
+    for (final m in rows) {
+      try {
+        out.add(Certificate.fromMap(m));
+      } catch (_) {}
+    }
+    return out;
   }
 
   /// Issues a certificate for a completed course if none exists yet.

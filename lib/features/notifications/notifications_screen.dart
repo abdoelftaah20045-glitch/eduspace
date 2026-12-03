@@ -39,7 +39,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
     _load();
     PushService.arrived.addListener(_load);
-    _poll = Timer.periodic(const Duration(seconds: 30), (_) => _load());
+    _poll = Timer.periodic(const Duration(seconds: 60), (_) => _load());
   }
 
   Timer? _poll;
