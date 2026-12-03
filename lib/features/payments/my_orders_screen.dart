@@ -2,6 +2,8 @@ import '../../core/scoped_cache.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/l10n.dart';
+
 /// S28: the student's own payment requests (orders) with status and admin note.
 class MyOrdersScreen extends StatefulWidget {
   const MyOrdersScreen({super.key});
@@ -44,17 +46,20 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     }
   }
 
-  static String _status(String s) => switch (s) {
-        'approved' => 'تم القبول',
-        'rejected' => 'مرفوض',
-        _ => 'قيد المراجعة',
-      };
+  static String _status(BuildContext context, String status) {
+    final s = S.of(context);
+    return switch (status) {
+      'approved' => s.t('ord_approved'),
+      'rejected' => s.t('ord_rejected'),
+      _ => s.t('ord_pending'),
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     final rows = _rows;
     return Scaffold(
-      appBar: AppBar(title: const Text('طلباتي ومدفوعاتي')),
+      appBar: AppBar(title: Text(S.of(context).t('ord_title'))),
       body: RefreshIndicator(
         onRefresh: _load,
         child: rows == null
@@ -70,7 +75,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
               ])
             : rows.isEmpty
                 ? ListView(children: const [
-                    Padding(padding: EdgeInsets.all(24), child: Center(child: Text('لا توجد طلبات بعد.')))
+                    Padding(padding: EdgeInsets.all(24), child: Center(child: Text(S.of(context).t('ord_empty'))))
                   ])
                 : ListView.builder(
                     itemCount: rows.length,
@@ -81,6 +86,12 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                       final date = '${r['created_at']}'.split('T').first;
                       final note = '${r['admin_note'] ?? ''}';
                       final coupon = '${r['coupon_code'] ?? ''}';
+                      final st = _status(context, '${r['status']}');
+                      final noLabel = S.of(context).t('ord_number');
+                      final couponLabel = S.of(context).t('ord_coupon');
+                      final line1 = '$noLabel #$no · $date';
+                      final line2 = '$st · ${r['amount']}'
+                          '${coupon.isEmpty ? '' : ' · $couponLabel $coupon'}';
                       return Card(
                         margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                         child: ListTile(
@@ -94,9 +105,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                                       ? Colors.red
                                       : null),
                           title: Text(course, maxLines: 2, overflow: TextOverflow.ellipsis),
-                          subtitle: Text('طلب #$no · $date\n'
-                              '${_status('${r['status']}')} · ${r['amount']}'
-                              '${coupon.isEmpty ? '' : ' · كوبون $coupon'}'
+                          subtitle: Text('$line1\n$line2'
                               '${note.isEmpty ? '' : '\n$note'}'),
                           isThreeLine: true,
                         ),

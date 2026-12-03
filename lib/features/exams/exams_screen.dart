@@ -160,7 +160,7 @@ class _ExamCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (exam.isFinal)
-                        Text('اختبار كبير',
+                        Text(s.t('exam_big'),
                             style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
