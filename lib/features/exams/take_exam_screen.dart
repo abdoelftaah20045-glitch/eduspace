@@ -1,9 +1,11 @@
 import 'exam_result_screen.dart';
 import 'dart:async';
+import 'dart:convert';
 
 import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../ai/ai_fab.dart';
 
 import '../../core/l10n.dart';
@@ -27,6 +29,7 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
   String? _error;
   bool _submitting = false;
   Timer? _timer;
+  Timer? _draftTimer;
   int _secondsLeft = 0;
   DateTime? _deadline;
   DateTime _startedAt = DateTime.now();
@@ -64,6 +67,9 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
       final fQuestions = ExamsRepository.fetchQuestions(widget.exam);
       final attemptId = await fAttempt;
       final questions = await fQuestions;
+      // Answers given before the app closed or the connection dropped come
+      // back instead of a blank sheet.
+      await _restoreDraft(attemptId);
       if (!mounted) return;
       _startedAt = DateTime.now();
       setState(() {
@@ -104,7 +110,64 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
   void dispose() {
     WidgetsBinding.instance.addPostFrameCallback((_) => aiFabHidden.value--);
     _timer?.cancel();
+    _draftTimer?.cancel();
     super.dispose();
+  }
+
+  static String _draftKey(String attemptId) => 'exam_draft_$attemptId';
+
+  /// Saves the answers on the device shortly after each change, so a closed
+  /// app or a dropped connection does not lose them.
+  void _saveDraft() {
+    final id = _attemptId;
+    if (id == null) return;
+    _draftTimer?.cancel();
+    _draftTimer = Timer(const Duration(milliseconds: 400), () async {
+      try {
+        final p = await SharedPreferences.getInstance();
+        await p.setString(
+            _draftKey(id),
+            jsonEncode({
+              'selected': {
+                for (final e in _selected.entries) e.key: e.value.toList()
+              },
+              'texts': _texts,
+              'at': DateTime.now().toIso8601String(),
+            }));
+      } catch (_) {}
+    });
+  }
+
+  Future<void> _restoreDraft(String attemptId) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final raw = p.getString(_draftKey(attemptId));
+      if (raw == null) return;
+      final m = jsonDecode(raw);
+      if (m is! Map) return;
+      final sel = m['selected'];
+      if (sel is Map) {
+        for (final e in sel.entries) {
+          final v = e.value;
+          if (v is List) {
+            _selected['${e.key}'] = {for (final x in v) '$x'};
+          }
+        }
+      }
+      final tx = m['texts'];
+      if (tx is Map) {
+        for (final e in tx.entries) {
+          _texts['${e.key}'] = '${e.value}';
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _clearDraft(String attemptId) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.remove(_draftKey(attemptId));
+    } catch (_) {}
   }
 
   Future<void> _submit({bool fromTimer = false}) async {
@@ -185,6 +248,7 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
           incorrectCount++;
         }
       }
+      await _clearDraft(_attemptId!);
       if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => ExamResultScreen(
@@ -310,7 +374,10 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
                           question: q,
                           selected: _selected,
                           texts: _texts,
-                          onChanged: () => setState(() {}),
+                          onChanged: () {
+                            setState(() {});
+                            _saveDraft();
+                          },
                         );
                       },
                     ),
