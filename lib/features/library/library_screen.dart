@@ -4,7 +4,6 @@ import '../../core/scoped_cache.dart';
 import '../../core/maintenance.dart';
 import 'package:flutter/material.dart';
 import '../../core/pressable.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'books_shelf.dart';
 
 import '../../core/l10n.dart';
@@ -115,9 +114,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Future<void> _open(LibraryItem item) async {
-    await LibraryRepository.bumpDownloads(item.id);
-    final url = await LibraryRepository.resolveUrl(item.fileUrl);
-    await launchUrl(Uri.parse(url), mode: LaunchMode.inAppBrowserView);
+    // Open it in the app's own reader, the same one the shelf uses: it keeps
+    // the page, works offline when saved, and never leaves the app.
+    LibraryRepository.bumpDownloads(item.id);
+    rememberBookOpen(item.id);
+    if (!mounted) return;
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => BookReaderScreen(item: item)));
   }
 
   @override

@@ -189,10 +189,8 @@ class _BooksShelfScreenState extends State<BooksShelfScreen> {
   }
 
   Future<void> _open(LibraryItem b) async {
-    final sp = await SharedPreferences.getInstance();
     _recent[b.id] = DateTime.now().millisecondsSinceEpoch;
-    await sp.setStringList('books_recent',
-        _recent.entries.map((e) => '${e.key}|${e.value}').toList());
+    await rememberBookOpen(b.id);
     LibraryRepository.bumpDownloads(b.id);
     if (!mounted) return;
     await Navigator.of(context)
@@ -536,6 +534,24 @@ class _BookTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Records that a book was opened, so the Home "continue reading" row and the
+/// shelf order follow it. Shared by the shelf and the library list.
+Future<void> rememberBookOpen(String id) async {
+  try {
+    final sp = await SharedPreferences.getInstance();
+    final raw = sp.getStringList('books_recent') ?? const <String>[];
+    final map = <String, int>{};
+    for (final e in raw) {
+      final i = e.lastIndexOf('|');
+      if (i <= 0) continue;
+      map[e.substring(0, i)] = int.tryParse(e.substring(i + 1)) ?? 0;
+    }
+    map[id] = DateTime.now().millisecondsSinceEpoch;
+    await sp.setStringList(
+        'books_recent', map.entries.map((e) => '${e.key}|${e.value}').toList());
+  } catch (_) {}
 }
 
 class BookReaderScreen extends StatefulWidget {
