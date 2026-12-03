@@ -7,6 +7,7 @@ import '../../core/pressable.dart';
 import 'books_shelf.dart';
 
 import '../../core/l10n.dart';
+import '../../core/widgets.dart';
 import 'data/library_repo.dart';
 
 IconData _iconFor(String type) => switch (type) {
@@ -171,6 +172,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
       ),
       body: Column(
         children: [
+          if (_failed && items != null && items.isNotEmpty)
+            SavedCopyBar(onRetry: _load),
           if (_categories.isNotEmpty)
             SizedBox(
               height: 48,

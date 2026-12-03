@@ -109,7 +109,7 @@ _cache.set([...exams.where((e) => e.isFinal), ...exams.where((e) => !e.isFinal)]
     final exams = _exams;
     return Scaffold(
       appBar: AppBar(title: Text(s.t('tab_exams'))),
-      body: _error != null
+      body: _error != null && (exams == null || exams.isEmpty)
           ? Center(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Text(s.t('generic_error')),
@@ -120,6 +120,8 @@ _cache.set([...exams.where((e) => e.isFinal), ...exams.where((e) => !e.isFinal)]
           : exams == null
               ? const Center(child: CircularProgressIndicator())
               : Column(children: [
+                  if (_error != null && exams.isNotEmpty)
+                    SavedCopyBar(onRetry: _load),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
                     child: TextField(
