@@ -2,9 +2,9 @@ import '../../core/net_stats.dart';
 import 'package:flutter/material.dart';
 import '../../core/tenant.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/cached_avatar.dart';
+import '../../core/in_app_player.dart';
 import '../../core/l10n.dart';
 import '../../core/remote_ui.dart';
 import '../certificates/my_certificates_screen.dart';
@@ -69,7 +69,11 @@ Future<void> openHomeLink(BuildContext context, String? link) async {
       }
     }
   } else if (l.startsWith('http')) {
-    await launchUrl(Uri.parse(l), mode: LaunchMode.inAppBrowserView);
+    // Inside the app, like every other link: no browser tab.
+    if (context.mounted) {
+      await Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => InAppPlayerScreen(url: l, title: '')));
+    }
     return;
   }
   if (page != null && context.mounted) {

@@ -4,12 +4,12 @@ import '../../core/maintenance.dart';
 import 'price_view.dart';
 import '../home/home_widgets.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../core/course_source.dart';
 import 'lesson_exam_card.dart';
 
 import '../payments/payment_screen.dart';
 import '../discussion/discussion_screen.dart';
+import '../../core/in_app_player.dart';
 import '../../core/l10n.dart';
 import '../../core/remote_ui.dart';
 import '../../core/paid_courses.dart';
@@ -449,9 +449,11 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                   child: InkWell(
                     onTap: courseSourceUrl(course.sourceNote, course.instructorName).isEmpty
                         ? null
-                        : () => launchUrl(
-                            Uri.parse(courseSourceUrl(course.sourceNote, course.instructorName)),
-                            mode: LaunchMode.inAppBrowserView),
+                        : () => Navigator.of(context).push(MaterialPageRoute(
+                            builder: (_) => InAppPlayerScreen(
+                                url: courseSourceUrl(
+                                    course.sourceNote, course.instructorName),
+                                title: ''))),
                     child: Text(
                         courseSourceUrl(course.sourceNote, course.instructorName).isEmpty
                             ? courseSourceLine(course.sourceNote, course.instructorName)
