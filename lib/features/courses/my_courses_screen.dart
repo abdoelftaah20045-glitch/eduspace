@@ -5,6 +5,7 @@ import '../../core/maintenance.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/l10n.dart';
+import '../../core/search_norm.dart';
 import '../../core/widgets.dart';
 import 'course_details_screen.dart';
 import 'data/course_models.dart';
@@ -22,6 +23,26 @@ class MyCoursesScreen extends StatefulWidget {
 class _MyCoursesScreenState extends State<MyCoursesScreen> {
   static final _cache = ScopedCache<List<Course>>();
   List<Course>? _items = _cache.get();
+  final _search = TextEditingController();
+  String _q = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  /// Search over the student's own courses, with the same letter-variant and
+  /// cross-language matching as the rest of the app.
+  bool _hits(Course c) {
+    if (_q.trim().isEmpty) return true;
+    if (matchesSearch(_q, [c.title, c.instructorName, c.field])) return true;
+    final cross = crossLangQueries(_q);
+    if (cross.length <= 1) return false;
+    final hay = normSearch(
+        '${c.title} ${c.instructorName ?? ''} ${c.field ?? ''}');
+    return cross.any(hay.contains);
+  }
   bool _failed = false;
   int _tab = 0;
 
@@ -120,6 +141,7 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
         ? <Course>[]
         : all.where((c) {
             final p = c.progressPercent ?? 0;
+            if (!_hits(c)) return false;
             return _tab == 0 || (_tab == 1 ? p < 100 : p >= 100);
           }).toList();
     final tabs = [s.t('mc_all'), s.t('mc_ongoing'), s.t('mc_completed')];
@@ -157,6 +179,20 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
                 ),
               ),
           ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+          child: TextField(
+            controller: _search,
+            onChanged: (v) => setState(() => _q = v),
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              isDense: true,
+              hintText: s.t('mc_search'),
+              border: const OutlineInputBorder(),
+            ),
+          ),
         ),
         if (_failed && all != null) SavedCopyBar(onRetry: _load),
         Expanded(

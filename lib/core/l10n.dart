@@ -876,6 +876,7 @@ class S {
     'lang_arabic': {'ar': 'العربية', 'en': 'Arabic', 'fr': 'Arabe', 'es': 'Árabe', 'de': 'Arabisch'},
     'lang_english': {'ar': 'الإنجليزية', 'en': 'English', 'fr': 'Anglais', 'es': 'Inglés', 'de': 'Englisch'},
     'exams_search': {'ar': 'ابحث في الاختبارات', 'en': 'Search exams', 'fr': 'Rechercher un examen', 'es': 'Buscar exámenes', 'de': 'Prüfungen suchen'},
+    'mc_search': {'ar': 'ابحث في كورساتي', 'en': 'Search my courses', 'fr': 'Rechercher dans mes cours', 'es': 'Buscar en mis cursos', 'de': 'Meine Kurse durchsuchen'},
     'ord_title': {'ar': 'طلباتي ومدفوعاتي', 'en': 'My orders and payments', 'fr': 'Mes commandes et paiements', 'es': 'Mis pedidos y pagos', 'de': 'Meine Bestellungen und Zahlungen'},
     'ord_approved': {'ar': 'تم القبول', 'en': 'Approved', 'fr': 'Approuvé', 'es': 'Aprobado', 'de': 'Angenommen'},
     'ord_rejected': {'ar': 'مرفوض', 'en': 'Rejected', 'fr': 'Refusé', 'es': 'Rechazado', 'de': 'Abgelehnt'},
