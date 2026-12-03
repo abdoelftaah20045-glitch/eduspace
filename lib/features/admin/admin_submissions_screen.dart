@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/attachment_viewer.dart';
 import '../../core/l10n.dart';
 import '../assignments/data/assignments_repo.dart';
 
@@ -163,8 +164,13 @@ class _AdminSubmissionsScreenState extends State<AdminSubmissionsScreen> {
                                   onPressed: () async {
                                     final url = await AssignmentsRepository
                                         .signedSubmissionUrl(sub.filePath!);
-                                    await launchUrl(Uri.parse(url),
-                                        mode: LaunchMode.inAppBrowserView);
+                                    if (!mounted) return;
+                                    // A student's file is private: the app
+                                    // reads it itself and draws a PDF on the
+                                    // device instead of opening a browser.
+                                    openAttachment(context,
+                                        url: url,
+                                        title: sub.filePath!.split('/').last);
                                   },
                                   icon: const Icon(Icons.attach_file,
                                       size: 18),

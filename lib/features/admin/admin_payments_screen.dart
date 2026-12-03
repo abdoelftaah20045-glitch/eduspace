@@ -2,8 +2,8 @@ import '../../core/admin_search.dart';
 import '../../core/search_norm.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/attachment_viewer.dart';
 import '../../core/l10n.dart';
 import '../../core/tenant.dart';
 
@@ -100,7 +100,9 @@ class _RequestsTabState extends State<_RequestsTab> {
   Future<void> _receipt(String path) async {
     try {
       final url = await _c.storage.from('receipts').createSignedUrl(path, 600);
-      await launchUrl(Uri.parse(url), mode: LaunchMode.inAppBrowserView);
+      if (!mounted) return;
+      // A payment receipt is private: read it in the app, not a browser.
+      openAttachment(context, url: url, title: path.split('/').last);
     } catch (_) {}
   }
 
