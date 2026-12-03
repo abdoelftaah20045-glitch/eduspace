@@ -2,8 +2,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/in_app_player.dart';
 import '../../core/l10n.dart';
 import 'data/support_repo.dart';
 import 'ticket_student_card.dart';
@@ -47,7 +47,15 @@ class _TicketScreenState extends State<TicketScreen> {
   Future<void> _openAttachment(String path) async {
     try {
       final url = await SupportRepository.signedAttachmentUrl(path);
-      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      if (!mounted) return;
+      // Inside the app, never the system browser.
+      final low = url.toLowerCase();
+      final target = (low.contains('.pdf') || low.contains('.doc') ||
+              low.contains('.ppt'))
+          ? 'https://docs.google.com/gview?embedded=1&url=${Uri.encodeComponent(url)}'
+          : url;
+      await Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => InAppPlayerScreen(url: target, title: '')));
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

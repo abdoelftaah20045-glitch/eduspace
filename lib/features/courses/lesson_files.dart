@@ -1,8 +1,8 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/in_app_player.dart';
 import '../../core/l10n.dart';
 import '../../core/offline_store.dart';
 import '../../core/storage_urls.dart';
@@ -76,7 +76,15 @@ class _LessonFilesState extends State<LessonFiles> {
 
   Future<void> _open(String url) async {
     final u = await resolveStorageUrl(url);
-    await launchUrl(Uri.parse(u), mode: LaunchMode.inAppBrowserView);
+    if (!mounted) return;
+    // Inside the app: PDF and office files through the embedded viewer.
+    final low = u.toLowerCase();
+    final target = (low.contains('.pdf') || low.contains('.doc') ||
+            low.contains('.ppt'))
+        ? 'https://docs.google.com/gview?embedded=1&url=${Uri.encodeComponent(u)}'
+        : u;
+    await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => InAppPlayerScreen(url: target, title: '')));
   }
 
   final Set<String> _saved = {};

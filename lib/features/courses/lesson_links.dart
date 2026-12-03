@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+
+import '../../core/in_app_player.dart';
 import '../../core/l10n.dart';
 
 final RegExp _urlRe = RegExp(r'https?://[^\s<>"\u200f\u200e]+', caseSensitive: false);
@@ -17,9 +18,12 @@ List<String> extractLinks(String text) {
   return out;
 }
 
-Future<void> _open(String u) async {
+/// Opens a lesson link inside the app: video links play in the app's own
+/// player, anything else in the in-app browser.
+Future<void> _open(BuildContext context, String u) async {
   try {
-    await launchUrl(Uri.parse(u), mode: LaunchMode.inAppBrowserView);
+    await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => InAppPlayerScreen(url: u, title: '')));
   } catch (_) {}
 }
 
@@ -55,7 +59,7 @@ class LessonDescription extends StatelessWidget {
         const SizedBox(height: 6),
         for (final u in links)
           InkWell(
-            onTap: () => _open(u),
+            onTap: () => _open(context, u),
             child: Container(
               margin: const EdgeInsets.only(bottom: 6),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
