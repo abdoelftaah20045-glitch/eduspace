@@ -1,3 +1,4 @@
+import '../../../core/disk_cache.dart';
 import '../../../core/scoped_cache.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -69,47 +70,88 @@ class ExamsRepository {
     for (final a in attempts) {
       byExam.putIfAbsent(a['exam_id'] as String, () => []).add(a);
     }
-    return rows.map((m) {
-      final exam = Exam.fromMap(m);
-      final all = byExam[exam.id] ?? const [];
-      // A started-but-not-handed-in attempt is not a used attempt; it is the
-      // one the card offers to continue.
-      final mine = [
-        for (final a in all)
-          if ('${a['status']}' != 'in_progress') a
-      ];
-      final open = all.length > mine.length;
-      double? best;
-      double? bestMax;
-      for (final a in mine) {
-        final score = (a['score'] as num?)?.toDouble();
-        if (score != null && (best == null || score > best)) {
-          best = score;
-          bestMax = (a['max_score'] as num?)?.toDouble();
-        }
+    // Keep the main exams tab on the device: the next cold start shows it
+    // before the network answers, and when there is no network at all.
+    if (!lessonQuizzes) {
+      DiskCache.save('exams', [
+        for (final m in rows)
+          if (m is Map)
+            {
+              'row': Map<String, dynamic>.from(m),
+              'att': byExam['${m['id']}'] ?? const [],
+            }
+      ]);
+    }
+    return [
+      for (final m in rows)
+        _buildExam(Map<String, dynamic>.from(m as Map),
+            byExam['${m['id']}'] ?? const []),
+    ];
+  }
+
+  /// One exam with the current user's attempt state folded in.
+  static Exam _buildExam(
+      Map<String, dynamic> m, List<Map<String, dynamic>> all) {
+    final exam = Exam.fromMap(m);
+    // A started-but-not-handed-in attempt is not a used attempt; it is the
+    // one the card offers to continue.
+    final mine = [
+      for (final a in all)
+        if ('${a['status']}' != 'in_progress') a
+    ];
+    final open = all.length > mine.length;
+    double? best;
+    double? bestMax;
+    for (final a in mine) {
+      final score = (a['score'] as num?)?.toDouble();
+      if (score != null && (best == null || score > best)) {
+        best = score;
+        bestMax = (a['max_score'] as num?)?.toDouble();
       }
-      return Exam(
-        id: exam.id,
-        title: exam.title,
-        description: exam.description,
-        courseId: exam.courseId,
-        durationMinutes: exam.durationMinutes,
-        passGrade: exam.passGrade,
-        maxAttempts: exam.maxAttempts,
-        shuffleQuestions: exam.shuffleQuestions,
-        status: exam.status,
-        availableFrom: exam.availableFrom,
-        availableUntil: exam.availableUntil,
-        attemptCount: mine.length,
-        hasOpenAttempt: open,
-        bestScore: best,
-        bestMaxScore: bestMax,
-        imageUrl: exam.imageUrl,
-        certificateEnabled: exam.certificateEnabled,
-        certificatePercent: exam.certificatePercent,
-        isFinal: exam.isFinal,
-      );
-    }).toList();
+    }
+    return Exam(
+      id: exam.id,
+      title: exam.title,
+      description: exam.description,
+      courseId: exam.courseId,
+      durationMinutes: exam.durationMinutes,
+      passGrade: exam.passGrade,
+      maxAttempts: exam.maxAttempts,
+      shuffleQuestions: exam.shuffleQuestions,
+      status: exam.status,
+      availableFrom: exam.availableFrom,
+      availableUntil: exam.availableUntil,
+      attemptCount: mine.length,
+      hasOpenAttempt: open,
+      bestScore: best,
+      bestMaxScore: bestMax,
+      imageUrl: exam.imageUrl,
+      certificateEnabled: exam.certificateEnabled,
+      certificatePercent: exam.certificatePercent,
+      isFinal: exam.isFinal,
+    );
+  }
+
+  /// The device copy of the exams tab: shown at once on a cold start while
+  /// the live list is still loading.
+  static Future<List<Exam>> savedExams() async {
+    final rows = await DiskCache.load('exams');
+    if (rows.isEmpty) return const [];
+    final out = <Exam>[];
+    for (final m in rows) {
+      try {
+        final row = m['row'];
+        if (row is! Map) continue;
+        final att = m['att'];
+        final attempts = <Map<String, dynamic>>[
+          if (att is List)
+            for (final a in att)
+              if (a is Map) Map<String, dynamic>.from(a)
+        ];
+        out.add(_buildExam(Map<String, dynamic>.from(row), attempts));
+      } catch (_) {}
+    }
+    return out;
   }
 
   /// The exam's questions in order (shuffled if the exam says so).

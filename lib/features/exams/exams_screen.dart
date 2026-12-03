@@ -28,6 +28,19 @@ class _ExamsScreenState extends State<ExamsScreen> {
   @override
   void initState() {
     super.initState();
+    // The device copy first: the tab shows the last known exams straight
+    // away, then the live list replaces them.
+    if (_exams == null) {
+      ExamsRepository.savedExams().then((saved) {
+        if (!mounted || _exams != null || saved.isEmpty) return;
+        setState(() {
+          _exams = [
+            ...saved.where((e) => e.isFinal),
+            ...saved.where((e) => !e.isFinal),
+          ];
+        });
+      }).catchError((_) {});
+    }
     if (!_cache.fresh(const Duration(minutes: 5))) _load();
   }
 
