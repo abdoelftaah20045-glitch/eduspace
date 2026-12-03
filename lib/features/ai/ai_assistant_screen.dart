@@ -106,6 +106,13 @@ class _AiChatPanelState extends State<AiChatPanel> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _toEnd());
   }
 
+  @override
+  void dispose() {
+    _c.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
   void _toEnd() {
     if (_scroll.hasClients) {
       _scroll.animateTo(_scroll.position.maxScrollExtent + 300,
