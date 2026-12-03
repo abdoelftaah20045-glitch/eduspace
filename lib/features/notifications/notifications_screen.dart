@@ -127,6 +127,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return rows;
   }
 
+  /// A few notifications are written by the app itself with a fixed title in
+  /// the sender's language; those get the reader's language instead.
+  String _title(S s, String raw) {
+    switch (raw.trim()) {
+      case 'تم تقييم تكليفك':
+        return s.t('notif_graded');
+      case 'رد جديد من الدعم':
+        return s.t('notif_support_reply');
+    }
+    return raw;
+  }
+
   Widget _tile(AppNotification n, S s, ThemeData theme) {
     final (color, icon) = _styleFor(n.type);
     return Material(
@@ -141,7 +153,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               color: n.isRead ? Colors.grey : color, size: 20),
         ),
         title: Text(
-          n.title,
+          _title(s, n.title),
           style: TextStyle(
               fontWeight: n.isRead ? FontWeight.normal : FontWeight.bold),
         ),
@@ -195,7 +207,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(n.title, style: theme.textTheme.titleLarge),
+                    Text(_title(s, n.title),
+                        style: theme.textTheme.titleLarge),
                     const SizedBox(height: 8),
                     if (n.images.isNotEmpty) ...[
                       ImageCarousel(urls: n.images),
