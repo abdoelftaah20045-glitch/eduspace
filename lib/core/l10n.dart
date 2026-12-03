@@ -875,6 +875,7 @@ class S {
     'ai_down': {'ar': 'المساعد مش متاح دلوقتي. جرّب تاني بعد شوية.', 'en': 'The assistant is not available right now. Try again in a little while.', 'fr': 'L\'assistant n\'est pas disponible pour le moment. Réessayez plus tard.', 'es': 'El asistente no está disponible ahora. Inténtalo de nuevo más tarde.', 'de': 'Der Assistent ist gerade nicht verfügbar. Versuch es später noch einmal.'},
     'lang_arabic': {'ar': 'العربية', 'en': 'Arabic', 'fr': 'Arabe', 'es': 'Árabe', 'de': 'Arabisch'},
     'lang_english': {'ar': 'الإنجليزية', 'en': 'English', 'fr': 'Anglais', 'es': 'Inglés', 'de': 'Englisch'},
+    'exams_search': {'ar': 'ابحث في الاختبارات', 'en': 'Search exams', 'fr': 'Rechercher un examen', 'es': 'Buscar exámenes', 'de': 'Prüfungen suchen'},
     'ord_title': {'ar': 'طلباتي ومدفوعاتي', 'en': 'My orders and payments', 'fr': 'Mes commandes et paiements', 'es': 'Mis pedidos y pagos', 'de': 'Meine Bestellungen und Zahlungen'},
     'ord_approved': {'ar': 'تم القبول', 'en': 'Approved', 'fr': 'Approuvé', 'es': 'Aprobado', 'de': 'Angenommen'},
     'ord_rejected': {'ar': 'مرفوض', 'en': 'Rejected', 'fr': 'Refusé', 'es': 'Rechazado', 'de': 'Abgelehnt'},

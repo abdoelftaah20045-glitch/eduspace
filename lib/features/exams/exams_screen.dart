@@ -6,6 +6,7 @@ import '../../core/pressable.dart';
 
 import '../../core/cached_avatar.dart';
 import '../../core/l10n.dart';
+import '../../core/search_norm.dart';
 import '../../core/widgets.dart';
 import 'data/exam_models.dart';
 import 'data/exams_repo.dart';
@@ -24,6 +25,28 @@ class _ExamsScreenState extends State<ExamsScreen> {
   static final _cache = ScopedCache<List<Exam>>();
   List<Exam>? _exams = _cache.get();
   String? _error;
+  final _search = TextEditingController();
+  String _q = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  /// The exams the search box keeps: title or description, with the same
+  /// letter-variant and cross-language matching as the rest of the app.
+  List<Exam> _filtered(List<Exam> items) {
+    if (_q.trim().isEmpty) return items;
+    final cross = crossLangQueries(_q);
+    return [
+      for (final e in items)
+        if (matchesSearch(_q, [e.title, e.description]) ||
+            (cross.length > 1 &&
+                cross.any(normSearch('${e.title} ${e.description ?? ''}').contains)))
+          e
+    ];
+  }
 
   @override
   void initState() {
@@ -94,7 +117,23 @@ _cache.set([...exams.where((e) => e.isFinal), ...exams.where((e) => !e.isFinal)]
             )
           : exams == null
               ? const Center(child: CircularProgressIndicator())
-              : _list(s, exams),
+              : Column(children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                    child: TextField(
+                      controller: _search,
+                      onChanged: (v) => setState(() => _q = v),
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(Icons.search),
+                        isDense: true,
+                        hintText: s.t('exams_search'),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  Expanded(child: _list(s, _filtered(exams))),
+                ]),
     );
   }
 }
