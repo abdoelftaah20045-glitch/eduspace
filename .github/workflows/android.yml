@@ -33,6 +33,18 @@ jobs:
       - name: Generate Android platform files
         run: flutter create --platforms=android --project-name eduspace_app .
 
+      - name: Cache Gradle downloads
+        # Keeps the plugin and dependency artifacts from a previous successful
+        # run, so a flaky plugin portal does not fail a release that built fine
+        # an hour earlier.
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+          restore-keys: gradle-${{ runner.os }}-
+
       - name: Gradle mirror for Maven Central rate limits
         # repo.maven.apache.org answers 429 to shared runner IPs some nights,
         # which kills plugin resolution before anything compiles. Google's
@@ -205,7 +217,7 @@ jobs:
               # A repository that answered with a network error is disabled for
               # the rest of the build, and the metadata cache remembers it: drop
               # all of modules-2, not just the files, and the per-project cache.
-              rm -rf "$HOME/.gradle/caches/modules-2" 2>/dev/null || true
+              rm -rf "$HOME/.gradle/caches/modules-2/files-2.1" 2>/dev/null || true
               rm -rf android/.gradle 2>/dev/null || true
               sleep 90
             fi
