@@ -30,6 +30,13 @@ class _LivesScreenState extends State<LivesScreen> {
   @override
   void initState() {
     super.initState();
+    // The device copy first, then the live list.
+    if (_all == null) {
+      LivesRepository.savedAll().then((saved) {
+        if (!mounted || _all != null || saved.isEmpty) return;
+        setState(() => _all = saved);
+      }).catchError((_) {});
+    }
     _load();
   }
 

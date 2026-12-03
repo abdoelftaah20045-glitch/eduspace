@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/disk_cache.dart';
 import '../../../core/tenant.dart';
 
 class LiveSession {
@@ -128,7 +129,25 @@ class LivesRepository {
         .eq('tenant_id', TenantContext.id)
         .order('starts_at', ascending: false)
         .limit(limit);
+    // Keep a copy on the device so the list shows at once on a cold start
+    // and when there is no connection.
+    DiskCache.save('lives', [
+      for (final m in rows) Map<String, dynamic>.from(m as Map),
+    ]);
     return rows.map(LiveSession.fromMap).toList();
+  }
+
+  /// The device copy of the live sessions list.
+  static Future<List<LiveSession>> savedAll() async {
+    final rows = await DiskCache.load('lives');
+    if (rows.isEmpty) return const [];
+    final out = <LiveSession>[];
+    for (final m in rows) {
+      try {
+        out.add(LiveSession.fromMap(m));
+      } catch (_) {}
+    }
+    return out;
   }
 
   static Future<String> create(Map<String, dynamic> values) async {
