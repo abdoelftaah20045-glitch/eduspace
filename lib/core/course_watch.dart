@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -7,6 +8,7 @@ import 'package:workmanager/workmanager.dart';
 
 import 'bg_guard.dart';
 import 'config.dart';
+import 'l10n.dart';
 
 const _taskName = 'deki_course_watch';
 const _lastKey = 'course_watch_last_ts';
@@ -77,15 +79,21 @@ class CourseWatch {
     final list = rows as List;
     if (list.isEmpty) return;
     var newest = last;
+    // This runs in a background isolate, so the app's language is read from
+    // the device instead of the screen: the notice arrives in the language
+    // the person chose.
+    final ui = _uiText(prefs);
     if (list.length <= 3) {
       for (final r in list) {
         final m = r as Map;
-        await BgGuard.notify(
-            5000 + ('${m['id']}'.hashCode & 0xffff), 'كورس جديد / New course', '${m['body'] ?? ''}');
+        await BgGuard.notify(5000 + ('${m['id']}'.hashCode & 0xffff),
+            ui.t('notif_new_course'), '${m['body'] ?? ''}');
       }
     } else {
-      await BgGuard.notify(5000, 'كورسات جديدة / New courses',
-          '${list.length} كورس جديد / new courses');
+      await BgGuard.notify(
+          5000,
+          ui.t('notif_new_courses').replaceAll('{n}', '${list.length}'),
+          '${list.length} ${ui.t('notif_new_course')}');
     }
     for (final r in list) {
       final c = '${(r as Map)['created_at']}';
@@ -93,4 +101,12 @@ class CourseWatch {
     }
     await prefs.setString(_lastKey, newest);
   }
+}
+
+/// The app's language as saved on the device. This runs in a background
+/// isolate where the app's own state is not loaded.
+S _uiText(SharedPreferences prefs) {
+  final code = prefs.getString('locale') ?? 'ar';
+  final ok = S.supportedLocales.any((l) => l.languageCode == code);
+  return S(Locale(ok ? code : 'ar'));
 }
