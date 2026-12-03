@@ -401,7 +401,10 @@ class _CoursesScreenState extends State<CoursesScreen> {
           if (list.isEmpty)
             Padding(
               padding: const EdgeInsets.all(32),
-              child: Center(child: Text(s.t('no_courses'))),
+              child: Center(
+                  child: Text(typed.trim().isEmpty
+                      ? s.t('no_courses')
+                      : s.t('lib_no_results'))),
             ),
           for (var i = 0; i < list.length && i < _shown; i++)
             FadeSlideIn(

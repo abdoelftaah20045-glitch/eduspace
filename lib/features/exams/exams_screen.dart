@@ -89,7 +89,9 @@ _cache.set([...exams.where((e) => e.isFinal), ...exams.where((e) => !e.isFinal)]
       MaintenanceGate(pageKey: 'exams', child: Builder(builder: _mtBuild));
 
   Widget _list(S s, List<Exam> items) => items.isEmpty
-      ? Center(child: Text(s.t('no_exams')))
+      ? Center(
+          child: Text(
+              _q.trim().isEmpty ? s.t('no_exams') : s.t('lib_no_results')))
       : RefreshIndicator(
           onRefresh: _load,
           child: ListView.builder(
