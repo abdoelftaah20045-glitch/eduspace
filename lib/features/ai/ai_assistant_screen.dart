@@ -138,25 +138,24 @@ class _AiChatPanelState extends State<AiChatPanel> {
       final data = res.data;
       if (data is Map && (data['text'] ?? '').toString().isNotEmpty) {
         reply = data['text'].toString();
-      } else if (data is Map && data['error'] == 'no_key') {
-        reply = 'مفتاح Gemini (GEMINI_API_KEY) مش متسجل في Supabase Secrets، أو اتسجل بعد نشر الدالة. احفظه تاني وأعد نشر الدالة (Deploy).';
-      } else if (data is Map && data['error'] == 'gemini') {
-        reply = 'المفتاح موجود لكن Gemini رفض الطلب: ${data['detail']}';
       } else if (data is Map && data['error'] != null) {
-        reply = 'خطأ في الدالة: ${data['error']}';
+        // Setup faults (missing key, upstream rejection) are for the admin,
+        // not for the student: log the detail, show a plain message.
+        debugPrint('ai-assistant error: ${data['error']} ${data['detail'] ?? ''}');
+        reply = s.t('ai_down');
       } else {
         reply = s.t('ai_not_ready');
       }
     } on FunctionException catch (e) {
+      debugPrint('ai-assistant invoke failed: ${e.status} ${e.details ?? ''}');
       reply = e.status == 429
-          ? 'بعتّ أسئلة كتير في وقت قصير. استنى دقيقة وجرّب تاني.'
+          ? s.t('ai_rate')
           : e.status == 401
-              ? 'لازم تسجّل دخول تاني عشان تستخدم المساعد.'
-              : e.status == 404
-          ? 'الدالة ai-assistant مش موجودة في Supabase. اتأكد إن اسمها بالظبط ai-assistant وإنها اتعملها Deploy.'
-          : 'الدالة رجّعت خطأ (${e.status}): ${e.details ?? ''}';
+              ? s.t('ai_signin')
+              : s.t('ai_down');
     } catch (e) {
-      reply = 'تعذر الوصول للمساعد: $e';
+      debugPrint('ai-assistant failed: $e');
+      reply = s.t('ai_down');
     }
     if (!mounted) return;
     setState(() {
