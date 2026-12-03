@@ -6,6 +6,7 @@ import '../ai/ai_assistant_screen.dart';
 import '../leaderboard/leaderboard_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/cached_avatar.dart';
 import '../../core/l10n.dart';
 import '../admin/admin_panel_screen.dart';
 import '../admin/data/admin_repo.dart';
@@ -64,14 +65,11 @@ class AppDrawer extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               color: scheme.primaryContainer,
               child: Row(children: [
-                CircleAvatar(
+                CachedAvatar(
+                  url: avatarUrl,
                   radius: 28,
-                  backgroundImage: (avatarUrl != null && avatarUrl!.isNotEmpty)
-                      ? NetworkImage(avatarUrl!)
-                      : null,
-                  child: (avatarUrl == null || avatarUrl!.isEmpty)
-                      ? const Icon(Icons.person)
-                      : null,
+                  backgroundColor: scheme.primaryContainer,
+                  fallback: const Icon(Icons.person),
                 ),
                 const SizedBox(width: 12),
                 Expanded(

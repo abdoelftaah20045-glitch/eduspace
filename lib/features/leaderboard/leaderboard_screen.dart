@@ -2,6 +2,7 @@ import '../../core/maintenance.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/cached_avatar.dart';
 import '../../core/l10n.dart';
 import '../../core/remote_ui.dart';
 import '../../core/tenant.dart';
@@ -136,14 +137,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                                         fontSize: 20,
                                         fontWeight: FontWeight.w800)),
                               ),
-                              CircleAvatar(
-                                backgroundImage:
-                                    (r.avatar != null && r.avatar!.isNotEmpty)
-                                        ? NetworkImage(r.avatar!)
-                                        : null,
-                                child: (r.avatar == null || r.avatar!.isEmpty)
-                                    ? const Icon(Icons.person)
-                                    : null,
+                              CachedAvatar(
+                                url: r.avatar,
+                                radius: 20,
+                                fallback: const Icon(Icons.person),
                               ),
                               const SizedBox(width: 12),
                               Expanded(

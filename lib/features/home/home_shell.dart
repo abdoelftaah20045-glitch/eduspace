@@ -847,21 +847,17 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
                   Builder(
                     builder: (ctx) => GestureDetector(
                       onTap: () => Scaffold.of(ctx).openDrawer(),
-                      child: CircleAvatar(
+                      child: CachedAvatar(
+                        url: _avatarUrl,
                         radius: 21,
                         backgroundColor: scheme.primaryContainer,
-                        backgroundImage: (_avatarUrl ?? '').isNotEmpty
-                            ? NetworkImage(_avatarUrl!)
-                            : null,
-                        child: (_avatarUrl ?? '').isEmpty
-                            ? Text(
-                                _name.isNotEmpty
-                                    ? _name.substring(0, 1).toUpperCase()
-                                    : '?',
-                                style: TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    color: scheme.onPrimaryContainer))
-                            : null,
+                        fallback: Text(
+                            _name.isNotEmpty
+                                ? _name.substring(0, 1).toUpperCase()
+                                : '?',
+                            style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: scheme.onPrimaryContainer)),
                       ),
                     ),
                   ),
