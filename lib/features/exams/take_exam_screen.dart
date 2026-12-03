@@ -33,6 +33,10 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
   int _secondsLeft = 0;
   DateTime? _deadline;
   DateTime _startedAt = DateTime.now();
+  /// Deadline saved with the draft: reopening the exam continues the same
+  /// countdown instead of handing out a fresh one.
+  DateTime? _restoredDeadline;
+  DateTime? _restoredStart;
 
   /// questionId -> selected option ids (mcq/true_false/multi)
   final Map<String, Set<String>> _selected = {};
@@ -71,7 +75,7 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
       // back instead of a blank sheet.
       await _restoreDraft(attemptId);
       if (!mounted) return;
-      _startedAt = DateTime.now();
+      _startedAt = _restoredStart ?? DateTime.now();
       setState(() {
         _attemptId = attemptId;
         _questions = questions;
@@ -85,8 +89,18 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
         // Count down from the wall clock instead of subtracting one per tick:
         // ticks stall while the app sits in the background, which used to hand
         // the student extra time.
-        _deadline = DateTime.now().add(Duration(minutes: minutes));
-        _secondsLeft = minutes * 60;
+        final saved = _restoredDeadline;
+        _deadline = (saved != null && saved.isAfter(DateTime.now()))
+            ? saved
+            : DateTime.now().add(Duration(minutes: minutes));
+        _secondsLeft = _deadline!.difference(DateTime.now()).inSeconds;
+        if (_secondsLeft <= 0) {
+          // The time ran out while the app was closed: hand in what was
+          // saved instead of giving a fresh countdown.
+          _secondsLeft = 0;
+          _submit(fromTimer: true);
+          return;
+        }
         _timer = Timer.periodic(const Duration(seconds: 1), (t) {
           if (!mounted) {
             t.cancel();
@@ -132,6 +146,8 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
                 for (final e in _selected.entries) e.key: e.value.toList()
               },
               'texts': _texts,
+              'deadline': _deadline?.toIso8601String(),
+              'started': _startedAt.toIso8601String(),
               'at': DateTime.now().toIso8601String(),
             }));
       } catch (_) {}
@@ -160,6 +176,8 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
           _texts['${e.key}'] = '${e.value}';
         }
       }
+      _restoredDeadline = DateTime.tryParse('${m['deadline'] ?? ''}');
+      _restoredStart = DateTime.tryParse('${m['started'] ?? ''}');
     } catch (_) {}
   }
 
