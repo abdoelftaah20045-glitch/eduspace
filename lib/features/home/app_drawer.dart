@@ -19,6 +19,7 @@ import '../schedule/schedule_screen.dart';
 import '../settings/about_screen.dart';
 import '../../core/remote_ui.dart';
 import '../settings/settings_screen.dart';
+import '../subscriptions/subscriptions_screen.dart';
 import '../support/support_screen.dart';
 
 /// Side drawer with the profile card and the "more" menu (screen 9).
@@ -98,6 +99,8 @@ class AppDrawer extends StatelessWidget {
               ('sch_title', Icons.event_outlined, const ScheduleScreen()),
               ('planner_title', Icons.checklist_rounded, const StudyPlannerScreen()),
               ('perf_title', Icons.insights_outlined, const PerformanceScreen()),
+              ('subs_my_title', Icons.workspace_premium_outlined,
+                  const SubscriptionsScreen()),
               ('ai_title', Icons.auto_awesome, const AiAssistantScreen()),
               ('help_title', Icons.help_outline, const HelpScreen()),
               ('lb_title', Icons.emoji_events_outlined, const LeaderboardScreen()),
