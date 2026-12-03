@@ -172,9 +172,16 @@ jobs:
           RV="${{ inputs.release_version }}"
           [ -n "$RV" ] || { echo "release_version is required for patch"; exit 1; }
           RB=${RV#*+}; [ "$RB" -ge 10000 ] && RB=$((RB - 10000))
-          # Gradle plugin downloads fail transiently some nights; retry twice.
-          for attempt in 1 2 3; do
-            shorebird patch android --release-version="$RV" --track=stable --allow-asset-diffs --allow-native-diffs \
+          # Gradle artifact downloads fail transiently some nights, and one
+          # bad partial download poisons the cache for every later try: clear
+          # the module cache between attempts and allow up to five tries.
+          ok=0
+          for attempt in 1 2 3 4 5; do
+            if [ "$attempt" -ge 2 ]; then
+              rm -rf "$HOME/.gradle/caches/modules-2/files-2.1" 2>/dev/null || true
+              sleep 45
+            fi
+            if shorebird patch android --release-version="$RV" --track=stable --allow-asset-diffs --allow-native-diffs \
               --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
               --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} \
               --dart-define=SENTRY_DSN=${{ secrets.SENTRY_DSN }} \
@@ -184,10 +191,13 @@ jobs:
               --dart-define=FB_APP_ID=${{ secrets.FB_APP_ID }} \
               --dart-define=FB_SENDER_ID=${{ secrets.FB_SENDER_ID }} \
               --dart-define=FB_PROJECT_ID=${{ secrets.FB_PROJECT_ID }} \
-              --dart-define=APP_BUILD="$RB" && break
+              --dart-define=APP_BUILD="$RB"; then
+              ok=1
+              break
+            fi
             echo "patch attempt $attempt failed"
-            [ "$attempt" -lt 3 ] && sleep 45
           done
+          [ "$ok" = 1 ] || { echo "all patch attempts failed"; exit 1; }
 
       - name: Name the Shorebird APK like a normal arm64 build
         if: ${{ inputs.shorebird_mode == 'release' }}
