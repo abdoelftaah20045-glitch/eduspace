@@ -35,9 +35,7 @@ class _TicketScreenState extends State<TicketScreen> {
     if (!mounted) return;
     if (b.length > 5 * 1024 * 1024) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(S.of(context).locale.languageCode == 'ar'
-              ? 'الملف أكبر من 5 ميجا'
-              : 'File is larger than 5 MB')));
+          content: Text(S.of(context).t('file_too_big'))));
       return;
     }
     setState(() {

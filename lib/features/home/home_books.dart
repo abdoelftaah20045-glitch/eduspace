@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../library/book_links.dart';
 import '../library/books_shelf.dart';
 import '../library/data/library_repo.dart';
+import '../../core/l10n.dart';
 
 /// Home "Books" area: several horizontal rows of books that flip as they
 /// scroll sideways (continue reading, new, most read, free PDF, for you).
@@ -90,11 +91,11 @@ class _HomeBooksState extends State<HomeBooks> {
         ? const SizedBox.shrink()
         : _BooksRow(title: title, items: list.take(RemoteUi.limit('home_books_count', 14).round().clamp(1, 60)).toList());
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      row('كمّل القراءة', continueList),
-      row('الكتب', ([...b]..shuffle(math.Random(_seed + 3)))),
-      row('الأكثر قراءة', popMix),
-      row('كتب PDF مجانية', pdfMix),
-      row('مقترحة ليك', mix),
+      row(S.of(context).t('books_continue'), continueList),
+      row(S.of(context).t('books_all'), ([...b]..shuffle(math.Random(_seed + 3)))),
+      row(S.of(context).t('books_popular'), popMix),
+      row(S.of(context).t('books_free_pdf'), pdfMix),
+      row(S.of(context).t('books_for_you'), mix),
       const SizedBox(height: 8),
     ]);
   }
@@ -133,7 +134,7 @@ class _BooksRowState extends State<_BooksRow> {
         TextButton(
           onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const BooksShelfScreen())),
-          child: const Text('عرض الكل'),
+          child: Text(S.of(context).t('books_see_all')),
         ),
       ]),
       SizedBox(

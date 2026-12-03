@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../core/l10n.dart';
 
 final RegExp _urlRe = RegExp(r'https?://[^\s<>"\u200f\u200e]+', caseSensitive: false);
 
@@ -46,7 +47,7 @@ class LessonDescription extends StatelessWidget {
           style: DefaultTextStyle.of(context).style, children: spans)),
       if (links.isNotEmpty) ...[
         const SizedBox(height: 14),
-        Text('روابط الفيديو',
+        Text(S.of(context).t('lesson_video_links'),
             style: Theme.of(context)
                 .textTheme
                 .titleSmall

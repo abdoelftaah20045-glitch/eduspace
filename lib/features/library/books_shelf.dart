@@ -877,9 +877,7 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
               color: Colors.black54,
               padding: const EdgeInsets.all(8),
               child: Text(
-                ar
-                    ? 'الكتاب كبير، يُفتح في العارض العادي (بدون حفظ الصفحة).'
-                    : 'Large book: opened in the basic viewer (no page memory).',
+                S.of(context).t('book_large_viewer'),
                 style: const TextStyle(color: Colors.white, fontSize: 12),
               ),
             ),
@@ -889,9 +887,7 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Text(
-                ar
-                    ? 'تعذر فتح الكتاب. تأكد أن الرابط عام ("أي شخص لديه الرابط") وأن الإنترنت يعمل.'
-                    : 'Could not open the book. Make sure the link is public and you are online.',
+                S.of(context).t('book_open_fail'),
                 textAlign: TextAlign.center,
               ),
             ),

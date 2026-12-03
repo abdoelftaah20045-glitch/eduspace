@@ -133,8 +133,8 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
 
   void _openLesson(Lesson lesson) {
     if (!lesson.accessible) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('الدرس ده مقفول. كمّل مشاهدة الفيديو اللي قبله واعدّي اختباره الأول (أو سجّل في الكورس).')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(S.of(context).t('lesson_locked'))));
       return;
     }
     Navigator.of(context)
@@ -922,7 +922,7 @@ class _SectionTile extends StatelessWidget {
                 child: LessonExamCard(
                     lessonId: lesson.id,
                     locked: !lesson.completed,
-                    lockedText: 'خلّص مشاهدة الفيديو الأول عشان الاختبار يفتح'),
+                    lockedText: S.of(context).t('exam_locked_video')),
               ),
             ]);
           }),
