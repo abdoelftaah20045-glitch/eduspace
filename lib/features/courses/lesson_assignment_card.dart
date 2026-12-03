@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/l10n.dart';
 import '../../core/tenant.dart';
 
 /// Short written assignment under a lesson. The clock starts when the student
@@ -166,6 +167,7 @@ class _LessonAssignmentCardState extends State<LessonAssignmentCard> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final a = _a;
     if (a == null) return const SizedBox.shrink();
     if (widget.locked) {
@@ -173,7 +175,8 @@ class _LessonAssignmentCardState extends State<LessonAssignmentCard> {
         margin: const EdgeInsets.only(top: 8),
         child: ListTile(
           leading: const Icon(Icons.lock_outline),
-          title: const Text('تكليف الدرس', style: TextStyle(fontWeight: FontWeight.w800)),
+          title: Text(S.of(context).t('asg_title'),
+              style: const TextStyle(fontWeight: FontWeight.w800)),
           subtitle: Text(widget.lockedText),
         ),
       );
@@ -190,8 +193,10 @@ class _LessonAssignmentCardState extends State<LessonAssignmentCard> {
     Widget head(String badge, Color color) => Row(children: [
           Icon(Icons.edit_note, color: scheme.primary),
           const SizedBox(width: 8),
-          const Expanded(
-              child: Text('تكليف الدرس', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+          Expanded(
+              child: Text(s.t('asg_title'),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w800, fontSize: 16))),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(color: color.withValues(alpha: .15), borderRadius: BorderRadius.circular(20)),
@@ -201,31 +206,42 @@ class _LessonAssignmentCardState extends State<LessonAssignmentCard> {
 
     final children = <Widget>[];
     if (graded) {
-      children.add(head('اتصحح', const Color(0xFF2E9E5B)));
+      children.add(head(s.t('asg_graded'), const Color(0xFF2E9E5B)));
       children.add(const SizedBox(height: 8));
-      children.add(Text('الدرجة: ${_sub?['score']} / ${a['max_points']}',
+      children.add(Text(
+          '${s.t('asg_score')}: ${_sub?['score']} / ${a['max_points']}',
           style: const TextStyle(fontWeight: FontWeight.w800)));
-      if ('${_sub?['feedback'] ?? ''}'.isNotEmpty) children.add(Text('ملاحظات المدرس: ${_sub?['feedback']}'));
+      if ('${_sub?['feedback'] ?? ''}'.isNotEmpty) {
+        children.add(Text('${s.t('asg_teacher_note')}: ${_sub?['feedback']}'));
+      }
     } else if (!started && !submitted) {
-      children.add(head('لسه مبدأتش', Colors.grey));
+      children.add(head(s.t('asg_not_started'), Colors.grey));
       children.add(const SizedBox(height: 8));
-      children.add(Text('${_questions.length} أسئلة قصيرة. أول ما تدوس "ابدأ" بيبدأ العد التنازلي وعندك ميعاد محدد للتسليم (الافتراضي 24 ساعة).'));
+      children.add(Text('${_questions.length} ${s.t('asg_intro')}'));
       children.add(const SizedBox(height: 8));
-      children.add(FilledButton(onPressed: _busy ? null : _start, child: const Text('ابدأ التكليف')));
+      children.add(FilledButton(
+          onPressed: _busy ? null : _start,
+          child: Text(s.t('asg_start'))));
     } else if (closed) {
-      children.add(head('فاتك الميعاد', const Color(0xFFE53935)));
+      children.add(head(s.t('asg_missed'), const Color(0xFFE53935)));
       children.add(const SizedBox(height: 8));
-      children.add(const Text('الميعاد خلص ومتسلمش تكليف. كلّم المدرس لو محتاج فرصة تانية.'));
+      children.add(Text(s.t('asg_missed_body')));
     } else {
       final badge = submitted
-          ? (_sub?['status'] == 'late' ? 'اتسلّم متأخر' : 'اتسلّم')
-          : (overdue ? 'متأخر' : 'مفتوح');
+          ? (_sub?['status'] == 'late'
+              ? s.t('asg_late_submitted')
+              : s.t('asg_submitted'))
+          : (overdue ? s.t('asg_late') : s.t('asg_open'));
       children.add(head(badge, submitted ? const Color(0xFF2E9E5B) : (overdue ? const Color(0xFFF29900) : scheme.primary)));
       if (due != null) {
         children.add(const SizedBox(height: 8));
         children.add(Text(
-            overdue ? 'الميعاد عدّى (التسليم المتأخر مسموح).' : 'الوقت المتبقي: ${_left(due.difference(now))}',
-            style: TextStyle(fontWeight: FontWeight.w800, color: overdue ? const Color(0xFFF29900) : scheme.primary)));
+            overdue
+                ? s.t('asg_overdue_allowed')
+                : '${s.t('asg_left')}: ${_left(due.difference(now))}',
+            style: TextStyle(
+                fontWeight: FontWeight.w800,
+                color: overdue ? const Color(0xFFF29900) : scheme.primary)));
       }
       final qs = _questions;
       for (var i = 0; i < qs.length; i++) {
@@ -236,17 +252,21 @@ class _LessonAssignmentCardState extends State<LessonAssignmentCard> {
           controller: _ctrls[i],
           minLines: 2,
           maxLines: 5,
-          decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'اكتب إجابتك'),
+          decoration: InputDecoration(
+              border: const OutlineInputBorder(),
+              hintText: s.t('asg_answer_hint')),
         ));
       }
       if (submitted && '${_sub?['text_answer'] ?? ''}'.isNotEmpty) {
         children.add(const SizedBox(height: 8));
-        children.add(const Text('آخر تسليم ليك:', style: TextStyle(fontWeight: FontWeight.w700)));
+        children.add(Text('${s.t('asg_last_submission')}:',
+            style: const TextStyle(fontWeight: FontWeight.w700)));
         children.add(Text('${_sub?['text_answer']}', style: const TextStyle(fontSize: 12)));
       }
       children.add(const SizedBox(height: 10));
       children.add(FilledButton(
-          onPressed: _busy ? null : _submit, child: Text(submitted ? 'عدّل التسليم' : 'سلّم التكليف')));
+          onPressed: _busy ? null : _submit,
+          child: Text(submitted ? s.t('asg_edit_submission') : s.t('asg_hand_in'))));
     }
     return Card(
       margin: const EdgeInsets.only(top: 8),
