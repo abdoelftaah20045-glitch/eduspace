@@ -389,6 +389,7 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
                   borderRadius: BorderRadius.zero,
                   child: InAppWebPlayer(
                       url: resolved,
+                      startAt: lesson.positionSeconds,
                       onTick: _onTick,
                       onNoTracking: _startFallback),
                 ),

@@ -98,9 +98,17 @@ const _kFallbackJs = r'''
 
 class InAppWebPlayer extends StatefulWidget {
   const InAppWebPlayer(
-      {super.key, required this.url, this.onTick, this.onNoTracking});
+      {super.key,
+      required this.url,
+      this.startAt = 0,
+      this.onTick,
+      this.onNoTracking});
 
   final String url;
+
+  /// Second to start from: a lesson the student already watched continues
+  /// where they stopped instead of from the beginning.
+  final int startAt;
 
   /// Called about once a second while the video really plays:
   /// (current second, total seconds).
@@ -132,7 +140,8 @@ class _InAppWebPlayerState extends State<InAppWebPlayer> {
       '<script src="https://www.youtube.com/iframe_api"></script><script>'
       'var pl;function onYouTubeIframeAPIReady(){pl=new YT.Player("p",{'
       'videoId:"$id",width:"100%",height:"100%",'
-      'playerVars:{playsinline:1,rel:0,autoplay:1,origin:"https://eduspace.app"},'
+      'playerVars:{playsinline:1,rel:0,autoplay:1,start:${widget.startAt},'
+      'origin:"https://eduspace.app"},'
       'events:{onReady:function(e){Flutter.postMessage("rdy");try{e.target.playVideo()}catch(x){}},'
       'onStateChange:function(e){if(e.data==0){try{var d=Math.floor(pl.getDuration());'
       'Flutter.postMessage("t:"+(d-1)+":"+d)}catch(x){}}},'
@@ -160,7 +169,8 @@ class _InAppWebPlayerState extends State<InAppWebPlayer> {
           _blocked = true;
           _loading = true;
         });
-        _c.loadRequest(Uri.parse('https://m.youtube.com/watch?v=$id'));
+        _c.loadRequest(Uri.parse('https://m.youtube.com/watch?v=$id'
+            '${widget.startAt > 0 ? '&t=${widget.startAt}s' : ''}'));
         // The YouTube page has its own <video>: read its real position (injected
         // on page load). Only if nothing reports within 12 s use the timer.
         _gotTick = false;
@@ -287,16 +297,18 @@ class _InAppWebPlayerState extends State<InAppWebPlayer> {
 
 /// Full-screen in-app player for live sessions and recordings.
 class InAppPlayerScreen extends StatelessWidget {
-  const InAppPlayerScreen({super.key, required this.url, required this.title});
+  const InAppPlayerScreen(
+      {super.key, required this.url, required this.title, this.startAt = 0});
 
   final String url;
   final String title;
+  final int startAt;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)),
-      body: SafeArea(child: InAppWebPlayer(url: url)),
+      body: SafeArea(child: InAppWebPlayer(url: url, startAt: startAt)),
     );
   }
 }
