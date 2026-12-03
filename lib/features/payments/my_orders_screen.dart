@@ -74,8 +74,10 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                       child: Center(child: CircularProgressIndicator())),
               ])
             : rows.isEmpty
-                ? ListView(children: const [
-                    Padding(padding: EdgeInsets.all(24), child: Center(child: Text(S.of(context).t('ord_empty'))))
+                ? ListView(children: [
+                    Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Center(child: Text(S.of(context).t('ord_empty')))),
                   ])
                 : ListView.builder(
                     itemCount: rows.length,
