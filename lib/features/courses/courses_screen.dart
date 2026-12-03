@@ -217,7 +217,8 @@ class _CoursesScreenState extends State<CoursesScreen> {
   }
 
   Widget _buildBody(S s) {
-    if (_error != null) {
+    final haveRows = _courses != null && _courses!.isNotEmpty;
+    if (_error != null && !haveRows) {
       // A failed load used to leave the tab on a bare error line with no way
       // back; give it a retry button.
       return Center(
@@ -289,6 +290,8 @@ class _CoursesScreenState extends State<CoursesScreen> {
         child: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
+          // Rows came from the copy saved on the device: say so, retry on tap.
+          if (_error != null) SavedCopyBar(onRetry: _load),
           if (RemoteUi.visible('courses.search'))
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),

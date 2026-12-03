@@ -322,6 +322,7 @@ class S {
     'cd_overview': {'ar': 'نظرة عامة', 'en': 'Overview', 'fr': 'Aperçu', 'es': 'Resumen', 'de': 'Überblick'},
     'cd_lessons': {'ar': 'الدروس', 'en': 'Lessons', 'fr': 'Leçons', 'es': 'Lecciones', 'de': 'Lektionen'},
     'cd_reviews': {'ar': 'التقييمات', 'en': 'Reviews', 'fr': 'Avis', 'es': 'Reseñas', 'de': 'Bewertungen'},
+    'offline_copy': {'ar': 'مفيش نت — دي آخر نسخة محفوظة على الجهاز', 'en': 'No internet. This is the copy saved on this device', 'fr': 'Pas de connexion. Copie enregistrée sur cet appareil', 'es': 'Sin conexión. Copia guardada en este dispositivo', 'de': 'Keine Verbindung. Auf diesem Gerät gespeicherte Kopie'},
     'retry': {'ar': 'إعادة المحاولة', 'en': 'Retry', 'fr': 'Réessayer', 'es': 'Reintentar', 'de': 'Erneut versuchen'},
     'no_courses_yet': {'ar': 'لسه مفيش كورسات. أضف كورس الأول.', 'en': 'No courses yet. Add a course first.', 'fr': 'Aucun cours.', 'es': 'Aún no hay cursos.', 'de': 'Noch keine Kurse.'},
     'admin_no_access': {'ar': 'حسابك مش متسجل أدمن على المؤسسة دي، علشان كده القوايم فاضية. شغّل SQL الجزء 15.', 'en': 'Your account is not an admin of this organization, so lists appear empty. Run SQL part 15.', 'fr': 'Your account is not an admin of this organization, so lists appear empty. Run SQL part 15.', 'es': 'Your account is not an admin of this organization, so lists appear empty. Run SQL part 15.', 'de': 'Your account is not an admin of this organization, so lists appear empty. Run SQL part 15.'},

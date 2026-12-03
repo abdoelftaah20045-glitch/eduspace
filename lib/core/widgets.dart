@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'l10n.dart';
+
 /// Simple entrance animation: fades in while sliding up slightly.
 /// Wrap list items and cards for a livelier feel without heavy packages.
 class FadeSlideIn extends StatefulWidget {
@@ -52,6 +54,43 @@ class _FadeSlideInState extends State<FadeSlideIn>
     return FadeTransition(
       opacity: _fade,
       child: SlideTransition(position: _slide, child: widget.child),
+    );
+  }
+}
+
+/// A thin strip above a list that came from the copy saved on the device
+/// because the live load failed: says why, and retries when tapped.
+class SavedCopyBar extends StatelessWidget {
+  const SavedCopyBar({super.key, required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surfaceContainerHighest,
+      child: InkWell(
+        onTap: onRetry,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(children: [
+            Icon(Icons.info_outline, size: 16, color: scheme.onSurfaceVariant),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(s.t('offline_copy'),
+                  style: TextStyle(
+                      fontSize: 12.5, color: scheme.onSurfaceVariant)),
+            ),
+            Text(s.t('retry'),
+                style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.primary)),
+          ]),
+        ),
+      ),
     );
   }
 }

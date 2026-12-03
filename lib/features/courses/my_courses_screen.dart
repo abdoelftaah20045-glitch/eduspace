@@ -5,6 +5,7 @@ import '../../core/maintenance.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/l10n.dart';
+import '../../core/widgets.dart';
 import 'course_details_screen.dart';
 import 'data/course_models.dart';
 import 'data/courses_repo.dart';
@@ -157,6 +158,7 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
               ),
           ]),
         ),
+        if (_failed && all != null) SavedCopyBar(onRetry: _load),
         Expanded(
           child: all == null
               ? Center(
