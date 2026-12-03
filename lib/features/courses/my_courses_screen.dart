@@ -68,8 +68,8 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
           ),
           ListTile(
             leading: const Icon(Icons.delete_outline, color: Color(0xFFE53935)),
-            title: const Text('إزالة الكورس من حسابي',
-                style: TextStyle(color: Color(0xFFE53935))),
+            title: Text(S.of(ctx).t('mc_remove'),
+                style: const TextStyle(color: Color(0xFFE53935))),
             onTap: () {
               Navigator.pop(ctx);
               _remove(c);
@@ -86,22 +86,22 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('إزالة الكورس من حسابك؟'),
-        content: Text('${c.title}\nهيتشال من "كورساتي" وتقدر تضيفه تاني بعدين.'),
+        title: Text(s.t('mc_remove_q')),
+        content: Text('${c.title}\n${s.t('mc_remove_body')}'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
               child: Text(s.t('cancel'))),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('إزالة')),
+              child: Text(s.t('mc_remove_btn'))),
         ],
       ),
     );
     if (ok != true) return;
     try {
       await CoursesRepository.unenroll(c.id);
-      messenger.showSnackBar(const SnackBar(content: Text('تمت إزالة الكورس')));
+      messenger.showSnackBar(SnackBar(content: Text(s.t('mc_removed'))));
       _load();
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
@@ -245,10 +245,10 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
                                                 onSelected: (v) {
                                                   if (v == 'remove') _remove(c);
                                                 },
-                                                itemBuilder: (_) => const [
+                                                itemBuilder: (_) => [
                                                   PopupMenuItem(
                                                       value: 'remove',
-                                                      child: Text('إزالة الكورس من حسابي')),
+                                                      child: Text(S.of(context).t('mc_remove'))),
                                                 ],
                                               ),
                                             ),
@@ -348,7 +348,7 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
                                                     visualDensity: VisualDensity.compact),
                                                 onPressed: () => _remove(c),
                                                 icon: const Icon(Icons.delete_outline, size: 20),
-                                                label: const Text('إزالة'),
+                                                label: Text(s.t('mc_remove_btn')),
                                               ),
                                               Text(done ? '' : s.t('continue_learning'),
                                                   style: TextStyle(

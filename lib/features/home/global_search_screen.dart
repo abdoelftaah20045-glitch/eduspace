@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/html_text.dart';
+import '../../core/l10n.dart';
 import '../../core/search_norm.dart';
 import '../../core/tenant.dart';
 import '../courses/course_details_screen.dart';
@@ -174,8 +175,8 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
           },
           textInputAction: TextInputAction.search,
           onSubmitted: _run,
-          decoration: const InputDecoration(
-              hintText: 'ابحث في كل التطبيق: كورسات، دروس، امتحانات، كتب',
+          decoration: InputDecoration(
+              hintText: S.of(context).t('gs_hint'),
               border: InputBorder.none),
         ),
       ),
@@ -184,17 +185,17 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
         children: [
           if (_busy) const LinearProgressIndicator(),
           if (!_busy && _last.isNotEmpty && empty)
-            const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: Text('مفيش نتايج'))),
+            Padding(
+                padding: const EdgeInsets.all(24),
+                child: Center(child: Text(S.of(context).t('gs_empty')))),
           if (_courses.isNotEmpty) ...[
-            _head('كورسات'),
+            _head(S.of(context).t('gs_courses')),
             for (final m in _courses)
               _row(Icons.video_library_outlined, '${m['title']}',
                   '${m['field'] ?? ''}', () => _openCourse('${m['id']}')),
           ],
           if (_lessons.isNotEmpty) ...[
-            _head('دروس'),
+            _head(S.of(context).t('gs_lessons')),
             for (final m in _lessons)
               _row(
                   Icons.play_circle_outline,
@@ -203,7 +204,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                   () => _openCourse('${m['course_id']}')),
           ],
           if (_exams.isNotEmpty) ...[
-            _head('امتحانات'),
+            _head(S.of(context).t('gs_exams')),
             for (final m in _exams)
               _row(Icons.quiz_outlined, '${m['title']}',
                   '${m['description'] ?? ''}', () {
@@ -213,7 +214,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
               }),
           ],
           if (_books.isNotEmpty) ...[
-            _head('كتب'),
+            _head(S.of(context).t('gs_books')),
             for (final b in _books)
               _row(Icons.menu_book_rounded, b.title, b.author, () {
                 LibraryRepository.bumpDownloads(b.id);
