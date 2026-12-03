@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/l10n.dart';
 import '../../core/remote_ui.dart';
 import '../support/support_screen.dart';
+import '../../core/search_norm.dart';
 
 /// Help center: searchable FAQ plus a shortcut to support.
 class HelpScreen extends StatefulWidget {
@@ -36,10 +37,15 @@ class _HelpScreenState extends State<HelpScreen> {
         ? [for (final e in RemoteUi.faq) (pick(e['q']), pick(e['a']))]
         : [for (var i = 1; i <= 8; i++) (s.t('faq_q$i'), s.t('faq_a$i'))];
     final items = all.where((e) {
-      final q = _q.trim().toLowerCase();
-      return q.isEmpty ||
-          e.$1.toLowerCase().contains(q) ||
-          e.$2.toLowerCase().contains(q);
+      // Same matching as the rest of the app: Arabic letter variants match
+      // each other and an Arabic word also finds the English one.
+      final q = _q.trim();
+      if (q.isEmpty) return true;
+      if (matchesSearch(q, [e.$1, e.$2])) return true;
+      final cross = crossLangQueries(q);
+      if (cross.length <= 1) return false;
+      final hay = normSearch('${e.$1} ${e.$2}');
+      return cross.any(hay.contains);
     }).toList();
     return Scaffold(
       appBar: AppBar(title: Text(s.t('help_title'))),
