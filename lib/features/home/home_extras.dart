@@ -2,6 +2,7 @@ import '../../core/net_stats.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../core/cached_avatar.dart';
+import '../../core/l10n.dart';
 import '../../core/remote_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../courses/course_details_screen.dart';
@@ -64,11 +65,11 @@ class HomePlanCard extends StatelessWidget {
           ),
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _title(context, 'خطتك النهاردة',
+      _title(context, S.of(context).t('home_plan_title'),
           trailing: TextButton(
               onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const StudyPlannerScreen())),
-              child: const Text('المخطط'))),
+              child: Text(S.of(context).t('home_plan_open')))),
       Container(
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
@@ -78,11 +79,15 @@ class HomePlanCard extends StatelessWidget {
         child: Column(children: [
           step(Icons.play_arrow_rounded,
               continueTitle == null || continueTitle!.isEmpty
-                  ? 'ابدأ درس جديد من كورساتك'
-                  : 'كمّل: $continueTitle',
+                  ? S.of(context).t('home_plan_start')
+                  : S.of(context)
+                      .t('home_plan_continue')
+                      .replaceFirst('{t}', continueTitle!),
               onTap: onContinue),
-          step(Icons.check_circle_outline, 'حل اختبار الدرس بعد الفيديو'),
-          step(Icons.menu_book_outlined, 'اقرأ 10 صفحات من كتاب'),
+          step(Icons.check_circle_outline,
+              S.of(context).t('home_plan_step_exam')),
+          step(Icons.menu_book_outlined,
+              S.of(context).t('home_plan_step_book')),
         ]),
       ),
       const SizedBox(height: 24),
@@ -94,24 +99,16 @@ class HomePlanCard extends StatelessWidget {
 class HomeQuote extends StatelessWidget {
   const HomeQuote({super.key});
 
-  static const _tips = [
-    'التعلم رحلة مش سباق، خطوة صغيرة كل يوم بتفرق.',
-    'المذاكرة 25 دقيقة وراحة 5 دقايق بتخلي التركيز أعلى.',
-    'اللي بيراجع اللي اتعلمه بعد يوم بيفتكر أكتر بكتير.',
-    'اشرح اللي اتعلمته بكلامك، لو عرفت تشرحه يبقى فهمته.',
-    'النوم الكويس جزء من المذاكرة مش بديل عنها.',
-    'الغلط في التمرين بيعلّمك أكتر من الإجابة الصح من أول مرة.',
-    'قسّم الهدف الكبير لمهام صغيرة وخلّص واحدة كل يوم.',
-    'اكتب أسئلتك أثناء الفيديو، وارجع لها بعد ما يخلص.',
-    'الاستمرارية أهم من الحماس، ولو 10 دقايق كل يوم.',
-    'اللي بيتعلم النهاردة بيسبق نفسه بكرة.',
-  ];
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final now = DateTime.now();
     final day = now.difference(DateTime(now.year)).inDays;
+    final loc = S.of(context);
+    final tips = [
+      for (var i = 1; i <= 10; i++) loc.t('tip_$i'),
+    ];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Container(
         width: double.infinity,
@@ -127,13 +124,13 @@ class HomeQuote extends StatelessWidget {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                Text('معلومة اليوم',
+                Text(S.of(context).t('home_tip_label'),
                     style: TextStyle(
                         color: scheme.onPrimary.withValues(alpha: .85),
                         fontSize: 12,
                         fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
-                Text(_tips[day % _tips.length],
+                Text(tips[day % tips.length],
                     style: TextStyle(
                         color: scheme.onPrimary,
                         fontWeight: FontWeight.w700,
@@ -175,7 +172,7 @@ class _HomeSuggestedExamsState extends State<HomeSuggestedExams> {
     if (_exams.isEmpty) return const SizedBox.shrink();
     final scheme = Theme.of(context).colorScheme;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _title(context, 'اختبارات مقترحة ليك'),
+      _title(context, S.of(context).t('home_exams_title')),
       SizedBox(
         height: 112,
         child: ListView.separated(
@@ -237,7 +234,10 @@ class _HomeNewCoursesState extends State<HomeNewCourses> {
   // not shown last time first, so new ones keep coming forward.
   List<Course> _pick(List<Course> r) {
     final want = RemoteUi.limit('home_new_courses_count', 8).round().clamp(1, 100);
-    final pool = r.where((c) => !c.title.contains('مسودة')).take(200).toList();
+    // Drafts are admin-only rows; never feature them on Home whatever the
+    // course is called.
+    final pool =
+        r.where((c) => c.status != 'draft').take(200).toList();
     final last = homeLastShown['nc'] ?? const <String>{};
     final fresh = pool.where((c) => !last.contains(c.id)).toList()..shuffle(math.Random());
     final stale = pool.where((c) => last.contains(c.id)).toList()..shuffle(math.Random());
@@ -261,7 +261,7 @@ class _HomeNewCoursesState extends State<HomeNewCourses> {
   Widget build(BuildContext context) {
     if (_list.isEmpty) return const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _title(context, 'كورسات جديدة'),
+      _title(context, S.of(context).t('home_new_title')),
       SizedBox(
         height: 250,
         child: ListView.separated(
@@ -464,7 +464,7 @@ class _HomeVideosState extends State<HomeVideos> {
   Widget build(BuildContext context) {
     if (_list.isEmpty) return const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _title(context, 'فيديوهات من الكورسات'),
+      _title(context, S.of(context).t('home_videos_title')),
       LayoutBuilder(builder: (context, box) {
         final tw = box.maxWidth >= 600 ? 280.0 : 190.0;
         return SizedBox(
