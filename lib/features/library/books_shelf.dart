@@ -328,7 +328,6 @@ class _BooksShelfScreenState extends State<BooksShelfScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ar = _ar(context);
     final books = _books;
     final q = _search.text.trim().toLowerCase();
     final all = books ?? const <LibraryItem>[];
