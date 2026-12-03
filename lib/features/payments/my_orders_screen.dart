@@ -67,7 +67,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                 if (_error != null)
                   Padding(
                       padding: const EdgeInsets.all(16),
-                      child: Text('تعذّر التحميل، اسحب للتحديث.'))
+                      child: Text(S.of(context).t('generic_error')))
                 else
                   const Padding(
                       padding: EdgeInsets.all(24),

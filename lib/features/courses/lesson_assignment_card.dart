@@ -96,7 +96,7 @@ class _LessonAssignmentCardState extends State<LessonAssignmentCard> {
     final r = await _c.rpc('assignment_window', params: {'p_assignment': _a!['id']});
     if (r is! Map || !mounted) return;
     if (r['locked'] == true) {
-      _snack('خلّص الفيديو الأول.');
+      _snack(S.of(context).t('asg_finish_video'));
       return;
     }
     setState(() {
@@ -116,7 +116,7 @@ class _LessonAssignmentCardState extends State<LessonAssignmentCard> {
     try {
       await _window();
     } catch (_) {
-      _snack('حصل خطأ، حاول تاني.');
+      _snack(S.of(context).t('generic_error'));
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -128,7 +128,7 @@ class _LessonAssignmentCardState extends State<LessonAssignmentCard> {
   Future<void> _submit() async {
     final qs = _questions;
     if (_ctrls.any((c) => c.text.trim().isEmpty)) {
-      _snack('جاوب على كل الأسئلة الأول.');
+      _snack(S.of(context).t('asg_answer_all'));
       return;
     }
     setState(() => _busy = true);
@@ -145,14 +145,15 @@ class _LessonAssignmentCardState extends State<LessonAssignmentCard> {
         'submitted_at': DateTime.now().toIso8601String(),
         'updated_at': DateTime.now().toIso8601String(),
       }, onConflict: 'assignment_id,user_id');
-      _snack('اتسلّم التكليف.');
+      _snack(S.of(context).t('asg_submitted_ok'));
       await _load();
     } catch (e) {
+      final sm = S.of(context);
       _snack('$e'.contains('assignment_closed')
-          ? 'الميعاد خلص ومينفعش التسليم.'
+          ? sm.t('asg_closed')
           : '$e'.contains('lesson_not_completed')
-              ? 'خلّص الفيديو الأول.'
-              : 'حصل خطأ، حاول تاني.');
+              ? sm.t('asg_finish_video')
+              : sm.t('generic_error'));
     }
     if (mounted) setState(() => _busy = false);
   }

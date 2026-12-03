@@ -235,8 +235,10 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
   Lesson get lesson => widget.lesson;
 
   bool get _locked => _isVideo && !_completed && !_admin;
-  String get _lockedText =>
-      'بيفتح بعد ما تخلّص الفيديو (مشاهدة فعلية $_pct%). وصلت: $_shownPct%.';
+  String get _lockedText => S.of(context)
+      .t('lesson_locked_video')
+      .replaceAll('{p}', '$_pct')
+      .replaceAll('{s}', '$_shownPct');
 
   @override
   void dispose() {
