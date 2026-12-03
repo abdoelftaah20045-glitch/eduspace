@@ -817,6 +817,7 @@ class S {
     'attempts': {'ar': 'محاولات', 'en': 'attempts', 'fr': 'tentatives', 'es': 'intentos', 'de': 'Versuche'},
     'exam_closed': {'ar': 'الامتحان غير متاح الآن', 'en': 'Exam not available', 'fr': 'Examen indisponible', 'es': 'Examen no disponible', 'de': 'Prüfung nicht verfügbar'},
     'attempts_used': {'ar': 'استنفدت المحاولات', 'en': 'No attempts left', 'fr': 'Plus de tentatives disponibles', 'es': 'No quedan intentos', 'de': 'Keine Versuche mehr übrig'},
+    'resume_exam': {'ar': 'استكمل الامتحان', 'en': 'Resume exam', 'fr': 'Reprendre l\'examen', 'es': 'Continuar examen', 'de': 'Prüfung fortsetzen'},
     'start_exam': {'ar': 'ابدأ الامتحان', 'en': 'Start exam', 'fr': 'Commencer l\'examen', 'es': 'Comenzar examen', 'de': 'Prüfung starten'},
     'submit_exam': {'ar': 'تسليم الامتحان', 'en': 'Submit exam', 'fr': 'Soumettre l\'examen', 'es': 'Entregar examen', 'de': 'Prüfung abgeben'},
     'submit_confirm': {'ar': 'متأكد إنك عايز تسلّم؟ مش هتقدر تعدّل بعد التسليم.', 'en': 'Sure you want to submit? You cannot edit after submitting.', 'fr': 'Voulez-vous vraiment soumettre ? Vous ne pourrez plus modifier après.', 'es': '¿Seguro que quieres entregar? No podrás editar después.', 'de': 'Wirklich abgeben? Danach ist keine Bearbeitung mehr möglich.'},

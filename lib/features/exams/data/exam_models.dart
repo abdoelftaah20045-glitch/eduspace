@@ -15,6 +15,7 @@ class Exam {
     this.availableFrom,
     this.availableUntil,
     this.attemptCount = 0,
+    this.hasOpenAttempt = false,
     this.bestScore,
     this.bestMaxScore,
     this.imageUrl,
@@ -37,6 +38,10 @@ class Exam {
 
   /// Client-side: attempts the current user already made, and best score.
   final int attemptCount;
+
+  /// An attempt that was started and never handed in: the card offers to
+  /// continue it instead of starting a new one.
+  final bool hasOpenAttempt;
   final double? bestScore;
   final double? bestMaxScore;
   final String? imageUrl;

@@ -61,8 +61,7 @@ class ExamsRepository {
           .from('exam_attempts')
           .select('exam_id,score,max_score,status')
           .eq('user_id', _uid)
-          .eq('tenant_id', TenantContext.id)
-          .neq('status', 'in_progress'),
+          .eq('tenant_id', TenantContext.id),
     ]);
     final rows = both[0] as List;
     final attempts = both[1] as List;
@@ -72,7 +71,14 @@ class ExamsRepository {
     }
     return rows.map((m) {
       final exam = Exam.fromMap(m);
-      final mine = byExam[exam.id] ?? const [];
+      final all = byExam[exam.id] ?? const [];
+      // A started-but-not-handed-in attempt is not a used attempt; it is the
+      // one the card offers to continue.
+      final mine = [
+        for (final a in all)
+          if ('${a['status']}' != 'in_progress') a
+      ];
+      final open = all.length > mine.length;
       double? best;
       double? bestMax;
       for (final a in mine) {
@@ -95,6 +101,7 @@ class ExamsRepository {
         availableFrom: exam.availableFrom,
         availableUntil: exam.availableUntil,
         attemptCount: mine.length,
+        hasOpenAttempt: open,
         bestScore: best,
         bestMaxScore: bestMax,
         imageUrl: exam.imageUrl,

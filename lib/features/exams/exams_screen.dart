@@ -242,9 +242,11 @@ class _ExamCard extends StatelessWidget {
                 child: Text(
                   !exam.isOpen
                       ? s.t('exam_closed')
-                      : exam.attemptsExhausted
-                          ? s.t('attempts_used')
-                          : s.t('start_exam'),
+                      : exam.hasOpenAttempt
+                          ? s.t('resume_exam')
+                          : exam.attemptsExhausted
+                              ? s.t('attempts_used')
+                              : s.t('start_exam'),
                 ),
               ),
             ),
