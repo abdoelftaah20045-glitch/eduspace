@@ -28,6 +28,7 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
   bool _submitting = false;
   Timer? _timer;
   int _secondsLeft = 0;
+  DateTime? _deadline;
   DateTime _startedAt = DateTime.now();
 
   /// questionId -> selected option ids (mcq/true_false/multi)
@@ -75,14 +76,19 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
           ? fixed
           : (perQ > 0 ? (questions.length * perQ).ceil() : null);
       if (minutes != null && minutes > 0) {
+        // Count down from the wall clock instead of subtracting one per tick:
+        // ticks stall while the app sits in the background, which used to hand
+        // the student extra time.
+        _deadline = DateTime.now().add(Duration(minutes: minutes));
         _secondsLeft = minutes * 60;
         _timer = Timer.periodic(const Duration(seconds: 1), (t) {
           if (!mounted) {
             t.cancel();
             return;
           }
-          setState(() => _secondsLeft--);
-          if (_secondsLeft <= 0) {
+          final left = _deadline!.difference(DateTime.now()).inSeconds;
+          setState(() => _secondsLeft = left < 0 ? 0 : left);
+          if (left <= 0) {
             t.cancel();
             _submit(fromTimer: true);
           }
@@ -220,7 +226,28 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final questions = _questions;
-    return Scaffold(
+    // Leaving mid-exam throws away everything answered so far: ask first.
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (didPop) async {
+        if (didPop) return;
+        final leave = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(s.t('exam_leave_q')),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: Text(s.t('cancel'))),
+              FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: Text(s.t('exam_leave_yes'))),
+            ],
+          ),
+        );
+        if (leave == true && mounted) Navigator.of(context).pop();
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(widget.exam.title),
         actions: [
@@ -287,6 +314,7 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
                         );
                       },
                     ),
+      ),
     );
   }
 }

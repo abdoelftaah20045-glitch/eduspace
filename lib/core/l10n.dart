@@ -716,6 +716,8 @@ class S {
     'subs_none_hint': {'ar': 'مفيش اشتراك نشط دلوقتي. كلّم الإدارة من صفحة الدعم لتفعيل باقة.', 'en': 'No active subscription. Contact the admin from Support to activate a plan.', 'fr': 'Aucun abonnement actif. Contactez l administration.', 'es': 'Sin suscripción activa. Contacta al administrador.', 'de': 'Kein aktives Abo. Kontaktiere die Verwaltung.'},
     'subs_remaining': {'ar': 'باقي', 'en': 'left', 'fr': 'restant', 'es': 'quedan', 'de': 'übrig'},
     'day': {'ar': 'يوم', 'en': 'days', 'fr': 'jours', 'es': 'días', 'de': 'Tage'},
+    'exam_leave_q': {'ar': 'لو خرجت الآن الإجابات اللي اخترتها مش هتتسجل. متأكد؟', 'en': 'Leaving now discards your answers. Are you sure?', 'fr': 'Quitter efface vos réponses. Sûr ?', 'es': 'Salir borra tus respuestas. ¿Seguro?', 'de': 'Verlassen verwirft deine Antworten. Sicher?'},
+    'exam_leave_yes': {'ar': 'اخرج', 'en': 'Leave', 'fr': 'Quitter', 'es': 'Salir', 'de': 'Verlassen'},
     'subs_ends_on': {'ar': 'ينتهي في', 'en': 'ends', 'fr': 'fin', 'es': 'termina', 'de': 'endet'},
     'subs_plans_available': {'ar': 'الباقات المتاحة', 'en': 'Available plans', 'fr': 'Plans disponibles', 'es': 'Planes disponibles', 'de': 'Verfügbare Pläne'},
     'sub_status_expired': {'ar': 'منتهي', 'en': 'Expired', 'fr': 'Expiré', 'es': 'Vencido', 'de': 'Abgelaufen'},
