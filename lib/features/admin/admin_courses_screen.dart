@@ -194,7 +194,7 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
           chip(s.t('audience_all'), _catFilter == null,
               () => setState(() => _catFilter = null)),
           if (none > 0)
-            chip('بدون تصنيف ($none)', _catFilter == '',
+            chip(S.of(context).t('cr_uncat').replaceAll('{n}', '$none'), _catFilter == '',
                 () => setState(() => _catFilter = '')),
           for (final n in names)
             chip('$n (${counts[n]})', _catFilter == n,
@@ -269,17 +269,17 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
       if (!mounted) return;
       if (ids.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('مفيش مسودات فيها دروس')));
+            SnackBar(content: Text(S.of(context).t('cr_no_drafts'))));
         return;
       }
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text('نشر ${ids.length} كورس مسودة؟'),
-          content: const Text('هتظهر للطلاب في الرئيسية والكورسات. مفيش إشعارات هتتبعت.'),
+          title: Text(S.of(context).t('cr_publish_q').replaceAll('{n}', '${ids.length}')),
+          content: Text(S.of(context).t('cr_publish_note')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('نشر')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(S.of(context).t('cancel'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(S.of(context).t('cr_publish'))),
           ],
         ),
       );
@@ -293,7 +293,7 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('اتنشر ${ids.length} كورس')));
+          .showSnackBar(SnackBar(content: Text(S.of(context).t('cr_published_n').replaceAll('{n}', '${ids.length}'))));
       _load();
     } catch (e) {
       if (!mounted) return;
@@ -347,7 +347,7 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
                     .push(MaterialPageRoute<void>(builder: (_) => const YoutubeImportScreen()))
                     .then((_) => _load()),
                 icon: const Icon(Icons.cloud_download_outlined),
-                label: const Text('استيراد من يوتيوب'),
+                label: Text(S.of(context).t('cr_import_yt')),
               ),
             ),
             const SizedBox(width: 8),
@@ -357,7 +357,7 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
                     .push(MaterialPageRoute<void>(builder: (_) => const FileImportScreen()))
                     .then((_) => _load()),
                 icon: const Icon(Icons.upload_file),
-                label: const Text('استيراد من ملف'),
+                label: Text(S.of(context).t('bk_import')),
               ),
             ),
           ]),
@@ -371,7 +371,7 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
                   .push(MaterialPageRoute<void>(builder: (_) => const AdminBlockedVideosScreen()))
                   .then((_) => _load()),
               icon: const Icon(Icons.verified_outlined),
-              label: const Text('فحص الفيديوهات الممنوعة'),
+              label: Text(S.of(context).t('bv_title')),
             ),
           ),
         ),
@@ -384,7 +384,7 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
                   .push(MaterialPageRoute<void>(builder: (_) => const AdminAuditScreen()))
                   .then((_) => _load()),
               icon: const Icon(Icons.verified_outlined),
-              label: const Text('فحص شامل'),
+              label: Text(S.of(context).t('au_title')),
             ),
           ),
         ),
@@ -397,7 +397,7 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
                   .push(MaterialPageRoute<void>(builder: (_) => const AdminDuplicatesScreen()))
                   .then((_) => _load()),
               icon: const Icon(Icons.verified_outlined),
-              label: const Text('فحص المكرر'),
+              label: Text(S.of(context).t('dp_title')),
             ),
           ),
         ),
@@ -408,7 +408,7 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
             child: OutlinedButton.icon(
               onPressed: _publishAllDrafts,
               icon: const Icon(Icons.cloud_download_outlined),
-              label: const Text('نشر كل المسودات اللي فيها دروس'),
+              label: Text(S.of(context).t('cr_publish_all')),
             ),
           ),
         ),
@@ -421,7 +421,7 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
                   .push(MaterialPageRoute<void>(builder: (_) => const ArchiveVideoImportScreen()))
                   .then((_) => _load()),
               icon: const Icon(Icons.cloud_download_outlined),
-              label: const Text('استيراد فيديو من Internet Archive'),
+              label: Text(S.of(context).t('cr_import_archive')),
             ),
           ),
         ),

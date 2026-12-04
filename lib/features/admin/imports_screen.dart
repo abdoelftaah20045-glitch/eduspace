@@ -77,20 +77,20 @@ class _ImportsScreenState extends State<ImportsScreen> {
     if (rm.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(sk.isEmpty
-              ? 'مفيش كورسات اتعملت من الملف ده'
-              : 'كل الكورسات فيها طلاب (${sk.length}) ومش هتتحذف')));
+              ? S.of(context).t('im_none_made')
+              : S.of(context).t('im_all_students').replaceAll('{n}', '${sk.length}'))));
       return;
     }
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('إلغاء الاستيراد'),
+        title: Text(S.of(context).t('im_cancel_title')),
         content: Text(
-            'الملف: ${j['title']}\nهيتحذف ${rm.length} كورس بدروسه اللي اتعمل من الملف ده بس.'
-            '${sk.isEmpty ? '' : '\nهيتخطى ${sk.length} كورس فيه طلاب مسجلين.'}'),
+            S.of(context).t('im_cancel_body').replaceAll('{nl}', '\n').replaceAll('{t}', '${j['title']}').replaceAll('{n}', '${rm.length}') +
+            (sk.isEmpty ? '' : S.of(context).t('im_cancel_skip').replaceAll('{nl}', '\n').replaceAll('{n}', '${sk.length}'))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('لا')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('احذف')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(S.of(context).t('im_no'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(S.of(context).t('im_delete'))),
         ],
       ),
     );
@@ -98,7 +98,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
     await ServerPlaylist.undo(rm);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('اتحذف ${rm.length} كورس')));
+          SnackBar(content: Text(S.of(context).t('im_deleted_n').replaceAll('{n}', '${rm.length}'))));
     }
     _poll();
   }
@@ -125,20 +125,20 @@ class _ImportsScreenState extends State<ImportsScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('استيراد الكتب (على السيرفر، شغال والتطبيق مقفول)',
+                  Text(S.of(context).t('im_books_title'),
                       style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                   const SizedBox(height: 8),
                   if (_booksMissing)
-                    const Text('شغّل ملف SQL part42 وانشر دالة book-import الأول.')
+                    Text(S.of(context).t('im_need_p42'))
                   else if (_books == null)
                     const LinearProgressIndicator()
                   else ...[
-                    Text('كتب في المكتبة: ${_books!['books']}   تحت المراجعة: ${_books!['review']}'),
+                    Text(S.of(context).t('im_books_count').replaceAll('{b}', '${_books!['books']}').replaceAll('{r}', '${_books!['review']}')),
                     const SizedBox(height: 8),
                     Row(children: [
                       FilledButton(
                           onPressed: () => _bookAction('book_import_start'),
-                          child: const Text('استيراد كل المصادر')),
+                          child: Text(S.of(context).t('im_all_sources'))),
                       const SizedBox(width: 8),
                       OutlinedButton(
                           onPressed: () => _bookAction('book_import_pause'),
@@ -169,7 +169,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
             for (final j in _plJobs)
               Card(
                 child: ListTile(
-                  title: Text('قوائم كورسات: ${j['title'] == '' ? '' : j['title']}',
+                  title: Text(S.of(context).t('im_pl_title').replaceAll('{t}', '${j['title'] == '' ? '' : j['title']}'),
                       maxLines: 1, overflow: TextOverflow.ellipsis),
                   subtitle: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -182,7 +182,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
                                 : 0),
                         const SizedBox(height: 4),
                         Text(
-                            '${j['status']}  ·  ${j['done']}/${j['total']}${((j['failed'] as num?) ?? 0) > 0 ? '  ·  فشل ${j['failed']}' : ''}',
+                            '${j['status']}  ·  ${j['done']}/${j['total']}${((j['failed'] as num?) ?? 0) > 0 ? S.of(context).t('im_failed_part').replaceAll('{n}', '${j['failed']}') : ''}',
                             style: const TextStyle(fontSize: 12)),
                         Builder(builder: (_) {
                           final its = (j['items'] as List?) ?? const [];
@@ -206,7 +206,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
                     if (j['status'] != 'running' && j['status'] != 'queued')
                       TextButton(
                           onPressed: () => _undoJob(j),
-                          child: const Text('إلغاء الاستيراد')),
+                          child: Text(S.of(context).t('im_cancel_title'))),
                     (j['status'] == 'running' || j['status'] == 'queued')
                       ? OutlinedButton(
                           onPressed: () async {
@@ -220,7 +220,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
                                 await ServerPlaylist.resume('${j['id']}');
                                 _poll();
                               },
-                              child: const Text('كمّل'))
+                              child: Text(S.of(context).t('im_continue')))
                           : const Icon(Icons.check_circle_outline),
                   ]),
                 ),
@@ -240,7 +240,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
                                 : 0),
                         const SizedBox(height: 4),
                         Text(
-                            '${j['status']}  ·  ${j['done']}/${j['total']}${((j['failed'] as num?) ?? 0) > 0 ? '  ·  فشل ${j['failed']}' : ''}',
+                            '${j['status']}  ·  ${j['done']}/${j['total']}${((j['failed'] as num?) ?? 0) > 0 ? S.of(context).t('im_failed_part').replaceAll('{n}', '${j['failed']}') : ''}',
                             style: const TextStyle(fontSize: 12)),
                       ]),
                   trailing: (j['status'] == 'running' || j['status'] == 'queued')
@@ -256,7 +256,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
                                 await ServerImport.start('${j['id']}');
                                 _poll();
                               },
-                              child: const Text('كمّل'))
+                              child: Text(S.of(context).t('im_continue')))
                           : const Icon(Icons.check_circle_outline),
                 ),
               ),
@@ -264,15 +264,15 @@ class _ImportsScreenState extends State<ImportsScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('استيراد الكورسات والملفات',
+                  Text(S.of(context).t('im_courses_title'),
                       style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                   const SizedBox(height: 8),
                   if (total == 0)
-                    const Text('مفيش استيراد شغال دلوقتي')
+                    Text(S.of(context).t('im_nothing'))
                   else ...[
                     LinearProgressIndicator(value: total == 0 ? 0 : done / total),
                     const SizedBox(height: 6),
-                    Text('$done / $total  ${job.running ? '(شغال)' : (job.hasPending ? '(واقف)' : '(خلص)')}'),
+                    Text('$done / $total  ${job.running ? S.of(context).t('im_running') : (job.hasPending ? S.of(context).t('im_paused') : S.of(context).t('im_finished'))}'),
                     if (job.progress.isNotEmpty)
                       Text(job.progress, maxLines: 2, overflow: TextOverflow.ellipsis),
                     const SizedBox(height: 8),

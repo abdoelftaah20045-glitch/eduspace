@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../core/l10n.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/tenant.dart';
@@ -54,14 +56,14 @@ class _AdminLessonAssignmentsScreenState extends State<AdminLessonAssignmentsScr
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _err = 'شغّل ملف SQL part39 الأول.');
+      if (mounted) setState(() => _err = S.of(context).t('la_need_p39'));
     }
   }
 
   Future<void> _saveHours() async {
     final h = int.tryParse(_hours.text.trim());
     if (h == null || h < 1 || h > 720) {
-      _snack('اكتب عدد ساعات من 1 لـ 720.');
+      _snack(S.of(context).t('la_hours_range'));
       return;
     }
     try {
@@ -70,9 +72,9 @@ class _AdminLessonAssignmentsScreenState extends State<AdminLessonAssignmentsScr
         'setting_key': 'assignment_defaults',
         'setting_value': {'hours': h},
       }, onConflict: 'tenant_id,setting_key');
-      _snack('اتحفظ. (ممكن تغيّره لكورس أو درس معيّن من شاشة تعديله).');
+      _snack(S.of(context).t('la_saved'));
     } catch (_) {
-      _snack('حصل خطأ.');
+      _snack(S.of(context).t('la_error'));
     }
   }
 
@@ -85,7 +87,7 @@ class _AdminLessonAssignmentsScreenState extends State<AdminLessonAssignmentsScr
       await _c.from('assignments').update(patch).eq('id', r['id']);
       await _load();
     } catch (_) {
-      _snack('حصل خطأ.');
+      _snack(S.of(context).t('la_error'));
     }
   }
 
@@ -99,7 +101,7 @@ class _AdminLessonAssignmentsScreenState extends State<AdminLessonAssignmentsScr
           .eq('tenant_id', TenantContext.id);
       await _load();
     } catch (_) {
-      _snack('حصل خطأ.');
+      _snack(S.of(context).t('la_error'));
     }
   }
 
@@ -108,11 +110,11 @@ class _AdminLessonAssignmentsScreenState extends State<AdminLessonAssignmentsScr
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('الأسئلة (سؤال في كل سطر)'),
+        title: Text(S.of(context).t('la_questions')),
         content: TextField(controller: c, minLines: 4, maxLines: 10),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(S.of(context).t('cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(S.of(context).t('la_save'))),
         ],
       ),
     );
@@ -128,13 +130,13 @@ class _AdminLessonAssignmentsScreenState extends State<AdminLessonAssignmentsScr
     final rows = _rows;
     final drafts = rows?.where((r) => r['status'] == 'draft').length ?? 0;
     return Scaffold(
-      appBar: AppBar(title: const Text('تكليفات الدروس')),
+      appBar: AppBar(title: Text(S.of(context).t('la_title'))),
       body: RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16), children: [
         Card(
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('مدة التسليم الافتراضية (بالساعات)، بتبدأ من لحظة ما الطالب يدوس "ابدأ التكليف"',
+              Text(S.of(context).t('la_default_hours'),
                   style: TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               Row(children: [
@@ -145,10 +147,10 @@ class _AdminLessonAssignmentsScreenState extends State<AdminLessonAssignmentsScr
                         keyboardType: TextInputType.number,
                         decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true))),
                 const SizedBox(width: 12),
-                FilledButton(onPressed: _saveHours, child: const Text('حفظ')),
+                FilledButton(onPressed: _saveHours, child: Text(S.of(context).t('la_save'))),
               ]),
               const SizedBox(height: 6),
-              const Text('لكورس معيّن أو درس معيّن: غيّر "ساعات التكليف" في شاشة تعديله، وهي بتغلب الافتراضي.',
+              Text(S.of(context).t('la_override'),
                   style: TextStyle(fontSize: 12)),
             ]),
           ),
@@ -159,31 +161,31 @@ class _AdminLessonAssignmentsScreenState extends State<AdminLessonAssignmentsScr
           if (drafts > 0)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: OutlinedButton(onPressed: _publishAll, child: Text('نشر كل المسودات ($drafts)')),
+              child: OutlinedButton(onPressed: _publishAll, child: Text(S.of(context).t('la_publish_drafts').replaceAll('{n}', '$drafts'))),
             ),
-          if (rows.isEmpty) const Padding(padding: EdgeInsets.all(12), child: Text('مفيش تكليفات دروس لسه.')),
+          if (rows.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(S.of(context).t('la_none'))),
           for (final r in rows)
             Card(
               child: ExpansionTile(
                 title: Text('${r['title']}', maxLines: 2, overflow: TextOverflow.ellipsis),
                 subtitle: Text(
-                    '${r['status'] == 'draft' ? 'مسودة' : 'منشور'}${r['ai_generated'] == true ? ' • مولّد بالذكاء الاصطناعي' : ''}${r['allow_late'] == true ? ' • التأخير مسموح' : ''}'),
+                    '${r['status'] == 'draft' ? S.of(context).t('la_draft') : S.of(context).t('la_published')}${r['ai_generated'] == true ? S.of(context).t('la_ai') : ''}${r['allow_late'] == true ? S.of(context).t('la_late_ok') : ''}'),
                 children: [
                   for (final q in (r['questions'] as List? ?? const [])) ListTile(dense: true, title: Text('$q')),
                   Wrap(spacing: 8, children: [
                     TextButton(
                         onPressed: () => _set(r, {'status': r['status'] == 'draft' ? 'published' : 'draft'}),
-                        child: Text(r['status'] == 'draft' ? 'نشر' : 'رجوع لمسودة')),
-                    TextButton(onPressed: () => _edit(r), child: const Text('تعديل الأسئلة')),
+                        child: Text(r['status'] == 'draft' ? S.of(context).t('la_publish') : S.of(context).t('la_to_draft'))),
+                    TextButton(onPressed: () => _edit(r), child: Text(S.of(context).t('la_edit_q'))),
                     TextButton(
                         onPressed: () => _set(r, {'allow_late': r['allow_late'] != true}),
-                        child: Text(r['allow_late'] == true ? 'امنع التأخير' : 'اسمح بالتأخير')),
+                        child: Text(r['allow_late'] == true ? S.of(context).t('la_block_late') : S.of(context).t('la_allow_late'))),
                     TextButton(
                         onPressed: () async {
                           await _c.from('assignments').delete().eq('id', r['id']);
                           await _load();
                         },
-                        child: const Text('حذف')),
+                        child: Text(S.of(context).t('delete'))),
                   ]),
                 ],
               ),
