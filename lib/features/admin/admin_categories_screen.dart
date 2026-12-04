@@ -109,17 +109,19 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
     final url = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('صورة القسم: $name'),
+        title: Text(S.of(context).t('ct_image_title').replaceAll('{n}', name)),
         content: TextField(
           controller: ctl,
           autofocus: true,
           keyboardType: TextInputType.url,
-          decoration: const InputDecoration(
-              labelText: 'رابط الصورة (فاضي = صورة من أحد كورسات القسم)'),
+          decoration: InputDecoration(
+              labelText: S.of(context).t('ct_image_hint')),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text.trim()), child: const Text('حفظ')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(S.of(context).t('cancel'))),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, ctl.text.trim()),
+              child: Text(S.of(context).t('save'))),
         ],
       ),
     );
@@ -211,7 +213,7 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          tooltip: 'صورة القسم',
+                          tooltip: S.of(context).t('ct_image_tip'),
                           icon: const Icon(Icons.image_outlined),
                           onPressed: () => _setImage(item),
                         ),

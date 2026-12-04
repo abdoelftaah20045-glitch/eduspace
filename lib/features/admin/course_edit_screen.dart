@@ -234,8 +234,8 @@ class _CourseEditScreenState extends State<CourseEditScreen> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _source,
-              decoration: const InputDecoration(
-                  labelText: 'المصدر والترخيص (اختياري، فاضي = تلقائي)'),
+              decoration: InputDecoration(
+                  labelText: s.t('ce_source')),
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -405,7 +405,7 @@ class _CourseEditScreenState extends State<CourseEditScreen> {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: _unlock,
-                title: const Text('لازم ينجح في اختبار الدرس عشان يفتح اللي بعده'),
+                title: Text(s.t('ce_unlock')),
                 onChanged: (v) => setState(() => _unlock = v),
               ),
             if (widget.course != null && widget.course!.containsKey('assignment_hours'))
@@ -414,9 +414,9 @@ class _CourseEditScreenState extends State<CourseEditScreen> {
                 child: TextField(
                   controller: _asgHours,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                      labelText: 'ساعات تسليم تكليفات الكورس (فاضي = الافتراضي)',
-                      border: OutlineInputBorder()),
+                  decoration: InputDecoration(
+                      labelText: s.t('ce_asg_hours'),
+                      border: const OutlineInputBorder()),
                 ),
               ),
             const SizedBox(height: 12),

@@ -95,7 +95,7 @@ class _AdminExamsScreenState extends State<AdminExamsScreen> {
         TextButton(
             onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const ExamCoverageScreen())),
-            child: const Text('التغطية')),
+            child: Text(s.t('ax_coverage'))),
       ]),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
@@ -116,7 +116,7 @@ class _AdminExamsScreenState extends State<AdminExamsScreen> {
                     .push(MaterialPageRoute<void>(builder: (_) => const BulkExamImportScreen()))
                     .then((_) => _load()),
                 icon: const Icon(Icons.cloud_download_outlined),
-                label: const Text('استيراد اختبارات'),
+                label: Text(s.t('ax_import_exams')),
               ),
             ),
             const SizedBox(width: 8),
@@ -126,7 +126,7 @@ class _AdminExamsScreenState extends State<AdminExamsScreen> {
                     .push(MaterialPageRoute<void>(builder: (_) => const QuestionImportScreen()))
                     .then((_) => _load()),
                 icon: const Icon(Icons.upload_file),
-                label: const Text('استيراد أسئلة'),
+                label: Text(s.t('ax_import_questions')),
               ),
             ),
           ]),
@@ -140,7 +140,7 @@ class _AdminExamsScreenState extends State<AdminExamsScreen> {
                   .push(MaterialPageRoute<void>(builder: (_) => const AdminExamGenScreen()))
                   .then((_) => _load()),
               icon: const Icon(Icons.auto_awesome),
-              label: const Text('امتحان كبير من ملفات (ذكاء / استيراد)'),
+              label: Text(s.t('ax_big_from_files')),
             ),
           ),
         ),

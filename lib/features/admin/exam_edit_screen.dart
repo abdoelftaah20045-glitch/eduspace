@@ -250,26 +250,26 @@ class _ExamEditScreenState extends State<ExamEditScreen> {
             ),
             TextFormField(
               controller: _image,
-              decoration: const InputDecoration(labelText: 'رابط صورة الامتحان (اختياري)'),
+              decoration: InputDecoration(labelText: s.t('ee_image')),
               keyboardType: TextInputType.url,
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('اختبار كبير (نهائي)'),
-              subtitle: const Text('يظهر في أول قائمة الامتحانات للطلاب بعلامة "اختبار كبير"'),
+              title: Text(s.t('ee_final')),
+              subtitle: Text(s.t('ee_final_sub')),
               value: _isFinal,
               onChanged: (v) => setState(() => _isFinal = v),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('شهادة عند النجاح في هذا الامتحان'),
+              title: Text(s.t('ee_cert')),
               value: _certOn,
               onChanged: (v) => setState(() => _certOn = v),
             ),
             if (_certOn)
               TextFormField(
                 controller: _certPct,
-                decoration: const InputDecoration(labelText: 'النسبة المطلوبة للشهادة (%)'),
+                decoration: InputDecoration(labelText: s.t('ee_cert_pct')),
                 keyboardType: TextInputType.number,
               ),
             SwitchListTile(

@@ -80,7 +80,7 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('إلغاء اشتراك الطالب في الكورس؟'),
+        title: Text(s.t('stud_revoke_q')),
         content: Text(title),
         actions: [
           TextButton(
@@ -88,7 +88,7 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
               child: Text(s.t('cancel'))),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('إلغاء الاشتراك')),
+              child: Text(s.t('stud_revoke'))),
         ],
       ),
     );
@@ -99,7 +99,7 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
           entity: 'profile',
           entityId: widget.user['id'] as String,
           details: {'course': title});
-      messenger.showSnackBar(const SnackBar(content: Text('تم إلغاء الاشتراك')));
+      messenger.showSnackBar(SnackBar(content: Text(s.t('stud_revoked'))));
       _load();
     } catch (err) {
       final t = '$err';
@@ -195,7 +195,7 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
                       subtitle: Text(
                           '${e['status']} · ${_date(e['created_at'])}'),
                       trailing: IconButton(
-                        tooltip: 'إلغاء الاشتراك',
+                        tooltip: s.t('stud_revoke'),
                         icon: const Icon(Icons.delete_outline,
                             color: Color(0xFFE53935)),
                         onPressed: () => _revoke(e),
