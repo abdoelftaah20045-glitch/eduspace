@@ -180,6 +180,8 @@ class _LibrarySheetState extends State<_LibrarySheet> {
   final _category = TextEditingController(text: 'general');
   String _fileType = 'pdf';
   String? _courseId;
+  String? _folderId;
+  List<Map<String, dynamic>> _folders = const [];
   List<Map<String, dynamic>> _courses = const [];
   bool _saving = false;
   String? _fileName;
@@ -224,6 +226,7 @@ class _LibrarySheetState extends State<_LibrarySheet> {
   @override
   void initState() {
     super.initState();
+    _loadFolders();
     AdminRepository.fetchAllCourses().then((rows) {
       if (mounted) setState(() => _courses = rows);
     }).catchError((_) {});
@@ -236,6 +239,40 @@ class _LibrarySheetState extends State<_LibrarySheet> {
     _url.dispose();
     _category.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadFolders() async {
+    final f = await LibraryRepository.fetchFolders();
+    if (mounted) setState(() => _folders = f);
+  }
+
+  Future<void> _newFolder() async {
+    final s = S.of(context);
+    final ctl = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.t('lib_new_folder')),
+        content: TextField(controller: ctl, autofocus: true),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(s.t('cancel'))),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, ctl.text.trim()),
+              child: Text(s.t('save'))),
+        ],
+      ),
+    );
+    if (name == null || name.isEmpty) return;
+    try {
+      await LibraryRepository.createFolder(name);
+      await _loadFolders();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
+    }
   }
 
   Future<void> _save() async {
@@ -259,6 +296,7 @@ class _LibrarySheetState extends State<_LibrarySheet> {
             ? 'general'
             : _category.text.trim(),
         'course_id': _courseId,
+        if (_folderId != null) 'folder_id': _folderId,
       });
       if (!mounted) return;
       Navigator.of(context).pop(true);
@@ -344,6 +382,25 @@ class _LibrarySheetState extends State<_LibrarySheet> {
                     InputDecoration(labelText: s.t('category_label')),
               ),
               const SizedBox(height: 12),
+              DropdownButtonFormField<String?>(
+                initialValue: _folderId,
+                decoration: InputDecoration(labelText: s.t('lib_folder')),
+                items: [
+                  DropdownMenuItem<String?>(
+                      value: null, child: Text(s.t('lib_no_folder'))),
+                  for (final f in _folders)
+                    DropdownMenuItem<String?>(
+                        value: '${f['id']}', child: Text('${f['name']}')),
+                ],
+                onChanged: (v) => setState(() => _folderId = v),
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                    onPressed: _newFolder,
+                    child: Text(s.t('lib_new_folder'))),
+              ),
+              const SizedBox(height: 4),
               DropdownButtonFormField<String?>(
                 initialValue: _courseId,
                 decoration: InputDecoration(

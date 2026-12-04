@@ -95,6 +95,15 @@ class LibraryRepository {
     }
   }
 
+  /// Creates a folder for the current organization. Throws when the folders
+  /// table is not set up yet; the caller shows the generic error.
+  static Future<void> createFolder(String name) async {
+    await _c.from('library_folders').insert({
+      'name': name.trim(),
+      'tenant_id': TenantContext.id,
+    });
+  }
+
   /// Ids of the items inside one folder.
   static Future<Set<String>> folderItemIds(String folderId) async {
     try {
