@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/l10n.dart';
+
 import '../../core/course_source.dart';
 import 'auto_category.dart';
 import 'data/admin_tools_repo.dart';
@@ -59,7 +61,7 @@ class _PlaylistReviewScreenState extends State<PlaylistReviewScreen> {
         final q = ctl.text.trim().toLowerCase();
         final list = names.where((n) => q.isEmpty || n.toLowerCase().contains(q)).toList();
         return AlertDialog(
-          title: const Text('اختر التصنيف'),
+          title: Text(_t('pl_pick_cat')),
           content: SizedBox(
             width: double.maxFinite,
             height: 420,
@@ -67,13 +69,13 @@ class _PlaylistReviewScreenState extends State<PlaylistReviewScreen> {
               TextField(
                 controller: ctl,
                 onChanged: (_) => set(() {}),
-                decoration: const InputDecoration(hintText: 'ابحث أو اكتب تصنيف جديد'),
+                decoration: InputDecoration(hintText: _t('pl_search_hint')),
               ),
               if (q.isNotEmpty && !names.any((n) => n.toLowerCase() == q))
                 ListTile(
                   dense: true,
                   leading: const Icon(Icons.add),
-                  title: Text('تصنيف جديد: ${ctl.text.trim()}'),
+                  title: Text(_t('pl_new_cat', {'c': ctl.text.trim()})),
                   onTap: () => Navigator.pop(ctx, ctl.text.trim()),
                 ),
               Expanded(
@@ -95,10 +97,10 @@ class _PlaylistReviewScreenState extends State<PlaylistReviewScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        content: Text('تغيير تصنيف كل القوائم (${_rows.length}) إلى "$c"؟'),
+        content: Text(_t('pl_bulk_confirm', {'n': '${_rows.length}', 'c': c})),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('تغيير')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(_t('cancel'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(_t('pl_change'))),
         ],
       ),
     );
@@ -146,11 +148,17 @@ class _PlaylistReviewScreenState extends State<PlaylistReviewScreen> {
 
   String _sourceOf(ImportRow r) => r.source ?? _autoSource(r);
 
+  String _t(String k, [Map<String, String>? a]) {
+    var v = S.of(context).t(k);
+    a?.forEach((x, y) => v = v.replaceAll('{$x}', y));
+    return v;
+  }
+
   @override
   Widget build(BuildContext context) {
     final rows = _rows;
     return Scaffold(
-      appBar: AppBar(title: const Text('مراجعة القوائم قبل الاستيراد')),
+      appBar: AppBar(title: Text(_t('pl_title'))),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
         children: [
@@ -167,7 +175,7 @@ class _PlaylistReviewScreenState extends State<PlaylistReviewScreen> {
                       Navigator.of(context).pop(true);
                     },
               icon: const Icon(Icons.cloud_download_outlined),
-              label: Text('تأكيد واستيراد الكل (${rows.length})'),
+              label: Text(_t('pl_import_all', {'n': '${rows.length}'})),
             ),
           ),
           Padding(
@@ -175,28 +183,25 @@ class _PlaylistReviewScreenState extends State<PlaylistReviewScreen> {
             child: OutlinedButton.icon(
               onPressed: rows.isEmpty ? null : _bulkCategory,
               icon: const Icon(Icons.category_outlined),
-              label: const Text('تغيير التصنيف للكل'),
+              label: Text(_t('pl_bulk_cat')),
             ),
           ),
           SwitchListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 8),
             value: _publish,
             onChanged: (v) => setState(() => _publish = v),
-            title: const Text('نشر الكورسات تلقائيًا بعد الاستيراد'),
-            subtitle: const Text(
-                'مقفول = تتحفظ كمسودة (الطلاب مش بيشوفوها). شغّله عشان تظهر في الرئيسية فورًا.'),
+            title: Text(_t('pl_autopub')),
+            subtitle: Text(_t('pl_autopub_sub')),
           ),
           if (_loading) const LinearProgressIndicator(),
           if (_noPreview)
-            const Padding(
-              padding: EdgeInsets.all(8),
-              child: Text(
-                  'بيانات القوائم مش متاحة لسه (حدّث دالة playlist-import). تقدر تضبط المصدر والترخيص برضه.'),
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Text(_t('pl_no_preview')),
             ),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: Text(
-                'اضغط على أي قائمة لعرض بياناتها وتعديل المصدر والترخيص. المصدر بيتعبى تلقائي لـ MIT وYale وKhan.'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: Text(_t('pl_hint')),
           ),
           for (final r in rows) _tile(r),
         ],
@@ -210,17 +215,17 @@ class _PlaylistReviewScreenState extends State<PlaylistReviewScreen> {
     final err = m?['error'];
     final src = _sourceOf(r);
     final sub = <String>[
-      if (err == 'bad_link') 'الرابط مش قائمة تشغيل يوتيوب: ${r.url}' else if (err != null) 'مشكلة: $err',
+      if (err == 'bad_link') _t('pl_bad_link', {'u': r.url}) else if (err != null) _t('pl_problem', {'e': '$err'}),
       if (m != null && m['channel'] != null) '${m['channel']}',
-      if (m != null && m['count'] != null) '${m['count']} فيديو',
-      r.category.isNotEmpty ? 'التصنيف: ${r.category}' : 'التصنيف: غير محدد',
+      if (m != null && m['count'] != null) _t('pl_videos_n', {'n': '${m['count']}'}),
+      _t('pl_cat_line', {'c': r.category.isNotEmpty ? r.category : _t('pl_unset')}),
     ].join(' · ');
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
       child: ListTile(
         title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
         subtitle: Text(
-            '$sub\n${src.isEmpty ? 'المصدر والترخيص: غير محدد' : src}',
+            '$sub\n${src.isEmpty ? _t('pl_src_unset') : src}',
             maxLines: 3,
             overflow: TextOverflow.ellipsis),
         isThreeLine: true,
@@ -274,39 +279,45 @@ class _PlaylistDetailState extends State<_PlaylistDetail> {
     );
   }
 
+  String _t(String k, [Map<String, String>? a]) {
+    var v = S.of(context).t(k);
+    a?.forEach((x, y) => v = v.replaceAll('{$x}', y));
+    return v;
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = widget.row;
     final m = widget.info;
     return Scaffold(
-      appBar: AppBar(title: const Text('تفاصيل القائمة')),
+      appBar: AppBar(title: Text(_t('pl_detail_title'))),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
         children: [
           SizedBox(
             width: double.infinity,
-            child: FilledButton(onPressed: _save, child: const Text('حفظ')),
+            child: FilledButton(onPressed: _save, child: Text(_t('pl_save'))),
           ),
           const SizedBox(height: 8),
-          _kv('العنوان', r.title.isNotEmpty ? r.title : m?['title']),
-          _kv('القناة', m?['channel']),
-          _kv('عدد الفيديوهات', m?['count']),
-          _kv('تاريخ النشر', m?['published']),
+          _kv(_t('pl_k_title'), r.title.isNotEmpty ? r.title : m?['title']),
+          _kv(_t('pl_k_channel'), m?['channel']),
+          _kv(_t('pl_k_count'), m?['count']),
+          _kv(_t('pl_k_date'), m?['published']),
           ListTile(
             dense: true,
-            title: Text('التصنيف: ${r.category.isEmpty ? 'غير محدد' : r.category}'),
+            title: Text(_t('pl_cat_line', {'c': r.category.isEmpty ? _t('pl_unset') : r.category})),
             trailing: TextButton(
               onPressed: () async {
                 final c = await widget.pick();
                 if (c != null && c.isNotEmpty) setState(() => r.category = c);
               },
-              child: const Text('تغيير'),
+              child: Text(_t('pl_change')),
             ),
           ),
-          _kv('اللغة', r.language),
-          _kv('المستوى', r.level),
-          _kv('الرابط', r.url),
-          _kv('الوصف', m?['description']),
+          _kv(_t('pl_k_lang'), r.language),
+          _kv(_t('pl_k_level'), r.level),
+          _kv(_t('pl_k_url'), r.url),
+          _kv(_t('pl_k_desc'), m?['description']),
           const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -314,10 +325,10 @@ class _PlaylistDetailState extends State<_PlaylistDetail> {
               controller: _c,
               maxLines: 3,
               minLines: 1,
-              decoration: const InputDecoration(
-                labelText: 'المصدر والترخيص',
-                hintText: 'مثال: المصدر: MIT OpenCourseWare · CC BY-NC-SA 4.0',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: _t('pl_src_label'),
+                hintText: _t('pl_src_hint'),
+                border: const OutlineInputBorder(),
               ),
             ),
           ),
@@ -326,10 +337,10 @@ class _PlaylistDetailState extends State<_PlaylistDetail> {
             if (widget.auto.isNotEmpty)
               OutlinedButton(
                   onPressed: () => setState(() => _c.text = widget.auto),
-                  child: const Text('الافتراضي التلقائي')),
+                  child: Text(_t('pl_auto_default'))),
             OutlinedButton(
                 onPressed: () => setState(() => _c.text = ''),
-                child: const Text('بدون مصدر')),
+                child: Text(_t('pl_no_src'))),
           ]),
         ],
       ),

@@ -1,12 +1,13 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+
+import '../../core/l10n.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/tenant.dart';
 
-bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
 
 /// A book library the admin plugs in without a new app build.
 /// Only JSON search APIs are supported. Paths are dotted, like `docs.0.title`.
@@ -235,12 +236,9 @@ class _CustomSourceEditorState extends State<CustomSourceEditor> {
   }
 
   Future<void> _save() async {
-    final ar = _ar(context);
     final s = _build();
     if (s.name.isEmpty || !s.url.startsWith('https://') || !s.url.contains('{q}')) {
-      setState(() => _test = ar
-          ? 'الاسم مطلوب والرابط لازم يبدأ بـ https ويحتوي {q}'
-          : 'Name is required and the URL must start with https and contain {q}');
+      setState(() => _test = S.of(context).t('cs_invalid'));
       return;
     }
     Navigator.of(context).pop(s);
@@ -248,9 +246,8 @@ class _CustomSourceEditorState extends State<CustomSourceEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final ar = _ar(context);
     return Scaffold(
-      appBar: AppBar(title: Text(ar ? 'مصدر كتب مخصص' : 'Custom book source')),
+      appBar: AppBar(title: Text(S.of(context).t('cs_title'))),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
         children: [
@@ -261,9 +258,7 @@ class _CustomSourceEditorState extends State<CustomSourceEditor> {
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
-              ar
-                  ? 'تنبيه قانوني: أضف فقط مكتبات ذات رخصة مفتوحة أو ملكية عامة أو بإذن الناشر. ممنوع مواقع القرصنة أو المكتبات الظلية أو سحب الصفحات. المفاتيح الخاصة لا تُحفظ هنا (تظهر للطلاب).'
-                  : 'Legal notice: add only libraries that are open-licensed, public domain or publisher-permitted. No pirate or shadow libraries, no scraping. Do not put private API keys here (students can read this setting).',
+              S.of(context).t('cs_legal'),
               style: const TextStyle(fontSize: 12),
             ),
           ),
@@ -280,11 +275,11 @@ class _CustomSourceEditorState extends State<CustomSourceEditor> {
           Row(children: [
             OutlinedButton(
                 onPressed: _busy ? null : _runTest,
-                child: Text(ar ? 'اختبار' : 'Test')),
+                child: Text(S.of(context).t('cs_test'))),
             const SizedBox(width: 10),
             FilledButton(
                 onPressed: _busy ? null : _save,
-                child: Text(ar ? 'حفظ' : 'Save')),
+                child: Text(S.of(context).t('bk_save'))),
           ]),
           if (_busy) const LinearProgressIndicator(),
           if (_test.isNotEmpty)

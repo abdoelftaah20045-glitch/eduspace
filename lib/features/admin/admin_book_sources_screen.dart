@@ -1,12 +1,13 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+
+import '../../core/l10n.dart';
 import 'package:http/http.dart' as http;
 
 import '../library/data/library_repo.dart';
 import 'custom_book_source.dart';
 
-bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
 
 class _Found {
   _Found({
@@ -272,25 +273,22 @@ class _AdminBookSourcesScreenState extends State<AdminBookSourcesScreen> {
           }
         });
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(_ar(context)
-                ? 'تمت إضافة $added كتاب، وتخطي $skipped'
-                : 'Added $added books, skipped $skipped')));
+            content: Text(S.of(context).t('bk_added').replaceAll('{a}', '$added').replaceAll('{s}', '$skipped'))));
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final ar = _ar(context);
     final n = _res.where((f) => f.picked).length;
     return Scaffold(
-      appBar: AppBar(title: Text(ar ? 'مصادر الكتب المفتوحة' : 'Open book sources')),
+      appBar: AppBar(title: Text(S.of(context).t('bs_title'))),
       floatingActionButton: n == 0
           ? null
           : FloatingActionButton.extended(
               onPressed: _busy ? null : _import,
               icon: const Icon(Icons.add),
-              label: Text(ar ? 'استيراد $n' : 'Import $n'),
+              label: Text(S.of(context).t('bs_import').replaceAll('{n}', '$n')),
             ),
       body: Column(
         children: [
@@ -365,8 +363,8 @@ class _AdminBookSourcesScreenState extends State<AdminBookSourcesScreen> {
                   onSubmitted: (_) => _search(),
                   decoration: InputDecoration(
                     hintText: _source == 'openstax'
-                        ? (ar ? 'nursing أو all' : 'nursing, or all')
-                        : (ar ? 'موضوع أو عنوان' : 'Subject or title'),
+                        ? (S.of(context).t('bs_subject_hint'))
+                        : (S.of(context).t('bs_subject')),
                     prefixIcon: const Icon(Icons.search),
                     isDense: true,
                   ),
@@ -378,9 +376,9 @@ class _AdminBookSourcesScreenState extends State<AdminBookSourcesScreen> {
                   value: _lang,
                   items: [
                     if (_source == 'archive')
-                      DropdownMenuItem(value: 'any', child: Text(ar ? 'كل اللغات' : 'Any')),
-                    DropdownMenuItem(value: 'en', child: Text(ar ? 'إنجليزي' : 'English')),
-                    DropdownMenuItem(value: 'ar', child: Text(ar ? 'عربي' : 'Arabic')),
+                      DropdownMenuItem(value: 'any', child: Text(S.of(context).t('bs_any'))),
+                    DropdownMenuItem(value: 'en', child: Text(S.of(context).t('bs_en'))),
+                    DropdownMenuItem(value: 'ar', child: Text(S.of(context).t('bs_ar'))),
                   ],
                   onChanged: (v) => setState(() => _lang = v ?? 'any'),
                 ),
@@ -392,7 +390,7 @@ class _AdminBookSourcesScreenState extends State<AdminBookSourcesScreen> {
             child: TextField(
               controller: _cat,
               decoration: InputDecoration(
-                labelText: ar ? 'تصنيف الكتب المستوردة' : 'Category for imported books',
+                labelText: S.of(context).t('bs_cat'),
                 isDense: true,
               ),
             ),
@@ -400,9 +398,7 @@ class _AdminBookSourcesScreenState extends State<AdminBookSourcesScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 6, 4, 2),
             child: Text(
-              ar
-                  ? 'تظهر فقط الكتب ذات الرخصة المفتوحة أو الملكية العامة. يُحفظ الرابط والترخيص فقط، بدون أي تخزين.'
-                  : 'Only open-licensed or public-domain books are listed. Only the link and licence are saved, nothing is stored.',
+              S.of(context).t('bs_note'),
               style: const TextStyle(fontSize: 11, color: Colors.grey),
             ),
           ),

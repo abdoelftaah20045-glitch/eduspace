@@ -1,6 +1,8 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/l10n.dart';
+
 import '../library/book_links.dart';
 import '../library/books_shelf.dart';
 import '../library/data/library_repo.dart';
@@ -8,7 +10,6 @@ import 'admin_book_sources_screen.dart';
 import 'admin_books_review_screen.dart';
 import 'file_import_screen.dart' show parseTable;
 
-bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
 
 const kBooksTemplate = 'title,author,category,link,cover_url,language\n'
     'Book title,Author name,Medicine,https://drive.google.com/file/d/FILE_ID/view,,ar\n'
@@ -48,7 +49,7 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
       if (mounted) {
         setState(() => _books = const []);
         // Say it failed instead of leaving an empty list that looks like no data.
-        _snack(_ar(context) ? 'تعذر تحميل الكتب' : 'Could not load books');
+        _snack(S.of(context).t('bk_load_fail'));
       }
     }
   }
@@ -59,7 +60,6 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
   }
 
   Future<void> _addOne() async {
-    final ar = _ar(context);
     final title = TextEditingController();
     final author = TextEditingController();
     final cat = TextEditingController();
@@ -68,48 +68,44 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(ar ? 'إضافة كتاب' : 'Add a book'),
+        title: Text(S.of(context).t('bk_add')),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(
                 controller: title,
                 decoration:
-                    InputDecoration(labelText: ar ? 'اسم الكتاب' : 'Title')),
+                    InputDecoration(labelText: S.of(context).t('bk_title'))),
             TextField(
                 controller: author,
                 decoration:
-                    InputDecoration(labelText: ar ? 'المؤلف' : 'Author')),
+                    InputDecoration(labelText: S.of(context).t('bk_author'))),
             TextField(
                 controller: cat,
                 decoration:
-                    InputDecoration(labelText: ar ? 'التصنيف' : 'Category')),
+                    InputDecoration(labelText: S.of(context).t('bk_category'))),
             TextField(
                 controller: link,
                 decoration: InputDecoration(
-                    labelText: ar
-                        ? 'رابط الكتاب (Drive / Archive / PDF)'
-                        : 'Book link (Drive / Archive / PDF)')),
+                    labelText: S.of(context).t('bk_link'))),
             TextField(
                 controller: cover,
                 decoration: InputDecoration(
-                    labelText: ar
-                        ? 'رابط الغلاف (اختياري)'
-                        : 'Cover URL (optional)')),
+                    labelText: S.of(context).t('bk_cover'))),
           ]),
         ),
         actions: [
           TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(ar ? 'إلغاء' : 'Cancel')),
+              child: Text(S.of(context).t('cancel'))),
           FilledButton(
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: Text(ar ? 'حفظ' : 'Save')),
+              child: Text(S.of(context).t('bk_save'))),
         ],
       ),
     );
     if (ok != true) return;
     if (title.text.trim().isEmpty || link.text.trim().isEmpty) {
-      _snack(ar ? 'الاسم والرابط مطلوبان' : 'Title and link are required');
+      _snack(S.of(context).t('bk_required'));
       return;
     }
     await _insert(title.text, author.text, cat.text, link.text, cover.text);
@@ -151,7 +147,6 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
   }
 
   Future<void> _bulk() async {
-    final ar = _ar(context);
     final res = await FilePicker.pickFiles();
     if (res.isEmpty || !mounted) return;
     final f = res.first;
@@ -162,7 +157,7 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
     try {
       final rows = parseTable(f.name, bytes);
       if (rows.isEmpty) {
-        _snack(ar ? 'الملف فارغ' : 'Empty file');
+        _snack(S.of(context).t('bk_empty_file'));
         return;
       }
       final head = rows.first.map((e) => e.toLowerCase().trim()).toList();
@@ -181,9 +176,7 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
       final iV = col(['cover_url', 'cover', 'الغلاف']);
       final iG = col(['language', 'lang', 'اللغة']);
       if (iT < 0 || iL < 0) {
-        _snack(ar
-            ? 'الأعمدة المطلوبة: title و link'
-            : 'Columns needed: title and link');
+        _snack(S.of(context).t('bk_cols'));
         return;
       }
       String cell(List<String> r, int i) =>
@@ -212,11 +205,9 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
           skipped++;
         }
       }
-      _snack(ar
-          ? 'تمت إضافة $added كتاب، وتخطي $skipped'
-          : 'Added $added books, skipped $skipped');
+      _snack(S.of(context).t('bk_added').replaceAll('{a}', '$added').replaceAll('{s}', '$skipped'));
     } catch (e) {
-      _snack(ar ? 'تعذر قراءة الملف' : 'Could not read the file');
+      _snack(S.of(context).t('bk_read_fail'));
     } finally {
       if (mounted) setState(() => _busy = false);
       await _load();
@@ -224,19 +215,18 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
   }
 
   Future<void> _delete(LibraryItem b) async {
-    final ar = _ar(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(ar ? 'حذف الكتاب؟' : 'Delete this book?'),
+        title: Text(S.of(context).t('bk_del_q')),
         content: Text(b.title),
         actions: [
           TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(ar ? 'إلغاء' : 'Cancel')),
+              child: Text(S.of(context).t('cancel'))),
           FilledButton(
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: Text(ar ? 'حذف' : 'Delete')),
+              child: Text(S.of(context).t('delete'))),
         ],
       ),
     );
@@ -250,26 +240,25 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ar = _ar(context);
     final books = _books;
     return Scaffold(
       appBar: AppBar(
-        title: Text(ar ? 'إدارة الكتب' : 'Manage books'),
+        title: Text(S.of(context).t('bk_manage')),
         actions: [
           IconButton(
-            tooltip: ar ? 'مراجعة الكتب' : 'Review books',
+            tooltip: S.of(context).t('bk_review'),
             icon: const Icon(Icons.fact_check_outlined),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => const AdminBooksReviewScreen())).then((_) => _load()),
           ),
           IconButton(
-            tooltip: ar ? 'مصادر مفتوحة' : 'Open sources',
+            tooltip: S.of(context).t('bk_sources'),
             icon: const Icon(Icons.search),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => const AdminBookSourcesScreen())),
           ),
           IconButton(
-            tooltip: ar ? 'استيراد من ملف' : 'Import from file',
+            tooltip: S.of(context).t('bk_import'),
             icon: const Icon(Icons.upload_file),
             onPressed: _busy ? null : _bulk,
           ),
@@ -278,7 +267,7 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addOne,
         icon: const Icon(Icons.add),
-        label: Text(ar ? 'كتاب جديد' : 'New book'),
+        label: Text(S.of(context).t('bk_new')),
       ),
       body: Column(
         children: [
@@ -291,7 +280,7 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => const AdminBooksReviewScreen())).then((_) => _load()),
                 icon: const Icon(Icons.fact_check_outlined),
-                label: Text(ar ? 'مراجعة الكتب (قبول / رفض)' : 'Review books (approve / reject)'),
+                label: Text(S.of(context).t('bk_review_full')),
               ),
             ),
           ),
@@ -302,7 +291,7 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
                 child: FilledButton.icon(
                   onPressed: _busy ? null : _bulk,
                   icon: const Icon(Icons.upload_file),
-                  label: Text(ar ? 'استيراد من ملف' : 'Import from file'),
+                  label: Text(S.of(context).t('bk_import')),
                 ),
               ),
               const SizedBox(width: 8),
@@ -311,7 +300,7 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                       builder: (_) => const AdminBookSourcesScreen())),
                   icon: const Icon(Icons.search),
-                  label: Text(ar ? 'مصادر مفتوحة' : 'Open sources'),
+                  label: Text(S.of(context).t('bk_sources')),
                 ),
               ),
             ]),
@@ -319,9 +308,7 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 10, 4, 4),
             child: Text(
-              ar
-                  ? 'الكتب روابط فقط (Drive أو Archive أو PDF). لا يتم تخزين أي ملف في التطبيق أو السيرفر. ملف الاستيراد: title, author, category, link, cover_url.'
-                  : 'Books are links only (Drive, Archive or PDF). Nothing is stored in the app or on the server. Import columns: title, author, category, link, cover_url.',
+              S.of(context).t('bk_note'),
               style: const TextStyle(fontSize: 12, color: Colors.grey),
             ),
           ),
@@ -329,7 +316,7 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
             child: books == null
                 ? const Center(child: CircularProgressIndicator())
                 : books.isEmpty
-                    ? Center(child: Text(ar ? 'لا توجد كتب' : 'No books yet'))
+                    ? Center(child: Text(S.of(context).t('bk_none')))
                     : RefreshIndicator(onRefresh: _load, child: ListView.builder(
                         itemCount: books.length,
                         itemBuilder: (c, i) {
@@ -349,7 +336,7 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 IconButton(
-                                  tooltip: ar ? 'مميز في الواجهة' : 'Feature on top',
+                                  tooltip: S.of(context).t('bk_feature'),
                                   icon: Icon(_featured.contains(b.id)
                                       ? Icons.star
                                       : Icons.star_border),

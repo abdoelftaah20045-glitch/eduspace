@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../core/l10n.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/tenant.dart';
@@ -121,18 +123,21 @@ class _AdminBooksReviewScreenState extends State<AdminBooksReviewScreen> {
       }
       if (!mounted) return;
       final go = await _confirm(
-        'مراجعة تلقائية',
-        'تحت المراجعة: $total\nآمن وهيتنشر: ${ok.length}\nهيفضل تحت المراجعة: ${total - ok.length}\n'
-        '${bySrc.entries.map((e) => '${e.key.isEmpty ? '(بدون)' : e.key}: ${e.value}').join('\n')}\n\n'
-        'الآمن = ترخيص صريح CC0 أو CC BY أو CC BY-SA أو ملكية عامة فقط. NC/ND والمجهول وويكيسورس بيفضلوا تحت المراجعة. مفيش حذف.',
+        _t('br_auto_title'),
+        _t('br_auto_body', {
+          't': '$total',
+          'o': '${ok.length}',
+          'r': '${total - ok.length}',
+          's': bySrc.entries.map((e) => '${e.key.isEmpty ? _t('br_none') : e.key}: ${e.value}').join('\n'),
+        }),
       );
       if (!go || ok.isEmpty) return;
       for (var i = 0; i < ok.length; i += 150) {
         await _c.from('library_items').update({'status': 'published'}).inFilter('id', ok.sublist(i, i + 150 > ok.length ? ok.length : i + 150));
       }
-      _snack('تم نشر ${ok.length} كتاب');
+      _snack(_t('br_published_n', {'n': '${ok.length}'}));
     } catch (_) {
-      _snack('حصل خطأ');
+      _snack(_t('br_error'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -151,8 +156,8 @@ class _AdminBooksReviewScreenState extends State<AdminBooksReviewScreen> {
         title: Text(title),
         content: Text(body),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('تأكيد')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(_t('cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(_t('br_confirm'))),
         ],
       ),
     );
@@ -169,7 +174,7 @@ class _AdminBooksReviewScreenState extends State<AdminBooksReviewScreen> {
       _items.removeWhere((x) => x.id == b.id);
       if (mounted) setState(() {});
     } catch (_) {
-      _snack('حصل خطأ');
+      _snack(_t('br_error'));
     }
   }
 
@@ -177,8 +182,8 @@ class _AdminBooksReviewScreenState extends State<AdminBooksReviewScreen> {
     final ids = _sel.toList();
     if (ids.isEmpty) return;
     final ok = await _confirm(
-      approve ? 'نشر ${ids.length} كتاب محدد؟' : 'حذف ${ids.length} كتاب محدد؟',
-      approve ? 'هتظهر للطلاب. اتأكد إن ترخيصها يسمح.' : 'هيتم حذف روابطها نهائيًا.',
+      approve ? _t('br_publish_sel_q', {'n': '${ids.length}'}) : _t('br_delete_sel_q', {'n': '${ids.length}'}),
+      approve ? _t('br_will_show') : _t('br_will_delete'),
     );
     if (!ok) return;
     setState(() => _busy = true);
@@ -192,9 +197,9 @@ class _AdminBooksReviewScreenState extends State<AdminBooksReviewScreen> {
         }
       }
       _sel.clear();
-      _snack(approve ? 'تم النشر' : 'تم الحذف');
+      _snack(approve ? _t('br_published') : _t('br_deleted'));
     } catch (_) {
-      _snack('حصل خطأ');
+      _snack(_t('br_error'));
     }
     if (mounted) setState(() => _busy = false);
     await _load(counts: true);
@@ -205,14 +210,14 @@ class _AdminBooksReviewScreenState extends State<AdminBooksReviewScreen> {
         ? _total
         : null;
     final what = [
-      if (_source != null) 'المصدر: ${_source!.isEmpty ? '(بدون)' : _source}',
-      if (_license != null) 'الترخيص: ${_license!.isEmpty ? '(بدون)' : _license}',
-      if (_q.isNotEmpty) 'بحث: $_q',
-      if (count != null) 'كل الكتب تحت المراجعة ($count)',
+      if (_source != null) _t('br_f_source', {'v': _source!.isEmpty ? _t('br_none') : _source!}),
+      if (_license != null) _t('br_f_license', {'v': _license!.isEmpty ? _t('br_none') : _license!}),
+      if (_q.isNotEmpty) _t('br_f_search', {'v': _q}),
+      if (count != null) _t('br_f_all', {'n': '$count'}),
     ].join('\n');
     final ok = await _confirm(
-      approve ? 'نشر كل الكتب المعروضة؟' : 'حذف كل الكتب المعروضة؟',
-      '$what\n\n${approve ? 'هتظهر للطلاب. اتأكد إن ترخيصها يسمح.' : 'هيتم حذف روابطها نهائيًا.'}',
+      approve ? _t('br_publish_all_q') : _t('br_delete_all_q'),
+      '$what\n\n${approve ? _t('br_will_show') : _t('br_will_delete')}',
     );
     if (!ok) return;
     setState(() => _busy = true);
@@ -221,9 +226,9 @@ class _AdminBooksReviewScreenState extends State<AdminBooksReviewScreen> {
           ? _filter(_c.from('library_items').update({'status': 'published'}))
           : _filter(_c.from('library_items').delete());
       await q;
-      _snack(approve ? 'تم النشر' : 'تم الحذف');
+      _snack(approve ? _t('br_published') : _t('br_deleted'));
     } catch (_) {
-      _snack('حصل خطأ');
+      _snack(_t('br_error'));
     }
     if (mounted) setState(() => _busy = false);
     await _load(counts: true);
@@ -239,13 +244,13 @@ class _AdminBooksReviewScreenState extends State<AdminBooksReviewScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-            child: ChoiceChip(label: Text('$label: الكل'), selected: sel == null, onSelected: (_) => on(null)),
+            child: ChoiceChip(label: Text(_t('br_chip_all', {'l': label})), selected: sel == null, onSelected: (_) => on(null)),
           ),
           for (final k in keys.take(14))
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
               child: ChoiceChip(
-                label: Text('${k.isEmpty ? '(بدون)' : (k.length > 28 ? k.substring(0, 28) : k)} (${m[k]})'),
+                label: Text('${k.isEmpty ? _t('br_none') : (k.length > 28 ? k.substring(0, 28) : k)} (${m[k]})'),
                 selected: sel == k,
                 onSelected: (_) => on(k),
               ),
@@ -255,28 +260,34 @@ class _AdminBooksReviewScreenState extends State<AdminBooksReviewScreen> {
     );
   }
 
+  String _t(String k, [Map<String, String>? a]) {
+    var v = S.of(context).t(k).replaceAll('{nl}', '\n');
+    a?.forEach((x, y) => v = v.replaceAll('{$x}', y));
+    return v;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('مراجعة الكتب ($_total)')),
+      appBar: AppBar(title: Text(_t('br_title', {'n': '$_total'}))),
       body: Column(children: [
         if (_busy) const LinearProgressIndicator(),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
           child: TextField(
-            decoration: const InputDecoration(
-                hintText: 'ابحث بالاسم', isDense: true, border: OutlineInputBorder()),
+            decoration: InputDecoration(
+                hintText: _t('br_search_hint'), isDense: true, border: const OutlineInputBorder()),
             onSubmitted: (v) {
               _q = v;
               _load();
             },
           ),
         ),
-        _chips('المصدر', _sources, _source, (v) {
+        _chips(_t('br_l_source'), _sources, _source, (v) {
           _source = v;
           _load();
         }),
-        _chips('الترخيص', _licenses, _license, (v) {
+        _chips(_t('br_l_license'), _licenses, _license, (v) {
           _license = v;
           _load();
         }),
@@ -285,7 +296,7 @@ class _AdminBooksReviewScreenState extends State<AdminBooksReviewScreen> {
           child: SizedBox(
             width: double.infinity,
             child: FilledButton.tonal(
-                onPressed: _busy ? null : _auto, child: const Text('مراجعة تلقائية (نشر الآمن فقط)')),
+                onPressed: _busy ? null : _auto, child: Text(_t('br_auto_btn'))),
           ),
         ),
         Padding(
@@ -293,12 +304,12 @@ class _AdminBooksReviewScreenState extends State<AdminBooksReviewScreen> {
           child: Row(children: [
             Expanded(
               child: FilledButton(
-                  onPressed: _busy ? null : () => _all(true), child: const Text('نشر كل المعروض')),
+                  onPressed: _busy ? null : () => _all(true), child: Text(_t('br_pub_shown'))),
             ),
             const SizedBox(width: 8),
             Expanded(
               child: OutlinedButton(
-                  onPressed: _busy ? null : () => _all(false), child: const Text('حذف كل المعروض')),
+                  onPressed: _busy ? null : () => _all(false), child: Text(_t('br_del_shown'))),
             ),
           ]),
         ),
@@ -319,14 +330,14 @@ class _AdminBooksReviewScreenState extends State<AdminBooksReviewScreen> {
                             }
                           }),
                   child: Text(_sel.length >= _items.length && _items.isNotEmpty
-                      ? 'إلغاء التحديد'
-                      : 'تحديد الكل (${_items.length})')),
+                      ? _t('br_clear_sel')
+                      : _t('br_select_all', {'n': '${_items.length}'}))),
             ),
             const SizedBox(width: 8),
             Expanded(
               child: FilledButton(
                   onPressed: _busy || _sel.isEmpty ? null : () => _selected(true),
-                  child: Text('نشر المحدد (${_sel.length})')),
+                  child: Text(_t('br_pub_sel', {'n': '${_sel.length}'}))),
             ),
           ]),
         ),
@@ -334,7 +345,7 @@ class _AdminBooksReviewScreenState extends State<AdminBooksReviewScreen> {
           child: _loading
               ? const Center(child: CircularProgressIndicator())
               : _items.isEmpty
-                  ? const Center(child: Text('مفيش كتب تحت المراجعة'))
+                  ? Center(child: Text(_t('br_empty')))
                   : ListView.builder(
                       padding: const EdgeInsets.fromLTRB(4, 0, 4, 40),
                       itemCount: _items.length,

@@ -19,7 +19,6 @@ class _AdminNetStatsScreenState extends State<AdminNetStatsScreen> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final ar = s.locale.languageCode == 'ar';
     final rows = NetStats.snapshot();
     var n = 0, b = 0, ms = 0;
     for (final r in rows) {
@@ -34,7 +33,7 @@ class _AdminNetStatsScreenState extends State<AdminNetStatsScreen> {
         title: Text(s.t('admin_netstats')),
         actions: [
           IconButton(
-              tooltip: ar ? 'تحديث' : 'Refresh',
+              tooltip: S.of(context).t('ns_refresh'),
               onPressed: () => setState(() {}),
               icon: const Icon(Icons.refresh)),
           TextButton(
@@ -42,7 +41,7 @@ class _AdminNetStatsScreenState extends State<AdminNetStatsScreen> {
                 NetStats.reset();
                 setState(() {});
               },
-              child: Text(ar ? 'تصفير' : 'Reset')),
+              child: Text(S.of(context).t('ns_reset'))),
         ],
       ),
       body: ListView(
@@ -54,11 +53,11 @@ class _AdminNetStatsScreenState extends State<AdminNetStatsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${ar ? 'منذ التصفير' : 'Since reset'}: ${secs}s'),
+                  Text('${S.of(context).t('ns_since')}: ${secs}s'),
                   const SizedBox(height: 6),
                   Text(
-                      '${ar ? 'الطلبات' : 'Requests'}: $n    MB: ${_mb(b)}    '
-                      '${ar ? 'متوسط' : 'Avg'} ms: ${n == 0 ? 0 : (ms / n).round()}',
+                      '${S.of(context).t('ns_requests')}: $n    MB: ${_mb(b)}    '
+                      '${S.of(context).t('ns_avg')} ms: ${n == 0 ? 0 : (ms / n).round()}',
                       style: theme.textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.w800)),
                 ],
@@ -69,7 +68,7 @@ class _AdminNetStatsScreenState extends State<AdminNetStatsScreen> {
           if (NetStats.screens().isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
-              child: Text(ar ? 'حسب الشاشة' : 'By screen',
+              child: Text(S.of(context).t('ns_by_screen'),
                   style: theme.textTheme.titleSmall
                       ?.copyWith(fontWeight: FontWeight.w800)),
             ),
@@ -92,7 +91,7 @@ class _AdminNetStatsScreenState extends State<AdminNetStatsScreen> {
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
-            child: Text(ar ? 'حسب النوع' : 'By kind',
+            child: Text(S.of(context).t('ns_by_kind'),
                 style: theme.textTheme.titleSmall
                     ?.copyWith(fontWeight: FontWeight.w800)),
           ),
@@ -109,9 +108,7 @@ class _AdminNetStatsScreenState extends State<AdminNetStatsScreen> {
             Padding(
               padding: const EdgeInsets.all(24),
               child: Center(
-                  child: Text(ar
-                      ? 'لا توجد طلبات منذ التصفير'
-                      : 'No requests since reset')),
+                  child: Text(S.of(context).t('ns_none'))),
             ),
         ],
       ),

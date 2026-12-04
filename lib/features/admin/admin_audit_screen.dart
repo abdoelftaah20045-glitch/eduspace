@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../../core/l10n.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'auto_category.dart';
@@ -14,10 +16,10 @@ class AdminAuditScreen extends StatelessWidget {
   const AdminAuditScreen({super.key});
 
   static const _tabs = [
-    ('course', 'الكورسات'),
-    ('book', 'الكتب'),
-    ('assignment', 'التكليفات'),
-    ('exam', 'الامتحانات'),
+    ('course', 'au_courses'),
+    ('book', 'au_books'),
+    ('assignment', 'au_assignments'),
+    ('exam', 'au_exams'),
   ];
 
   @override
@@ -26,8 +28,8 @@ class AdminAuditScreen extends StatelessWidget {
       length: _tabs.length,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('فحص شامل'),
-          bottom: TabBar(isScrollable: true, tabs: [for (final t in _tabs) Tab(text: t.$2)]),
+          title: Text(S.of(context).t('au_title')),
+          bottom: TabBar(isScrollable: true, tabs: [for (final t in _tabs) Tab(text: S.of(context).t(t.$2))]),
         ),
         body: TabBarView(children: [for (final t in _tabs) _AuditTab(kind: t.$1)]),
       ),
@@ -106,7 +108,7 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
       _failed = false;
     } catch (e) {
       _failed = true;
-      _msg = 'تعذّر التحميل: $e';
+      _msg = _t('au_load_fail', {'e': '$e'});
     }
     if (mounted) setState(() => _loading = false);
   }
@@ -114,10 +116,16 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
   Future<void> _runNow() async {
     try {
       await _c.rpc('content_audit_run_now', params: {'p_kind': widget.kind});
-      setState(() => _msg = 'اتبعت أمر الفحص. استنى دقيقة وبعدين اضغط تحديث.');
+      setState(() => _msg = _t('au_sent'));
     } catch (e) {
-      setState(() => _msg = 'تعذّر التشغيل: $e');
+      setState(() => _msg = _t('au_run_fail', {'e': '$e'}));
     }
+  }
+
+  String _t(String k, [Map<String, String>? a]) {
+    var v = S.of(context).t(k);
+    a?.forEach((x, y) => v = v.replaceAll('{$x}', y));
+    return v;
   }
 
   /// A run that started hours ago and never closed is not "still running".
@@ -125,9 +133,9 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
     if (_run!['finished_at'] != null) return '';
     final st = DateTime.tryParse('${_run!['started_at']}');
     if (st != null && DateTime.now().difference(st).inHours >= 2) {
-      return ' (متوقف من غير ما يقفل)';
+      return _t('au_stalled');
     }
-    return ' (شغّال...)';
+    return _t('au_running');
   }
 
   String _ago(dynamic t) {
@@ -159,7 +167,7 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
           }
           if (vid == null) continue;
           final v = vid;
-          out.add(_Fix('غلاف "${x['item_label']}" من أول فيديو', [(x['id'] as num).toInt()], () async {
+          out.add(_Fix(_t('au_fx_cover', {'t': '${x['item_label']}'}), [(x['id'] as num).toInt()], () async {
             await _c.from('courses').update({'cover_url': 'https://i.ytimg.com/vi/$v/hqdefault.jpg'}).eq('id', cid);
           }));
         }
@@ -167,12 +175,12 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
           final name = AutoCategory.suggest('${x['item_label']}');
           if (name.isEmpty) continue;
           final cid = '${x['item_id']}';
-          out.add(_Fix('تصنيف "${x['item_label']}" ← $name', [(x['id'] as num).toInt()],
+          out.add(_Fix(_t('au_fx_cat', {'t': '${x['item_label']}', 'c': name}), [(x['id'] as num).toInt()],
               () => AdminToolsRepository.setCourseField(cid, name)));
         }
         for (final x in with_('no_description')) {
           final cid = '${x['item_id']}';
-          out.add(_Fix('وصف تلقائي لـ "${x['item_label']}"', [(x['id'] as num).toInt()], () async {
+          out.add(_Fix(_t('au_fx_desc', {'t': '${x['item_label']}'}), [(x['id'] as num).toInt()], () async {
             final c = await _c.from('courses').select('instructor_name').eq('id', cid).single();
             final n = await _c.from('lessons').select('id').eq('course_id', cid);
             final who = '${c['instructor_name'] ?? ''}'.trim();
@@ -183,7 +191,7 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
         }
         for (final x in [...with_('no_lessons'), ...with_('all_hidden')]) {
           final cid = '${x['item_id']}';
-          out.add(_Fix('إلغاء نشر "${x['item_label']}" (يتحول لمسودة، ينفع يرجع)', [(x['id'] as num).toInt()], () async {
+          out.add(_Fix(_t('au_fx_unpub', {'t': '${x['item_label']}'}), [(x['id'] as num).toInt()], () async {
             await _c.from('courses').update({'status': 'draft'}).eq('id', cid);
           }, destructive: true));
         }
@@ -204,7 +212,7 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
             g.sort((a, b) => (counts['${b['item_id']}'] ?? 0).compareTo(counts['${a['item_id']}'] ?? 0));
             for (final x in g.skip(1)) {
               final cid = '${x['item_id']}';
-              out.add(_Fix('أرشفة نسخة مكررة من "${x['item_label']}" (بيفضل الأكتر طلاب)',
+              out.add(_Fix(_t('au_fx_dup', {'t': '${x['item_label']}'}),
                   [(x['id'] as num).toInt()], () async {
                 await _c.from('courses').update({'status': 'archived'}).eq('id', cid);
               }, destructive: true));
@@ -215,7 +223,7 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
       case 'book':
         for (final x in with_('cover_broken')) {
           final bid = '${x['item_id']}';
-          out.add(_Fix('شيل غلاف مكسور من "${x['item_label']}"', [(x['id'] as num).toInt()], () async {
+          out.add(_Fix(_t('au_fx_bad_cover', {'t': '${x['item_label']}'}), [(x['id'] as num).toInt()], () async {
             await _c.from('library_items').update({'cover_url': null}).eq('id', bid);
           }, destructive: true));
         }
@@ -226,7 +234,7 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
               : '';
           if (src.isEmpty) continue;
           final bid = '${x['item_id']}';
-          out.add(_Fix('مصدر MIT لـ "$t"', [(x['id'] as num).toInt()], () async {
+          out.add(_Fix(_t('au_fx_mit', {'t': t}), [(x['id'] as num).toInt()], () async {
             await _c.from('library_items').update({'source': src}).eq('id', bid);
           }));
         }
@@ -234,13 +242,13 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
       case 'assignment':
         for (final x in with_('no_points')) {
           final aid = '${x['item_id']}';
-          out.add(_Fix('درجة 10 لـ "${x['item_label']}"', [(x['id'] as num).toInt()], () async {
+          out.add(_Fix(_t('au_fx_points', {'t': '${x['item_label']}'}), [(x['id'] as num).toInt()], () async {
             await _c.from('assignments').update({'max_points': 10}).eq('id', aid);
           }));
         }
         for (final x in with_('attachment_broken')) {
           final aid = '${x['item_id']}';
-          out.add(_Fix('شيل مرفق مكسور من "${x['item_label']}"', [(x['id'] as num).toInt()], () async {
+          out.add(_Fix(_t('au_fx_bad_attach', {'t': '${x['item_label']}'}), [(x['id'] as num).toInt()], () async {
             await _c.from('assignments').update({'attachment_url': null}).eq('id', aid);
           }, destructive: true));
         }
@@ -248,7 +256,7 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
       case 'exam':
         for (final x in with_('no_duration')) {
           final eid = '${x['item_id']}';
-          out.add(_Fix('وقت "${x['item_label']}" = دقيقة لكل سؤال', [(x['id'] as num).toInt()], () async {
+          out.add(_Fix(_t('au_fx_time', {'t': '${x['item_label']}'}), [(x['id'] as num).toInt()], () async {
             final q = await _c.from('exam_questions').select('question_id').eq('exam_id', eid);
             final n = (q as List).length;
             if (n > 0) await _c.from('exams').update({'duration_minutes': n}).eq('id', eid);
@@ -256,7 +264,7 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
         }
         for (final x in with_('no_questions')) {
           final eid = '${x['item_id']}';
-          out.add(_Fix('إلغاء نشر "${x['item_label']}" (من غير أسئلة)', [(x['id'] as num).toInt()], () async {
+          out.add(_Fix(_t('au_fx_noq', {'t': '${x['item_label']}'}), [(x['id'] as num).toInt()], () async {
             await _c.from('exams').update({'status': 'draft'}).eq('id', eid);
           }, destructive: true));
         }
@@ -268,7 +276,7 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
   Future<void> _fixAll() async {
     setState(() {
       _busy = true;
-      _msg = 'بجهّز الإصلاحات...';
+      _msg = _t('au_preparing');
     });
     List<_Fix> plan;
     try {
@@ -276,7 +284,7 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
     } catch (e) {
       setState(() {
         _busy = false;
-        _msg = 'تعذّر التجهيز: $e';
+        _msg = _t('au_prep_fail', {'e': '$e'});
       });
       return;
     }
@@ -284,7 +292,7 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
     if (plan.isEmpty) {
       setState(() {
         _busy = false;
-        _msg = 'مفيش حاجة تتصلّح تلقائي. كل المشاكل محتاجة تدخل يدوي.';
+        _msg = _t('au_nothing');
       });
       return;
     }
@@ -295,19 +303,19 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text('تأكيد (${destructive.length} إجراء)'),
+          title: Text(_t('au_confirm', {'n': '${destructive.length}'})),
           content: SizedBox(
             width: double.maxFinite,
             child: ListView(shrinkWrap: true, children: [
               for (final f in destructive.take(60)) Text('• ${f.desc}'),
-              if (destructive.length > 60) Text('... و${destructive.length - 60} كمان'),
+              if (destructive.length > 60) Text(_t('au_and_more', {'n': '${destructive.length - 60}'})),
               const SizedBox(height: 8),
-              Text('الإصلاحات العادية (${safe.length}) هتتنفذ في الحالتين. مفيش حاجة بتتمسح نهائي.'),
+              Text(_t('au_safe_note', {'n': '${safe.length}'})),
             ]),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('بدون دول')),
-            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('نفّذ الكل')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(_t('au_skip_these'))),
+            TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(_t('au_run_all'))),
           ],
         ),
       );
@@ -324,7 +332,7 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
       } catch (_) {
         failed++;
       }
-      if (mounted) setState(() => _msg = 'اتصلّح $done من ${todo.length}...');
+      if (mounted) setState(() => _msg = _t('au_fixed_n', {'d': '$done', 'n': '${todo.length}'}));
     }
     try {
       if (fixedIds.isNotEmpty) await _c.from('audit_findings').delete().inFilter('id', fixedIds);
@@ -336,10 +344,12 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
     if (mounted) {
       setState(() {
         _busy = false;
-        _msg = 'تم إصلاح $done${failed > 0 ? ' · فشل $failed' : ''}'
-            '${applyDestructive || destructive.isEmpty ? '' : ' · اتخطّى ${destructive.length} محتاجة تأكيد'}'
-            ' · المتبقي محتاج تدخل يدوي: ${_items.fold<int>(0, (a, g) => a + (g['f'] as List).length)}. '
-            'اتبعت إعادة الفحص، حدّث بعد دقيقة.';
+        _msg = _t('au_done_msg', {'d': '$done'}) +
+            (failed > 0 ? _t('au_failed_part', {'f': '$failed'}) : '') +
+            (applyDestructive || destructive.isEmpty
+                ? ''
+                : _t('au_skipped_part', {'n': '${destructive.length}'})) +
+            _t('au_manual_part', {'n': '${_items.fold<int>(0, (a, g) => a + (g['f'] as List).length)}'});
       });
     }
   }
@@ -358,21 +368,20 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
           Expanded(
             child: FilledButton(
               onPressed: _busy ? null : _fixAll,
-              child: const Text('اصلاح المشاكل'),
+              child: Text(_t('au_fix_btn')),
             ),
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: OutlinedButton(onPressed: _busy ? null : _runNow, child: const Text('شغّل الفحص الآن')),
+            child: OutlinedButton(onPressed: _busy ? null : _runNow, child: Text(_t('au_run_now'))),
           ),
         ]),
         const SizedBox(height: 6),
         Text(_failed
-            ? 'تعذّر قراءة حالة الفحص من السيرفر. اضغط "تحديث".'
+            ? _t('au_state_fail')
             : _run == null
-                ? 'لسه ما اشتغلش. اضغط "شغّل الفحص الآن".'
-                : 'آخر فحص: ${_ago(_run!['started_at'])}${_runState()}'
-                    ' · تم فحص ${_run!['checked']} · مشاكل: $problems'),
+                ? _t('au_not_yet')
+                : _t('au_last', {'a': _ago(_run!['started_at']), 's': _runState(), 'c': '${_run!['checked']}', 'p': '$problems'})),
         if (!_failed &&
             (_run == null ||
                 DateTime.tryParse('${_run!['started_at']}') == null ||
@@ -380,12 +389,12 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
                         .difference(DateTime.parse('${_run!['started_at']}'))
                         .inHours >=
                     25))
-          const Text('تنبيه: مفيش تشغيل تلقائي خلال آخر 25 ساعة. الفحص اليومي على السيرفر مش شغال، راجع إعداد الجدولة.',
-              style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+          Text(_t('au_stale'),
+              style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
         if (_msg != null)
           Padding(padding: const EdgeInsets.only(top: 4), child: Text(_msg!)),
         if (_busy || _loading) const Padding(padding: EdgeInsets.only(top: 6), child: LinearProgressIndicator()),
-        TextButton(onPressed: _load, child: const Text('تحديث')),
+        TextButton(onPressed: _load, child: Text(_t('au_refresh'))),
         for (final g in _items)
           Card(
             margin: const EdgeInsets.symmetric(vertical: 3),
