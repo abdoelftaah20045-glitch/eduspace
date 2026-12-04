@@ -556,9 +556,87 @@ class CoursesRepository {
         .toList();
 
     final mergedCourse = (await fSocial).first;
+    // Keep this course on the device, so opening it again with no signal
+    // shows its lessons instead of an error.
+    DiskCache.save('course_$courseId', <Map<String, dynamic>>[
+      {'kind': 'course', 'row': courseMap},
+      {'kind': 'meta', 'enrolled': enrolled},
+      {'kind': 'progress', 'rows': progressRows},
+    ]);
     return CourseDetails(
       course: mergedCourse,
       sections: mergedSections,
+      enrolled: enrolled,
+      progress: progress,
+    );
+  }
+
+  /// The device copy of one course, saved the last time it was opened. Built
+  /// with the same factories as the live read, and with the same rules for
+  /// hidden lessons and a video that appears twice.
+  static Future<CourseDetails?> savedDetails(String courseId) async {
+    final saved = await DiskCache.load('course_$courseId');
+    if (saved.isEmpty) return null;
+    Map<String, dynamic>? courseRow;
+    var enrolled = false;
+    final progressRows = <Map<String, dynamic>>[];
+    for (final r in saved) {
+      final kind = r['kind'];
+      if (kind == 'course' && r['row'] is Map) {
+        courseRow = Map<String, dynamic>.from(r['row'] as Map);
+      } else if (kind == 'meta') {
+        enrolled = r['enrolled'] == true;
+      } else if (kind == 'progress' && r['rows'] is List) {
+        for (final m in r['rows'] as List) {
+          if (m is Map) progressRows.add(Map<String, dynamic>.from(m));
+        }
+      }
+    }
+    if (courseRow == null) return null;
+    final course = Course.fromMap(courseRow);
+    final progress = <String, LessonProgress>{
+      for (final m in progressRows)
+        if (m['lesson_id'] is String)
+          m['lesson_id'] as String: LessonProgress.fromMap(m),
+    };
+    final sectionsRaw = (courseRow['course_sections'] as List?) ?? const [];
+    final seenVideos = <String>{};
+    String? videoKey(String? u) {
+      if (u == null || u.trim().isEmpty) return null;
+      final m = RegExp(r'(?:[?&]v=|youtu\.be/|/embed/|/live/|/shorts/)([A-Za-z0-9_-]{11})')
+          .firstMatch(u);
+      return m?.group(1) ?? u.trim();
+    }
+
+    final sections = <CourseSection>[];
+    for (final e in sectionsRaw) {
+      if (e is! Map) continue;
+      final sec = CourseSection.fromMap(Map<String, dynamic>.from(e));
+      sections.add(CourseSection(
+        id: sec.id,
+        courseId: sec.courseId,
+        title: sec.title,
+        sortOrder: sec.sortOrder,
+        lessons: [
+          for (final l in sec.lessons)
+            if (!l.isHidden &&
+                (videoKey(l.mediaUrl) == null ||
+                    seenVideos.add(videoKey(l.mediaUrl)!)))
+              l.copyWith(
+                completed: progress[l.id]?.completed ?? false,
+                positionSeconds: progress[l.id]?.positionSeconds ?? 0,
+                accessible: (enrolled || l.isFreePreview) &&
+                    !(l.availability == 'date' &&
+                        l.availableAt != null &&
+                        l.availableAt!.isAfter(DateTime.now())),
+              ),
+        ],
+      ));
+    }
+    sections.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    return CourseDetails(
+      course: course,
+      sections: sections,
       enrolled: enrolled,
       progress: progress,
     );

@@ -77,7 +77,20 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
         return; // fresh: no request
       }
     }
+    _warm();
     _load();
+  }
+
+  /// Shows the course saved on the device straight away, so opening it again
+  /// with no signal is not an error screen.
+  Future<void> _warm() async {
+    if (_details != null) return;
+    final saved = await CoursesRepository.savedDetails(widget.courseId);
+    if (!mounted || _details != null || saved == null) return;
+    setState(() {
+      _details = saved;
+      _isFav = saved.course.isFavorite;
+    });
   }
 
   Future<void> _load() async {
@@ -195,17 +208,18 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
             ),
         ],
       ),
-      body: _error != null
-          ? Center(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(s.t('generic_error')),
-                const SizedBox(height: 8),
-                OutlinedButton(onPressed: _load, child: Text(s.t('retry'))),
-              ]),
-            )
-          : details == null
-              ? const Center(child: CircularProgressIndicator())
-              : Column(children: [
+      body: details == null
+          ? (_error != null
+              ? Center(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text(s.t('generic_error')),
+                    const SizedBox(height: 8),
+                    OutlinedButton(
+                        onPressed: _load, child: Text(s.t('retry'))),
+                  ]),
+                )
+              : const Center(child: CircularProgressIndicator()))
+          : Column(children: [
                   Expanded(child: _buildContent(context, s, details)),
                   SafeArea(
                     top: false,
