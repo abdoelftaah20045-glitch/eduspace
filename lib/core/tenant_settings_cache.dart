@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'disk_cache.dart';
 import 'tenant.dart';
 
 /// One shared request for every tenant setting the app reads at open
@@ -29,24 +30,40 @@ class TenantSettingsCache {
       return Future.value(_rows!);
     }
     if (_busy != null) return _busy!;
-    final sc = _sc;
-    final f = Supabase.instance.client
-        .from('tenant_settings')
-        .select('setting_key, setting_value')
-        .eq('tenant_id', TenantContext.id)
-        .inFilter('setting_key', keys)
-        .then((r) {
-      final l = [for (final m in r as List) Map<String, dynamic>.from(m as Map)];
-      _rows = l;
-      _scope = sc;
-      _at = DateTime.now();
-      return l;
-    });
+    final f = _fetch();
     _busy = f;
     f.whenComplete(() {
       if (identical(_busy, f)) _busy = null;
     });
     return f;
+  }
+
+  /// Reads the settings, and keeps the last answer on the phone so a cold
+  /// start with no signal still has the texts, FAQ, events and layout an admin
+  /// saved.
+  static Future<List<Map<String, dynamic>>> _fetch() async {
+    final sc = _sc;
+    try {
+      final r = await Supabase.instance.client
+          .from('tenant_settings')
+          .select('setting_key, setting_value')
+          .eq('tenant_id', TenantContext.id)
+          .inFilter('setting_key', keys);
+      final l = [for (final m in r as List) Map<String, dynamic>.from(m as Map)];
+      _rows = l;
+      _scope = sc;
+      _at = DateTime.now();
+      DiskCache.save('tenant_settings', l);
+      return l;
+    } catch (_) {
+      final saved = await DiskCache.load('tenant_settings');
+      if (saved.isNotEmpty) {
+        _rows = saved;
+        _scope = sc;
+        _at = DateTime.now();
+      }
+      return saved;
+    }
   }
 
   /// The value of one setting (null when unset).
