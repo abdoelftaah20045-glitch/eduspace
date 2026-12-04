@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/cached_avatar.dart';
+import '../../core/disk_cache.dart';
 import '../../core/l10n.dart';
 import '../../core/remote_ui.dart';
 import '../../core/tenant.dart';
@@ -33,12 +34,33 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   @override
   void initState() {
     super.initState();
+    _warm();
     _load();
+  }
+
+  /// Shows the last saved standings straight away, so the board is not an
+  /// error screen when there is no signal.
+  Future<void> _warm() async {
+    if (_rows != null) return;
+    final saved = await DiskCache.load('leaderboard');
+    if (!mounted || _rows != null || saved.isEmpty) return;
+    setState(() {
+      _rows = [
+        for (final r in saved)
+          _Row(
+            '${r['id'] ?? ''}',
+            '${r['name'] ?? ''}',
+            r['avatar'] == null ? null : '${r['avatar']}',
+            (r['points'] as num?)?.toInt() ?? 0,
+            (r['lessons'] as num?)?.toInt() ?? 0,
+            (r['exams'] as num?)?.toInt() ?? 0,
+          ),
+      ];
+    });
   }
 
   Future<void> _load() async {
     setState(() {
-      _rows = null;
       _error = null;
     });
     try {
@@ -56,12 +78,27 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               (m['lessons_done'] as num?)?.toInt() ?? 0,
               (m['exams_taken'] as num?)?.toInt() ?? 0)
       ];
+      DiskCache.save('leaderboard', <Map<String, dynamic>>[
+        for (final r in list)
+          {
+            'id': r.id,
+            'name': r.name,
+            'avatar': r.avatar,
+            'points': r.points,
+            'lessons': r.lessons,
+            'exams': r.exams,
+          },
+      ]);
       if (mounted) setState(() => _rows = list);
     } catch (e) {
       final msg = e.toString();
+      // A saved board beats an error screen.
       if (mounted) {
-        setState(() => _error =
-            msg.contains('leaderboard_top') ? 'lb_sql_needed' : 'generic_error');
+        setState(() => _error = _rows != null
+            ? null
+            : (msg.contains('leaderboard_top')
+                ? 'lb_sql_needed'
+                : 'generic_error'));
       }
     }
   }
@@ -83,19 +120,19 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     final me = Supabase.instance.client.auth.currentUser?.id;
     return Scaffold(
       appBar: AppBar(title: Text(s.t('lb_title'))),
-      body: _error != null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(s.t(_error!), textAlign: TextAlign.center),
-                  const SizedBox(height: 12),
-                  FilledButton(onPressed: _load, child: Text(s.t('retry'))),
-                ]),
-              ),
-            )
-          : _rows == null
-              ? const Center(child: CircularProgressIndicator())
+      body: _rows == null
+          ? (_error != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Text(s.t(_error!), textAlign: TextAlign.center),
+                      const SizedBox(height: 12),
+                      FilledButton(onPressed: _load, child: Text(s.t('retry'))),
+                    ]),
+                  ),
+                )
+              : const Center(child: CircularProgressIndicator()))
               : _rows!.isEmpty
                   ? Center(child: Text(s.t('lb_empty')))
                   : RefreshIndicator(
