@@ -1,0 +1,255 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../core/l10n.dart';
+
+/// Super admin: platform plans and SaaS invoices for organizations.
+/// Needs the part75 tables; until then it says "not set up yet".
+class SaasBillingScreen extends StatefulWidget {
+  const SaasBillingScreen({super.key});
+
+  @override
+  State<SaasBillingScreen> createState() => _SaasBillingScreenState();
+}
+
+class _SaasBillingScreenState extends State<SaasBillingScreen> {
+  static SupabaseClient get _c => Supabase.instance.client;
+  List<Map<String, dynamic>>? _plans;
+  List<Map<String, dynamic>>? _invoices;
+  List<Map<String, dynamic>> _tenants = const [];
+  bool _missing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final p = await _c.from('platform_plans').select().order('price');
+      final i = await _c
+          .from('saas_invoices')
+          .select('*, tenants(name), platform_plans(name)')
+          .order('created_at', ascending: false)
+          .limit(200);
+      final t = await _c.from('tenants').select('id,name').order('name');
+      if (!mounted) return;
+      setState(() {
+        _plans = List<Map<String, dynamic>>.from(p as List);
+        _invoices = List<Map<String, dynamic>>.from(i as List);
+        _tenants = List<Map<String, dynamic>>.from(t as List);
+        _missing = false;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _plans ??= const [];
+          _invoices ??= const [];
+          _missing = true;
+        });
+      }
+    }
+  }
+
+  void _err() {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(S.of(context).t('generic_error'))));
+  }
+
+  Future<void> _addPlan() async {
+    final s = S.of(context);
+    final name = TextEditingController();
+    final price = TextEditingController();
+    final students = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.t('saas_new_plan')),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(
+              controller: name,
+              decoration: InputDecoration(labelText: s.t('saas_plan_name'))),
+          TextField(
+              controller: price,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: s.t('price'))),
+          TextField(
+              controller: students,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: s.t('saas_max_students'))),
+        ]),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(s.t('cancel'))),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(s.t('save'))),
+        ],
+      ),
+    );
+    if (ok != true || name.text.trim().isEmpty) return;
+    try {
+      await _c.from('platform_plans').insert({
+        'name': name.text.trim(),
+        'price': double.tryParse(price.text.trim()) ?? 0,
+        'max_students': int.tryParse(students.text.trim()),
+      });
+      await _load();
+    } catch (_) {
+      if (mounted) _err();
+    }
+  }
+
+  Future<void> _addInvoice() async {
+    final s = S.of(context);
+    if (_tenants.isEmpty) return;
+    String tenant = '${_tenants.first['id']}';
+    String? plan;
+    final amount = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => AlertDialog(
+          title: Text(s.t('saas_new_invoice')),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            DropdownButtonFormField<String>(
+              initialValue: tenant,
+              items: [
+                for (final t in _tenants)
+                  DropdownMenuItem(
+                      value: '${t['id']}', child: Text('${t['name']}')),
+              ],
+              onChanged: (v) => set(() => tenant = v ?? tenant),
+            ),
+            DropdownButtonFormField<String?>(
+              initialValue: plan,
+              items: [
+                const DropdownMenuItem<String?>(value: null, child: Text('-')),
+                for (final p in _plans ?? const [])
+                  DropdownMenuItem<String?>(
+                      value: '${p['id']}', child: Text('${p['name']}')),
+              ],
+              onChanged: (v) => set(() => plan = v),
+            ),
+            TextField(
+                controller: amount,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: s.t('saas_amount'))),
+          ]),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(s.t('cancel'))),
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(s.t('save'))),
+          ],
+        ),
+      ),
+    );
+    final a = double.tryParse(amount.text.trim());
+    if (ok != true || a == null || a < 0) return;
+    try {
+      await _c.from('saas_invoices').insert(
+          {'tenant_id': tenant, 'plan_id': plan, 'amount': a});
+      await _load();
+    } catch (_) {
+      if (mounted) _err();
+    }
+  }
+
+  Future<void> _setStatus(String id, String status) async {
+    try {
+      await _c.from('saas_invoices').update({
+        'status': status,
+        'paid_at': status == 'paid' ? DateTime.now().toUtc().toIso8601String() : null,
+      }).eq('id', id);
+      await _load();
+    } catch (_) {
+      if (mounted) _err();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(s.t('saas_billing')),
+          bottom: TabBar(tabs: [
+            Tab(text: s.t('saas_plans')),
+            Tab(text: s.t('saas_invoices')),
+          ]),
+        ),
+        body: _plans == null
+            ? const Center(child: CircularProgressIndicator())
+            : _missing
+                ? Center(
+                    child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(s.t('saas_not_set_up'),
+                            textAlign: TextAlign.center)))
+                : TabBarView(children: [
+                    _list(
+                      onAdd: _addPlan,
+                      children: [
+                        for (final p in _plans!)
+                          ListTile(
+                            title: Text('${p['name']}'),
+                            subtitle: Text('${p['price']} ${p['currency']}'
+                                ' / ${p['billing_interval']}'
+                                '${p['max_students'] == null ? '' : ' · ${p['max_students']}'}'),
+                          ),
+                      ],
+                    ),
+                    _list(
+                      onAdd: _addInvoice,
+                      children: [
+                        for (final i in _invoices!)
+                          ListTile(
+                            title: Text(
+                                '${(i['tenants'] as Map?)?['name'] ?? ''} · ${i['amount']} ${i['currency']}'),
+                            subtitle: Text(
+                                '${i['status']}${(i['platform_plans'] as Map?) == null ? '' : ' · ${(i['platform_plans'] as Map)['name']}'}'),
+                            trailing: i['status'] == 'unpaid'
+                                ? PopupMenuButton<String>(
+                                    onSelected: (v) =>
+                                        _setStatus('${i['id']}', v),
+                                    itemBuilder: (_) => [
+                                      PopupMenuItem(
+                                          value: 'paid',
+                                          child: Text(s.t('saas_mark_paid'))),
+                                      PopupMenuItem(
+                                          value: 'void',
+                                          child: Text(s.t('saas_void'))),
+                                    ],
+                                  )
+                                : null,
+                          ),
+                      ],
+                    ),
+                  ]),
+      ),
+    );
+  }
+
+  Widget _list({required VoidCallback onAdd, required List<Widget> children}) {
+    return Scaffold(
+      floatingActionButton:
+          FloatingActionButton(onPressed: onAdd, child: const Icon(Icons.add)),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: children.isEmpty
+            ? ListView(children: [
+                const SizedBox(height: 120),
+                Center(child: Text(S.of(context).t('saas_empty'))),
+              ])
+            : ListView(children: children),
+      ),
+    );
+  }
+}

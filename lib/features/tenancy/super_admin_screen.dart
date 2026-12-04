@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/l10n.dart';
 import 'data/tenancy_repo.dart';
+import 'saas_billing_screen.dart';
 import 'tenant_members_screen.dart';
 
 /// Platform super admin: create and manage every tenant (organization)
@@ -72,7 +73,16 @@ class _SuperAdminScreenState extends State<SuperAdminScreen> {
     final s = S.of(context);
     final tenants = _tenants;
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('super_admin_panel'))),
+      appBar: AppBar(
+        title: Text(s.t('super_admin_panel')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => const SaasBillingScreen())),
+            child: Text(s.t('saas_billing')),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(),
         icon: const Icon(Icons.add),
