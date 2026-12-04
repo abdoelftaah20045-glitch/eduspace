@@ -117,7 +117,7 @@ class _AdminOrgSettingsScreenState extends State<AdminOrgSettingsScreen> {
                       icon: const Icon(Icons.image_outlined),
                       label: Text(_uploadingLogo
                           ? '...'
-                          : 'صورة المؤسسة / Organization picture'),
+                          : S.of(context).t('org_logo')),
                     ),
                   ),
                 ]),

@@ -239,9 +239,9 @@ class _LessonEditScreenState extends State<LessonEditScreen> {
                 child: TextField(
                   controller: _asgHours,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                      labelText: 'ساعات تسليم تكليف الدرس (فاضي = الافتراضي)',
-                      border: OutlineInputBorder()),
+                  decoration: InputDecoration(
+                      labelText: s.t('le_asg_hours'),
+                      border: const OutlineInputBorder()),
                 ),
               ),
             SwitchListTile(

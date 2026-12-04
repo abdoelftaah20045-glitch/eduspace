@@ -62,7 +62,7 @@ class _QuestionImportScreenState extends State<QuestionImportScreen> {
     setState(() => _saving = true);
     final jobId = await ServerImport.enqueue(
       kind: 'questions',
-      title: 'أسئلة (${good.length})',
+      title: S.of(context).t('qi_job_title').replaceAll('{n}', '${good.length}'),
       params: {if (widget.examId != null) 'exam_id': widget.examId},
       items: [
         for (final q in good)
@@ -78,8 +78,8 @@ class _QuestionImportScreenState extends State<QuestionImportScreen> {
     if (jobId != null) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('اتحفظت في الخلفية على السيرفر، تابعها من "الواردات". مش لازم تفضل في الصفحة.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(S.of(context).t('qi_queued'))));
       Navigator.of(context).pop(true);
       return;
     }
