@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'scoped_cache.dart';
 import 'tenant.dart';
 
 /// The last copy of a list a screen loaded, kept on the device, so a cold
@@ -22,6 +23,7 @@ class DiskCache {
   static String _key(String name) => 'disk1_${_scope}_$name';
 
   static Future<void> save(String name, List<Map<String, dynamic>> rows) async {
+    _hook();
     if (rows.isEmpty) return;
     try {
       final cut = rows.length > maxRows ? rows.sublist(0, maxRows) : rows;
@@ -34,6 +36,7 @@ class DiskCache {
   }
 
   static Future<List<Map<String, dynamic>>> load(String name) async {
+    _hook();
     try {
       final p = await SharedPreferences.getInstance();
       final raw = p.getString(_key(name));
@@ -56,14 +59,26 @@ class DiskCache {
     } catch (_) {}
   }
 
-  /// Signing out drops the copies saved for that user.
+  /// Signing out drops every copy saved on this device. The prefix is not
+  /// narrowed to the current user: at the moment a sign-out is handled there
+  /// is no signed-in user left, so a scope built now would match nothing and
+  /// the last user's rows would stay on the phone.
   static Future<void> clear() async {
     try {
       final p = await SharedPreferences.getInstance();
-      final pre = 'disk1_${_scope}_';
-      for (final k in p.getKeys().where((k) => k.startsWith(pre)).toList()) {
+      for (final k in p.getKeys().where((k) => k.startsWith('disk1_')).toList()) {
         await p.remove(k);
       }
     } catch (_) {}
+  }
+
+  static bool _hooked = false;
+
+  /// Drops the device copies on sign-out and when the user changes, even if
+  /// no course list was ever loaded in this run.
+  static void _hook() {
+    if (_hooked) return;
+    _hooked = true;
+    ScopedCache.onClear(clear);
   }
 }
