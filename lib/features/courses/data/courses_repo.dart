@@ -402,7 +402,7 @@ class CoursesRepository {
         courses.add(Course.fromMap(Map<String, dynamic>.from(m))
             .withSocial(isFavorite: true));
       }
-      return _mergeSocial(courses);
+      return await _mergeSocial(courses);
     } catch (_) {
       return const [];
     }

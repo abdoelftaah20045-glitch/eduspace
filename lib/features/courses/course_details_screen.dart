@@ -117,7 +117,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
       });
       // A fully completed course earns its certificate automatically.
       if (details.enrolled && details.percent == 100) {
-        CertificatesRepository.ensureIssued(details).catchError((_) {});
+        CertificatesRepository.ensureIssued(details).catchError((_) => null);
       }
     } catch (_) {
       if (!mounted) return;
