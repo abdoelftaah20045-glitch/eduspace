@@ -27,6 +27,14 @@ class _AdminSupportScreenState extends State<AdminSupportScreen> {
   void initState() {
     super.initState();
     _load();
+    _warm();
+  }
+
+  /// Shows the last saved list straight away, before the network answers.
+  Future<void> _warm() async {
+    final saved = await SupportRepository.savedAdminTickets();
+    if (!mounted || _tickets != null) return;
+    if (saved.isNotEmpty) setState(() => _tickets = saved);
   }
 
   Future<void> _load() async {

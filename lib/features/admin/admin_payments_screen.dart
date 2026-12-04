@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/attachment_viewer.dart';
 import '../../core/l10n.dart';
 import '../../core/tenant.dart';
+import 'data/admin_cache.dart';
 
 SupabaseClient get _c => Supabase.instance.client;
 
@@ -56,6 +57,14 @@ class _RequestsTabState extends State<_RequestsTab> {
   void initState() {
     super.initState();
     _load();
+    _warm();
+  }
+
+  /// Shows the last saved list straight away, before the network answers.
+  Future<void> _warm() async {
+    final saved = await AdminCache.load('payments');
+    if (!mounted || _rows.isNotEmpty) return;
+    if (saved.isNotEmpty) setState(() => _rows = saved);
   }
 
   Future<void> _load() async {
@@ -89,6 +98,7 @@ class _RequestsTabState extends State<_RequestsTab> {
         for (final r in rows)
           {...Map<String, dynamic>.from(r), 'who': names[r['user_id']] ?? ''}
       ];
+      AdminCache.save('payments', _rows);
     } catch (e) {
       _error = true;
       _errText = e.toString();

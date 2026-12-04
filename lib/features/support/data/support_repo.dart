@@ -115,6 +115,10 @@ class SupportRepository {
           .eq('tenant_id', TenantContext.id)
           .order('updated_at', ascending: false)
           .limit(200);
+      // Keep a copy on the device, so the admin list opens without a spinner.
+      DiskCache.save('admin_tickets', [
+        for (final m in rows) Map<String, dynamic>.from(m as Map),
+      ]);
       return rows.map(SupportTicket.fromMap).toList();
     }
     final rows = await _c
@@ -129,6 +133,19 @@ class SupportRepository {
       for (final m in rows) Map<String, dynamic>.from(m as Map),
     ]);
     return rows.map(SupportTicket.fromMap).toList();
+  }
+
+  /// The device copy of the admin ticket list.
+  static Future<List<SupportTicket>> savedAdminTickets() async {
+    final rows = await DiskCache.load('admin_tickets');
+    if (rows.isEmpty) return const [];
+    final out = <SupportTicket>[];
+    for (final m in rows) {
+      try {
+        out.add(SupportTicket.fromMap(m));
+      } catch (_) {}
+    }
+    return out;
   }
 
   /// The device copy of my tickets.

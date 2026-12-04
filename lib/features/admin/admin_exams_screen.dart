@@ -12,6 +12,7 @@ import 'data/admin_exams_repo.dart';
 import 'exam_coverage_screen.dart';
 import 'exam_edit_screen.dart';
 import 'exam_questions_screen.dart';
+import 'data/admin_cache.dart';
 
 /// Admin: every exam (any status). Tap manages its questions.
 class AdminExamsScreen extends StatefulWidget {
@@ -34,12 +35,22 @@ class _AdminExamsScreenState extends State<AdminExamsScreen> {
   void initState() {
     super.initState();
     if (!_cache.fresh(const Duration(minutes: 2))) _load();
+    _warm();
+  }
+
+  /// Shows the last saved list straight away, before the network answers.
+  Future<void> _warm() async {
+    if (_exams != null) return;
+    final saved = await AdminCache.load('exams');
+    if (!mounted || _exams != null) return;
+    if (saved.isNotEmpty) setState(() => _exams = saved);
   }
 
   Future<void> _load() async {
     try {
       final exams = await AdminExamsRepository.fetchAllExams();
       _cache.set(exams);
+      AdminCache.save('exams', exams);
       if (mounted) {
         setState(() {
           _exams = exams;

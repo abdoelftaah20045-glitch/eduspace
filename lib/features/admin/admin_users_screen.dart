@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../core/l10n.dart';
 import 'admin_student_detail_screen.dart';
 import 'data/admin_panel_repo.dart';
+import 'data/admin_cache.dart';
 
 /// Admin: review student accounts - search, filter by status, and
 /// approve / reject / suspend / reactivate.
@@ -37,6 +38,15 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   void initState() {
     super.initState();
     _load();
+    _warm();
+  }
+
+  /// Shows the last saved list straight away, before the network answers.
+  Future<void> _warm() async {
+    if (_search.text.trim().isNotEmpty || _statusFilter != null) return;
+    final saved = await AdminCache.load('users');
+    if (!mounted || _users != null) return;
+    if (saved.isNotEmpty) setState(() => _users = saved);
   }
 
   @override
@@ -55,6 +65,9 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
           _users = users;
           _failed = false;
         });
+      }
+      if (_search.text.trim().isEmpty && _statusFilter == null) {
+        AdminCache.save('users', users);
       }
     } catch (_) {
       if (mounted) {
