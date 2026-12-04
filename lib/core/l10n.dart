@@ -840,6 +840,7 @@ class S {
     'prev_lesson': {'ar': 'الدرس السابق', 'en': 'Previous lesson', 'fr': 'Leçon précédente', 'es': 'Lección anterior', 'de': 'Vorherige Lektion'},
     'cd_progress_note': {'ar': 'النسبة = عدد الدروس اللي خلصتها من إجمالي دروس الكورس.', 'en': 'The percentage is the lessons you finished out of all the lessons in the course.', 'fr': 'Le pourcentage correspond aux leçons terminées sur toutes les leçons du cours.', 'es': 'El porcentaje son las lecciones terminadas sobre el total de lecciones del curso.', 'de': 'Der Prozentsatz sind die abgeschlossenen Lektionen von allen Lektionen des Kurses.'},
     'receipt_title': {'ar': 'إيصال دفع', 'en': 'Payment receipt', 'fr': 'Reçu de paiement', 'es': 'Recibo de pago', 'de': 'Zahlungsbeleg'},
+    'gs_instructors': {'ar': 'المحاضرون', 'en': 'Instructors', 'fr': 'Formateurs', 'es': 'Instructores', 'de': 'Dozenten'},
     'ord_date': {'ar': 'التاريخ', 'en': 'Date', 'fr': 'Date', 'es': 'Fecha', 'de': 'Datum'},
     'ord_item': {'ar': 'العنصر', 'en': 'Item', 'fr': 'Article', 'es': 'Artículo', 'de': 'Artikel'},
     'ord_amount': {'ar': 'المبلغ', 'en': 'Amount', 'fr': 'Montant', 'es': 'Importe', 'de': 'Betrag'},

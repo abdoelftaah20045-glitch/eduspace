@@ -42,6 +42,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
   List<Map<String, dynamic>> _lessons = const [];
   List<Map<String, dynamic>> _exams = const [];
   List<LibraryItem> _books = const [];
+  List<Map<String, dynamic>> _instructors = const [];
 
   SupabaseClient get _db => Supabase.instance.client;
 
@@ -68,6 +69,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
           _lessons = const [];
           _exams = const [];
           _books = const [];
+          _instructors = const [];
           _busy = false;
         });
       }
@@ -115,6 +117,13 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
           .filter('lesson_id', 'is', null)
           .or(orOf(['title', 'description']))
           .limit(15)),
+      // Spec S14: instructors are a result type of their own.
+      safe(() => _db
+          .from('instructors')
+          .select('id,name,photo_url,bio')
+          .eq('tenant_id', TenantContext.id)
+          .or(orOf(['name', 'bio']))
+          .limit(15)),
     ]);
     var books = <LibraryItem>[];
     try {
@@ -129,6 +138,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       _lessons = res[1];
       _exams = res[2];
       _books = books;
+      _instructors = res[3];
       _busy = false;
     });
   }
@@ -160,7 +170,8 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
     final empty = _courses.isEmpty &&
         _lessons.isEmpty &&
         _exams.isEmpty &&
-        _books.isEmpty;
+        _books.isEmpty &&
+        _instructors.isEmpty;
     return Scaffold(
       appBar: AppBar(
         title: TextField(
@@ -193,6 +204,18 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
             for (final m in _courses)
               _row(Icons.video_library_outlined, '${m['title']}',
                   '${m['field'] ?? ''}', () => _openCourse('${m['id']}')),
+          ],
+          if (_instructors.isNotEmpty) ...[
+            _head(S.of(context).t('gs_instructors')),
+            for (final m in _instructors)
+              _row(Icons.person_outline, '${m['name']}', '${m['bio'] ?? ''}',
+                  () {
+                // Tapping an instructor searches their name, which brings up
+                // the courses they teach.
+                _c.text = '${m['name']}';
+                setState(() {});
+                _run('${m['name']}');
+              }),
           ],
           if (_lessons.isNotEmpty) ...[
             _head(S.of(context).t('gs_lessons')),
