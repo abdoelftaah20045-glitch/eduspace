@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/l10n.dart';
+
 import '../../core/remote_ui.dart';
 import 'data/admin_tools_repo.dart';
 
@@ -59,11 +61,11 @@ class _AdminSplashScreenState extends State<AdminSplashScreen> {
       await RemoteUi.saveSplashCache();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('تم الحفظ. هيظهر في المرة الجاية اللي التطبيق يفتح فيها')));
+            SnackBar(content: Text(S.of(context).t('spl_saved'))));
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر الحفظ: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${S.of(context).t('generic_error')}: $e')));
       }
     }
     if (mounted) setState(() => _saving = false);
@@ -82,8 +84,8 @@ class _AdminSplashScreenState extends State<AdminSplashScreen> {
     final c2 = RemoteUi.hexColor(_bg2.text) ?? const Color(0xFFDBEAFE);
     final sc = RemoteUi.hexColor(_sc.text) ?? const Color(0xFFD96A43);
     return Scaffold(
-      appBar: AppBar(title: const Text('شاشة البداية'), actions: [
-        TextButton(onPressed: _saving ? null : _save, child: const Text('حفظ')),
+      appBar: AppBar(title: Text(S.of(context).t('spl_title')), actions: [
+        TextButton(onPressed: _saving ? null : _save, child: Text(S.of(context).t('save'))),
       ]),
       body: ListView(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16), children: [
         Container(
@@ -94,20 +96,20 @@ class _AdminSplashScreenState extends State<AdminSplashScreen> {
             gradient: LinearGradient(colors: [c1, c2]),
           ),
           child: Text(
-              _show ? (_slogan.text.trim().isEmpty ? 'الشعار الافتراضي' : _slogan.text.trim()) : '',
+              _show ? (_slogan.text.trim().isEmpty ? S.of(context).t('spl_default_slogan') : _slogan.text.trim()) : '',
               style: TextStyle(color: sc, fontSize: 22, fontWeight: FontWeight.w700)),
         ),
         const SizedBox(height: 16),
-        _f(_bg1, 'لون الخلفية 1 (مثال #EFF6FF)'),
-        _f(_bg2, 'لون الخلفية 2'),
-        _f(_sc, 'لون الشعار'),
-        _f(_slogan, 'نص الشعار (فاضي = الافتراضي)'),
+        _f(_bg1, S.of(context).t('spl_bg1')),
+        _f(_bg2, S.of(context).t('spl_bg2')),
+        _f(_sc, S.of(context).t('spl_sc')),
+        _f(_slogan, S.of(context).t('spl_slogan')),
         SwitchListTile(
             value: _show,
-            title: const Text('إظهار الشعار'),
+            title: Text(S.of(context).t('spl_show')),
             onChanged: (v) => setState(() => _show = v)),
         ListTile(
-          title: Text('مدة الأنيميشن: ${_secs.toStringAsFixed(1)} ثانية'),
+          title: Text(S.of(context).t('spl_secs').replaceAll('{n}', _secs.toStringAsFixed(1))),
           subtitle: Slider(
               value: _secs,
               min: 1.5,
@@ -117,40 +119,40 @@ class _AdminSplashScreenState extends State<AdminSplashScreen> {
         ),
         DropdownButtonFormField<String>(
           initialValue: _anim,
-          decoration: const InputDecoration(labelText: 'شكل الدخول'),
-          items: const [
-            DropdownMenuItem(value: 'drop', child: Text('نزول بارتداد')),
-            DropdownMenuItem(value: 'fade', child: Text('ظهور هادئ')),
-            DropdownMenuItem(value: 'zoom', child: Text('تكبير بنطة مرنة')),
-            DropdownMenuItem(value: 'zoom_out', child: Text('من كبير لصغير')),
-            DropdownMenuItem(value: 'slide_up', child: Text('طلوع من تحت')),
-            DropdownMenuItem(value: 'slide_down', child: Text('نزول من فوق')),
-            DropdownMenuItem(value: 'slide_left', child: Text('دخول من اليمين')),
-            DropdownMenuItem(value: 'slide_right', child: Text('دخول من الشمال')),
-            DropdownMenuItem(value: 'spin', child: Text('دوران وتكبير')),
-            DropdownMenuItem(value: 'flip', child: Text('قلب ثلاثي الأبعاد')),
-            DropdownMenuItem(value: 'swing', child: Text('تأرجح')),
-            DropdownMenuItem(value: 'pulse', child: Text('نبض')),
-            DropdownMenuItem(value: 'rise_bounce', child: Text('طلوع بارتداد')),
+          decoration: InputDecoration(labelText: S.of(context).t('spl_entry')),
+          items: [
+            DropdownMenuItem(value: 'drop', child: Text(S.of(context).t('spl_a_drop'))),
+            DropdownMenuItem(value: 'fade', child: Text(S.of(context).t('spl_a_fade'))),
+            DropdownMenuItem(value: 'zoom', child: Text(S.of(context).t('spl_a_zoom'))),
+            DropdownMenuItem(value: 'zoom_out', child: Text(S.of(context).t('spl_a_zoom_out'))),
+            DropdownMenuItem(value: 'slide_up', child: Text(S.of(context).t('spl_a_slide_up'))),
+            DropdownMenuItem(value: 'slide_down', child: Text(S.of(context).t('spl_a_slide_down'))),
+            DropdownMenuItem(value: 'slide_left', child: Text(S.of(context).t('spl_a_slide_left'))),
+            DropdownMenuItem(value: 'slide_right', child: Text(S.of(context).t('spl_a_slide_right'))),
+            DropdownMenuItem(value: 'spin', child: Text(S.of(context).t('spl_a_spin'))),
+            DropdownMenuItem(value: 'flip', child: Text(S.of(context).t('spl_a_flip'))),
+            DropdownMenuItem(value: 'swing', child: Text(S.of(context).t('spl_a_swing'))),
+            DropdownMenuItem(value: 'pulse', child: Text(S.of(context).t('spl_a_pulse'))),
+            DropdownMenuItem(value: 'rise_bounce', child: Text(S.of(context).t('spl_a_rise_bounce'))),
           ],
           onChanged: (v) => setState(() => _anim = v ?? 'drop'),
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           initialValue: _sloganAnim,
-          decoration: const InputDecoration(labelText: 'شكل ظهور الشعار'),
-          items: const [
-            DropdownMenuItem(value: 'type', child: Text('كتابة حرف حرف')),
-            DropdownMenuItem(value: 'fade', child: Text('ظهور هادئ')),
-            DropdownMenuItem(value: 'slide_up', child: Text('طلوع من تحت')),
-            DropdownMenuItem(value: 'zoom', child: Text('تكبير')),
-            DropdownMenuItem(value: 'none', child: Text('ثابت من الأول')),
+          decoration: InputDecoration(labelText: S.of(context).t('spl_slogan_entry')),
+          items: [
+            DropdownMenuItem(value: 'type', child: Text(S.of(context).t('spl_s_type'))),
+            DropdownMenuItem(value: 'fade', child: Text(S.of(context).t('spl_a_fade'))),
+            DropdownMenuItem(value: 'slide_up', child: Text(S.of(context).t('spl_a_slide_up'))),
+            DropdownMenuItem(value: 'zoom', child: Text(S.of(context).t('spl_s_zoom'))),
+            DropdownMenuItem(value: 'none', child: Text(S.of(context).t('spl_s_none'))),
           ],
           onChanged: (v) => setState(() => _sloganAnim = v ?? 'type'),
         ),
         const SizedBox(height: 12),
-        const Text(
-            'ملاحظة: شاشة أندرويد الأولى (قبل فتح التطبيق) ثابتة ومش بتتغير إلا بإصدار كامل.',
+        Text(
+            S.of(context).t('spl_note'),
             style: TextStyle(fontSize: 12)),
       ]),
     );

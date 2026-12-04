@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../../core/l10n.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -51,7 +53,7 @@ class _AdminBlockedVideosScreenState extends State<AdminBlockedVideosScreen> {
       await _loadRun();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذّر التشغيل: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${S.of(context).t('generic_error')}: $e')));
       }
     }
   }
@@ -133,8 +135,8 @@ class _AdminBlockedVideosScreenState extends State<AdminBlockedVideosScreen> {
         builder: (ctx) => AlertDialog(
           content: Text(msg),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حذف')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(S.of(context).t('cancel'))),
+            TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(S.of(context).t('delete'))),
           ],
         ),
       ) ??
@@ -142,13 +144,13 @@ class _AdminBlockedVideosScreenState extends State<AdminBlockedVideosScreen> {
 
   Future<void> _delete(List<Map<String, dynamic>> items) async {
     if (items.isEmpty) return;
-    if (!await _confirm('حذف ${items.length} درس؟')) return;
+    if (!await _confirm(S.of(context).t('bv_delete_n').replaceAll('{n}', '${items.length}'))) return;
     try {
       await _c.from('lessons').delete().inFilter('id', [for (final l in items) l['id']]);
       setState(() => _bad.removeWhere((b) => items.any((l) => l['id'] == b['id'])));
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذّر الحذف: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${S.of(context).t('generic_error')}: $e')));
       }
     }
   }
@@ -207,19 +209,20 @@ class _AdminBlockedVideosScreenState extends State<AdminBlockedVideosScreen> {
       }
       if (!mounted) return;
       if (groups.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('مفيش فيديوهات مكررة')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(S.of(context).t('bv_none_dup'))));
         return;
       }
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('حذف المكرر'),
-          content: Text('مجموعات مكررة: ${groups.length}\n'
-              'هيتحذف: ${del.length} فيديو (بيتساب نسخة واحدة من كل مجموعة)\n'
-              'هيتخطى بسبب تقدم طلاب: $skipped'),
+          title: Text(S.of(context).t('bv_dup_title')),
+          content: Text(S.of(context).t('bv_dup_body')
+              .replaceAll('{g}', '${groups.length}')
+              .replaceAll('{d}', '${del.length}')
+              .replaceAll('{s}', '$skipped')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('لا')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('احذف المكرر')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(S.of(context).t('bv_no'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(S.of(context).t('bv_dup_do'))),
           ],
         ),
       );
@@ -230,11 +233,14 @@ class _AdminBlockedVideosScreenState extends State<AdminBlockedVideosScreen> {
       }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('تم: اتحذف ${del.length} من ${groups.length} مجموعة · اتخطى $skipped')));
+            content: Text(S.of(context).t('bv_dup_done')
+                .replaceAll('{d}', '${del.length}')
+                .replaceAll('{g}', '${groups.length}')
+                .replaceAll('{s}', '$skipped'))));
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذّر: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${S.of(context).t('generic_error')}: $e')));
       }
     }
   }
@@ -244,29 +250,29 @@ class _AdminBlockedVideosScreenState extends State<AdminBlockedVideosScreen> {
     final embed = _bad.where((b) => b['_st'] == 'embed').toList();
     final gone = _bad.where((b) => b['_st'] == 'gone').toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('فحص الفيديوهات الممنوعة')),
+      appBar: AppBar(title: Text(S.of(context).t('bv_title'))),
       body: ListView(padding: const EdgeInsets.all(8), children: [
-        FilledButton.tonal(onPressed: _dedupe, child: const Text('حذف كل الفيديوهات المكررة')),
+        FilledButton.tonal(onPressed: _dedupe, child: Text(S.of(context).t('bv_dedupe_all'))),
         const SizedBox(height: 6),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(10),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('الفحص التلقائي اليومي (على السيرفر)',
+              Text(S.of(context).t('bv_daily'),
                   style: TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),
               Text(_run == null
-                  ? 'لسه ما اشتغلش.'
-                  : 'آخر تشغيل: ${'${_run!['started_at']}'.replaceFirst('T', ' ').split('.').first}'
-                      '${_run!['finished_at'] == null ? ' (شغّال...)' : ''}\n'
-                      'تم فحص ${_run!['checked']} · اتخفى ${_run!['hidden']} · رجع ${_run!['restored']} · تضمين ممنوع ${_run!['embed_blocked']}'),
+                  ? S.of(context).t('bv_never')
+                  : '${S.of(context).t('bv_last_run').replaceAll('{t}', '${_run!['started_at']}'.replaceFirst('T', ' ').split('.').first)}'
+                      '${_run!['finished_at'] == null ? S.of(context).t('bv_running') : ''}\n'
+                      '${S.of(context).t('bv_counts').replaceAll('{c}', '${_run!['checked']}').replaceAll('{h}', '${_run!['hidden']}').replaceAll('{r}', '${_run!['restored']}').replaceAll('{e}', '${_run!['embed_blocked']}')}'),
               if (_run == null || DateTime.tryParse('${_run!['started_at']}') == null || DateTime.now().difference(DateTime.parse('${_run!['started_at']}')).inHours >= 25)
-                const Text('تنبيه: مفيش تشغيل تلقائي خلال آخر 25 ساعة. الفحص اليومي على السيرفر مش شغال، راجع إعداد الجدولة.',
+                Text(S.of(context).t('bv_stale'),
                     style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
-              if (_kicked) const Text('اتبعت أمر التشغيل، حدّث بعد دقيقة.'),
+              if (_kicked) Text(S.of(context).t('bv_kicked')),
               Row(children: [
-                TextButton(onPressed: _runNow, child: const Text('شغّل الآن')),
-                TextButton(onPressed: _loadRun, child: const Text('تحديث')),
+                TextButton(onPressed: _runNow, child: Text(S.of(context).t('bv_run_now'))),
+                TextButton(onPressed: _loadRun, child: Text(S.of(context).t('bv_refresh'))),
               ]),
             ]),
           ),
@@ -275,7 +281,7 @@ class _AdminBlockedVideosScreenState extends State<AdminBlockedVideosScreen> {
           Expanded(
             child: FilledButton(
               onPressed: _running ? () => setState(() => _stop = true) : _scan,
-              child: Text(_running ? 'إيقاف' : 'ابدأ الفحص'),
+              child: Text(_running ? S.of(context).t('bv_stop') : S.of(context).t('bv_scan')),
             ),
           ),
           const SizedBox(width: 8),
@@ -283,14 +289,14 @@ class _AdminBlockedVideosScreenState extends State<AdminBlockedVideosScreen> {
             Expanded(
               child: OutlinedButton(
                 onPressed: () => _delete(gone),
-                child: Text('حذف الخاص/المحذوف (${gone.length})'),
+                child: Text(S.of(context).t('bv_del_gone').replaceAll('{n}', '${gone.length}')),
               ),
             ),
         ]),
         if (embed.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text('${embed.length} درس تضمينه ممنوع: بتشتغل في المشغّل البديل داخل التطبيق (للعلم فقط، بدون حذف).'),
+            child: Text(S.of(context).t('bv_embed_note').replaceAll('{n}', '${embed.length}')),
           ),
         if (_total > 0)
           Padding(
@@ -298,7 +304,7 @@ class _AdminBlockedVideosScreenState extends State<AdminBlockedVideosScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               LinearProgressIndicator(value: _total == 0 ? null : _done / _total),
               const SizedBox(height: 4),
-              Text('تم فحص $_done من $_total فيديو · مشاكل: ${_bad.length}'),
+              Text(S.of(context).t('bv_progress').replaceAll('{d}', '$_done').replaceAll('{t}', '$_total').replaceAll('{b}', '${_bad.length}')),
             ]),
           ),
         if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red)),
@@ -307,7 +313,7 @@ class _AdminBlockedVideosScreenState extends State<AdminBlockedVideosScreen> {
             dense: true,
             contentPadding: EdgeInsets.zero,
             title: Text('${b['title'] ?? ''}', maxLines: 2, overflow: TextOverflow.ellipsis),
-            subtitle: Text(b['_st'] == 'embed' ? 'التضمين ممنوع' : 'خاص أو محذوف'),
+            subtitle: Text(b['_st'] == 'embed' ? S.of(context).t('bv_st_embed') : S.of(context).t('bv_st_gone')),
             trailing: b['_st'] == 'gone'
                 ? IconButton(
                     icon: const Icon(Icons.delete_outline, color: Colors.red),
