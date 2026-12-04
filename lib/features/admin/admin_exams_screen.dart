@@ -60,8 +60,10 @@ class _AdminExamsScreenState extends State<AdminExamsScreen> {
     } catch (_) {
       if (mounted) {
         setState(() {
-          _exams = const [];
-          _failed = true;
+          // Keep the saved list rather than an error screen.
+          final hadCache = _exams != null;
+          _exams ??= const [];
+          _failed = !hadCache;
         });
       }
     }

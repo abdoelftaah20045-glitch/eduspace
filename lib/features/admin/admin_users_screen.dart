@@ -72,8 +72,10 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     } catch (_) {
       if (mounted) {
         setState(() {
-          _users = const [];
-          _failed = true;
+          // Keep the saved list rather than an error screen.
+          final hadCache = _users != null;
+          _users ??= const [];
+          _failed = !hadCache;
         });
       }
     }

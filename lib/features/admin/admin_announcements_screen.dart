@@ -60,10 +60,14 @@ class _AdminAnnouncementsScreenState extends State<AdminAnnouncementsScreen> {
       if (mounted) setState(() => _items = rows);
     } catch (_) {
       if (mounted) {
-        setState(() => _items = const []);
-        // Say it failed instead of leaving an empty list that looks like no data.
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-            SnackBar(content: Text(S.of(context).t('generic_error'))));
+        final hadCache = _items != null;
+        setState(() => _items ??= const []);
+        // Say it failed instead of leaving an empty list that looks like no
+        // data, and keep the saved list when there is one.
+        if (!hadCache) {
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+              SnackBar(content: Text(S.of(context).t('generic_error'))));
+        }
       }
     }
   }

@@ -49,8 +49,10 @@ class _AdminSupportScreenState extends State<AdminSupportScreen> {
     } catch (_) {
       if (mounted) {
         setState(() {
-          _tickets = const [];
-          _failed = true;
+          // Keep the saved list rather than an error screen.
+          final hadCache = _tickets != null;
+          _tickets ??= const [];
+          _failed = !hadCache;
         });
       }
     }
