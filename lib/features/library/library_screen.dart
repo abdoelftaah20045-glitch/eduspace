@@ -144,7 +144,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         title: Text(s.t('library_label')),
         actions: [
           IconButton(
-            tooltip: 'Books',
+            tooltip: s.t('books_tip'),
             icon: const Icon(Icons.menu_book_rounded),
             onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const BooksShelfScreen())),

@@ -1467,6 +1467,8 @@ class S {
     'qi_queued': {'ar': 'اتحفظت في الخلفية على السيرفر، تابعها من "الواردات". مش لازم تفضل في الصفحة.', 'en': 'Saved in the background on the server. Follow it in "Imports"; you do not need to stay on this page.', 'fr': 'Enregistré en arrière-plan sur le serveur. Suivez-le dans "Importations" ; vous pouvez quitter cette page.', 'es': 'Guardado en segundo plano en el servidor. Síguelo en "Importaciones"; no necesitas quedarte en esta página.', 'de': 'Im Hintergrund auf dem Server gespeichert. Verfolge es unter "Importe"; du musst auf dieser Seite nicht bleiben.'},
     'le_asg_hours': {'ar': 'ساعات تسليم تكليف الدرس (فاضي = الافتراضي)', 'en': 'Lesson assignment submission hours (empty = default)', 'fr': 'Heures de remise du devoir de la leçon (vide = par défaut)', 'es': 'Horas de entrega de la tarea de la lección (vacío = predeterminado)', 'de': 'Abgabestunden für die Lektionsaufgabe (leer = Standard)'},
     'org_logo': {'ar': 'صورة المؤسسة', 'en': 'Organization picture', 'fr': 'Image de l\'organisation', 'es': 'Imagen de la organización', 'de': 'Bild der Organisation'},
+    'books_tip': {'ar': 'الكتب', 'en': 'Books', 'fr': 'Livres', 'es': 'Libros', 'de': 'Bücher'},
+    'licenses': {'ar': 'التراخيص', 'en': 'Licenses', 'fr': 'Licences', 'es': 'Licencias', 'de': 'Lizenzen'},
     'view_certificate': {'ar': 'عرض الشهادة', 'en': 'View certificate', 'fr': 'Voir le certificat', 'es': 'Ver certificado', 'de': 'Zertifikat ansehen'},
     'notif_new_course': {'ar': 'كورس جديد', 'en': 'New course', 'fr': 'Nouveau cours', 'es': 'Nuevo curso', 'de': 'Neuer Kurs'},
     'notif_new_courses': {'ar': '{n} كورس جديد', 'en': '{n} new courses', 'fr': '{n} nouveaux cours', 'es': '{n} cursos nuevos', 'de': '{n} neue Kurse'},
