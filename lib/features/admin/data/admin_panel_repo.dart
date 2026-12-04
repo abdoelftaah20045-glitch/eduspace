@@ -155,6 +155,21 @@ class AdminPanelRepository {
     return q.order('issued_at', ascending: false).limit(limit);
   }
 
+  /// Puts a cancelled certificate back to valid (same number, new issue date).
+  /// Throws when nothing was changed, so a blocked update is never silent.
+  static Future<void> reissueCertificate(String id) async {
+    final r = await _c
+        .from('certificates')
+        .update({
+          'status': 'valid',
+          'cancel_reason': null,
+          'issued_at': DateTime.now().toUtc().toIso8601String(),
+        })
+        .eq('id', id)
+        .select('id');
+    if ((r as List).isEmpty) throw StateError('not updated');
+  }
+
   static Future<void> cancelCertificate(String id, String reason) async {
     await _c.from('certificates').update({
       'status': 'cancelled',

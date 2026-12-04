@@ -1665,6 +1665,8 @@ class S {
     'cancel_certificate': {'ar': 'إلغاء الشهادة', 'en': 'Cancel certificate', 'fr': 'Annuler le certificat', 'es': 'Cancelar certificado', 'de': 'Zertifikat stornieren'},
     'cancel_reason_label': {'ar': 'سبب الإلغاء', 'en': 'Cancellation reason', 'fr': 'Raison de l\'annulation', 'es': 'Motivo de la cancelación', 'de': 'Grund der Stornierung'},
     'certificate_cancelled': {'ar': 'اتلغت الشهادة', 'en': 'Certificate cancelled', 'fr': 'Certificat annulé', 'es': 'Certificado cancelado', 'de': 'Zertifikat storniert'},
+    'cert_reissue': {'ar': 'إعادة إصدار الشهادة', 'en': 'Re-issue certificate', 'fr': 'Réémettre le certificat', 'es': 'Reemitir certificado', 'de': 'Zertifikat neu ausstellen'},
+    'cert_reissued': {'ar': 'اتعاد إصدار الشهادة', 'en': 'Certificate re-issued', 'fr': 'Certificat réémis', 'es': 'Certificado reemitido', 'de': 'Zertifikat neu ausgestellt'},
     'phone_label': {'ar': 'رقم الهاتف', 'en': 'Phone number', 'fr': 'Numéro de téléphone', 'es': 'Número de teléfono', 'de': 'Telefonnummer'},
     'birth_date': {'ar': 'تاريخ الميلاد', 'en': 'Birth date', 'fr': 'Date de naissance', 'es': 'Fecha de nacimiento', 'de': 'Geburtsdatum'},
     'country': {'ar': 'الدولة', 'en': 'Country', 'fr': 'Pays', 'es': 'País', 'de': 'Land'},

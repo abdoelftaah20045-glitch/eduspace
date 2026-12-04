@@ -56,6 +56,21 @@ class _AdminCertificatesScreenState extends State<AdminCertificatesScreen> {
     }
   }
 
+  Future<void> _reissue(Map<String, dynamic> cert) async {
+    final s = S.of(context);
+    try {
+      await AdminPanelRepository.reissueCertificate(cert['id'] as String);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s.t('cert_reissued'))));
+      await _load();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
+    }
+  }
+
   Future<void> _cancel(Map<String, dynamic> cert) async {
     final s = S.of(context);
     final reason = await showDialog<String>(
@@ -148,7 +163,11 @@ class _AdminCertificatesScreenState extends State<AdminCertificatesScreen> {
                                           color: Colors.red),
                                       onPressed: () => _cancel(c),
                                     )
-                                  : null,
+                                  : IconButton(
+                                      tooltip: s.t('cert_reissue'),
+                                      icon: const Icon(Icons.refresh),
+                                      onPressed: () => _reissue(c),
+                                    ),
                             ),
                           );
                         },
