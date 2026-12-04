@@ -1,6 +1,12 @@
+import 'dart:io';
+
 import '../../core/disk_cache.dart';
 import '../../core/scoped_cache.dart';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/l10n.dart';
@@ -66,6 +72,43 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     };
   }
 
+  /// S28: a receipt the student can keep or send on. Built on the device from
+  /// the order row itself; no card data exists to leak.
+  Future<void> _shareReceipt(Map<String, dynamic> r, String course, String no,
+      String date, String status) async {
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final doc = pw.Document();
+      doc.addPage(pw.Page(
+        pageFormat: PdfPageFormat.a5,
+        build: (ctx) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Text(s.t('receipt_title'),
+                style:
+                    pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
+            pw.SizedBox(height: 14),
+            pw.Text('${s.t('ord_number')}: $no'),
+            pw.Text('${s.t('ord_date')}: $date'),
+            pw.SizedBox(height: 10),
+            pw.Text('${s.t('ord_item')}: $course'),
+            pw.Text('${s.t('ord_amount')}: ${r['amount']}'),
+            pw.Text('${s.t('ord_status')}: $status'),
+            if ('${r['coupon_code'] ?? ''}'.isNotEmpty)
+              pw.Text('${s.t('ord_coupon')}: ${r['coupon_code']}'),
+          ],
+        ),
+      ));
+      final dir = await getTemporaryDirectory();
+      final f = File('${dir.path}/receipt_$no.pdf');
+      await f.writeAsBytes(await doc.save());
+      await Share.shareXFiles([XFile(f.path)]);
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final rows = _rows;
@@ -121,6 +164,12 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                           subtitle: Text('$line1\n$line2'
                               '${note.isEmpty ? '' : '\n$note'}'),
                           isThreeLine: true,
+                          trailing: IconButton(
+                            icon: const Icon(Icons.receipt_long_outlined),
+                            tooltip: S.of(context).t('ord_receipt'),
+                            onPressed: () =>
+                                _shareReceipt(r, course, no, date, st),
+                          ),
                         ),
                       );
                     },
