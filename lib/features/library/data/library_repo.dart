@@ -78,6 +78,37 @@ class LibraryRepository {
 
   /// Items visible to the user, optionally filtered by search text and
   /// category. Filters before ordering (PostgREST transform builder).
+  /// Folders of the library (spec S40). Returns an empty list when the
+  /// folders table has not been created yet, so the screen simply shows no
+  /// folder row.
+  static Future<List<Map<String, dynamic>>> fetchFolders() async {
+    try {
+      final r = await _c
+          .from('library_folders')
+          .select('id,name,parent_id,sort_order')
+          .eq('tenant_id', TenantContext.id)
+          .order('sort_order')
+          .order('name');
+      return List<Map<String, dynamic>>.from(r as List);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Ids of the items inside one folder.
+  static Future<Set<String>> folderItemIds(String folderId) async {
+    try {
+      final r = await _c
+          .from('library_items')
+          .select('id')
+          .eq('folder_id', folderId)
+          .limit(2000);
+      return {for (final m in r as List) '${m['id']}'};
+    } catch (_) {
+      return <String>{};
+    }
+  }
+
   static const String _cols =
       'id,title,description,file_url,file_type,category,size_bytes,course_id,'
       'downloads,author,cover_url,kind,license,source,language,created_at,'

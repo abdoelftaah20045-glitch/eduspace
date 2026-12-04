@@ -59,6 +59,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Set<String> _categories = const {};
   String? _category;
   bool _grid = true;
+  List<Map<String, dynamic>> _folders = const [];
+  String? _folder;
+  Set<String> _folderIds = const {};
 
   @override
   void initState() {
@@ -95,7 +98,28 @@ class _LibraryScreenState extends State<LibraryScreen> {
     super.dispose();
   }
 
-  Future<void> _load() => NetStats.scope('library', _loadZ);
+  Future<void> _load() {
+    LibraryRepository.fetchFolders().then((f) {
+      if (mounted) setState(() => _folders = f);
+    });
+    return NetStats.scope('library', _loadZ);
+  }
+
+  Future<void> _pickFolder(String? id) async {
+    if (id == null) {
+      setState(() {
+        _folder = null;
+        _folderIds = const {};
+      });
+      return;
+    }
+    final ids = await LibraryRepository.folderItemIds(id);
+    if (!mounted) return;
+    setState(() {
+      _folder = id;
+      _folderIds = ids;
+    });
+  }
 
   bool _failed = false;
 
@@ -138,7 +162,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   Widget _mtBuild(BuildContext context) {
     final s = S.of(context);
-    final items = _items;
+    final all0 = _items;
+    final items = (all0 == null || _folder == null)
+        ? all0
+        : all0.where((x) => _folderIds.contains(x.id)).toList();
     return Scaffold(
       appBar: AppBar(
         title: Text(s.t('library_label')),
@@ -174,6 +201,36 @@ class _LibraryScreenState extends State<LibraryScreen> {
         children: [
           if (_failed && items != null && items.isNotEmpty)
             SavedCopyBar(onRetry: _load),
+          if (_folders.isNotEmpty)
+            SizedBox(
+              height: 48,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                children: [
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8),
+                    child: ChoiceChip(
+                      avatar: const Icon(Icons.folder_open, size: 16),
+                      label: Text(s.t('lib_all_folders')),
+                      selected: _folder == null,
+                      onSelected: (_) => _pickFolder(null),
+                    ),
+                  ),
+                  for (final f in _folders)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 8),
+                      child: ChoiceChip(
+                        avatar: const Icon(Icons.folder_open, size: 16),
+                        label: Text('${f['name']}'),
+                        selected: _folder == '${f['id']}',
+                        onSelected: (_) => _pickFolder('${f['id']}'),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           if (_categories.isNotEmpty)
             SizedBox(
               height: 48,
