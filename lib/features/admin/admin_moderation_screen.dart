@@ -3,6 +3,7 @@ import '../../core/search_norm.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/disk_cache.dart';
 import '../../core/l10n.dart';
 import '../../core/tenant.dart';
 
@@ -25,12 +26,29 @@ class _AdminModerationScreenState extends State<AdminModerationScreen> {
   @override
   void initState() {
     super.initState();
+    _warm();
     _load();
+  }
+
+  /// Shows the last saved reviews and threads straight away, before the
+  /// network answers.
+  Future<void> _warm() async {
+    if (_reviews.isNotEmpty || _threads.isNotEmpty) return;
+    final reviews = await DiskCache.load('mod_reviews');
+    final threads = await DiskCache.load('mod_threads');
+    if (!mounted) return;
+    if (reviews.isEmpty && threads.isEmpty) return;
+    setState(() {
+      if (reviews.isNotEmpty) _reviews = reviews;
+      if (threads.isNotEmpty) _threads = threads;
+      _loading = false;
+    });
   }
 
   Future<void> _load() async {
     setState(() {
-      _loading = true;
+      // Only wait with a spinner when there is nothing saved to show.
+      _loading = _reviews.isEmpty && _threads.isEmpty;
       _failed = false;
     });
     try {
@@ -52,15 +70,19 @@ class _AdminModerationScreenState extends State<AdminModerationScreen> {
             .timeout(const Duration(seconds: 15)));
       } catch (_) {}
       if (!mounted) return;
+      final reviews = List<Map<String, dynamic>>.from(r);
+      DiskCache.save('mod_reviews', reviews);
+      DiskCache.save('mod_threads', t);
       setState(() {
-        _reviews = List<Map<String, dynamic>>.from(r);
+        _reviews = reviews;
         _threads = t;
         _loading = false;
       });
     } catch (_) {
       if (mounted) {
         setState(() {
-          _failed = true;
+          // Keep the saved copy rather than an error screen.
+          _failed = _loading;
           _loading = false;
         });
       }
