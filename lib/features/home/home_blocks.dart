@@ -141,7 +141,8 @@ class _HomeBlockState extends State<HomeBlock> {
   @override
   Widget build(BuildContext context) {
     final b = widget.block;
-    final title = '${b['title'] ?? ''}';
+    final tk = '${b['tkey'] ?? ''}';
+    final title = tk.isNotEmpty ? S.of(context).t(tk) : '${b['title'] ?? ''}';
     switch (_type) {
       case 'hero':
         return _hero(context);
@@ -703,9 +704,9 @@ List<Widget> mergeHomeBlocks(List<List<Widget>> sections) {
 const List<Map<String, dynamic>> defaultHomeBlocks = [
   {'id': 'd_hero', 'type': 'hero', 'at': 0},
   {'id': 'd_chips', 'type': 'chips', 'at': 0},
-  {'id': 'd_best', 'type': 'numbered', 'title': 'الأفضل اليوم', 'at': 5, 'rows': 10, 'source': 'rated'},
-  {'id': 'd_new', 'type': 'courses', 'title': 'أحدث الكورسات', 'at': 6, 'rows': 8, 'style': 'row', 'source': 'latest'},
-  {'id': 'd_free', 'type': 'courses', 'title': 'كورسات مجانية', 'at': 7, 'rows': 8, 'style': 'row', 'source': 'free'},
+  {'id': 'd_best', 'type': 'numbered', 'tkey': 'home_best_today', 'at': 5, 'rows': 10, 'source': 'rated'},
+  {'id': 'd_new', 'type': 'courses', 'tkey': 'home_latest_courses', 'at': 6, 'rows': 8, 'style': 'row', 'source': 'latest'},
+  {'id': 'd_free', 'type': 'courses', 'tkey': 'home_free_courses', 'at': 7, 'rows': 8, 'style': 'row', 'source': 'free'},
 ];
 
 
