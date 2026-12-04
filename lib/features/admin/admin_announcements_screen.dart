@@ -10,6 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/l10n.dart';
 import '../../core/tenant.dart';
 import 'data/admin_repo.dart';
+import 'data/admin_cache.dart';
 
 /// Admin: announcements list + compose, plus broadcast notifications
 /// (fan-out happens server-side via admin_broadcast_notification).
@@ -35,6 +36,15 @@ class _AdminAnnouncementsScreenState extends State<AdminAnnouncementsScreen> {
   void initState() {
     super.initState();
     if (!_cache.fresh(const Duration(minutes: 2))) _load();
+    _warm();
+  }
+
+  /// Shows the last saved list straight away, before the network answers.
+  Future<void> _warm() async {
+    if (_items != null) return;
+    final saved = await AdminCache.load('announcements');
+    if (!mounted || _items != null) return;
+    if (saved.isNotEmpty) setState(() => _items = saved);
   }
 
   Future<void> _load() async {
@@ -46,6 +56,7 @@ class _AdminAnnouncementsScreenState extends State<AdminAnnouncementsScreen> {
           .order('created_at', ascending: false)
           .limit(100);
       _cache.set(rows);
+      AdminCache.save('announcements', rows);
       if (mounted) setState(() => _items = rows);
     } catch (_) {
       if (mounted) {

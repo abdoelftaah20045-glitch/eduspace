@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/l10n.dart';
 import 'data/admin_panel_repo.dart';
 import 'data/admin_repo.dart';
+import 'data/admin_cache.dart';
 
 /// Admin: per-course enrollments - view, grant access by email, revoke.
 class AdminEnrollmentsScreen extends StatefulWidget {
@@ -48,9 +49,19 @@ class _AdminEnrollmentsScreenState extends State<AdminEnrollmentsScreen> {
         if (rows.isEmpty) _enrollments = const [];
       });
       _load();
+      _warm();
     } catch (_) {
       if (mounted) setState(() => _error = true);
     }
+  }
+
+  /// Shows the last saved list straight away, before the network answers.
+  Future<void> _warm() async {
+    final courseId = _courseId;
+    if (courseId == null || _enrollments != null) return;
+    final saved = await AdminCache.load('enrollments_$courseId');
+    if (!mounted || _enrollments != null) return;
+    if (saved.isNotEmpty) setState(() => _enrollments = saved);
   }
 
   Future<void> _load() async {
@@ -59,6 +70,7 @@ class _AdminEnrollmentsScreenState extends State<AdminEnrollmentsScreen> {
     try {
       final rows = await AdminPanelRepository.fetchEnrollments(courseId)
           .timeout(const Duration(seconds: 45));
+      AdminCache.save('enrollments_$courseId', rows);
       if (mounted) setState(() => _enrollments = rows);
     } catch (_) {
       if (mounted) setState(() => _error = true);
