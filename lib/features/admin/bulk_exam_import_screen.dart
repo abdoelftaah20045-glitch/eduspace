@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+
+import '../../core/l10n.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -52,13 +54,13 @@ class _BulkExamImportScreenState extends State<BulkExamImportScreen> {
       setState(() {
         _groups = null;
         _error =
-            'مفيش أسئلة اتقرت. لازم أعمدة: lesson (أو video/youtube) و question وبعدها الاختيارات A,B,C,D و answer.';
+            _t('be_none');
       });
       return;
     }
     setState(() {
       _busy = true;
-      _status = 'بطابق الأسئلة مع الدروس...';
+      _status = _t('be_matching');
       _error = null;
     });
     try {
@@ -90,7 +92,7 @@ class _BulkExamImportScreenState extends State<BulkExamImportScreen> {
             g.hasExam = g.lesson != null && have.contains('${g.lesson!['id']}');
           }
         } catch (_) {
-          _error = 'لازم تشغّل ملف SQL part36 الأول (بيضيف ربط الاختبار بالدرس).';
+          _error = _t('be_need_p36');
         }
       }
       setState(() {
@@ -98,7 +100,7 @@ class _BulkExamImportScreenState extends State<BulkExamImportScreen> {
         _rowCount = rows.length;
       });
     } catch (e) {
-      setState(() => _error = 'تعذر القراءة: $e');
+      setState(() => _error = _t('be_read_fail', {'e': '$e'}));
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -116,7 +118,7 @@ class _BulkExamImportScreenState extends State<BulkExamImportScreen> {
         await _fromRows(parseBulkRows(parseTable(f.name, bytes)));
       }
     } catch (e) {
-      setState(() => _error = 'تعذر قراءة الملف: $e');
+      setState(() => _error = _t('be_file_fail', {'e': '$e'}));
     }
   }
 
@@ -130,7 +132,7 @@ class _BulkExamImportScreenState extends State<BulkExamImportScreen> {
         await _fromRows(parseBulkRows(parseTable('paste.csv', utf8.encode(t))));
       }
     } catch (e) {
-      setState(() => _error = 'تعذر قراءة النص: $e');
+      setState(() => _error = _t('be_text_fail', {'e': '$e'}));
     }
   }
 
@@ -138,13 +140,13 @@ class _BulkExamImportScreenState extends State<BulkExamImportScreen> {
     final u = _sheet.text.trim();
     final m = RegExp(r'/spreadsheets/d/([A-Za-z0-9_-]+)').firstMatch(u);
     if (m == null) {
-      setState(() => _error = 'ده مش رابط Google Sheet.');
+      setState(() => _error = _t('be_not_sheet'));
       return;
     }
     final gid = RegExp(r'[#&?]gid=(\d+)').firstMatch(u)?.group(1) ?? '0';
     setState(() {
       _busy = true;
-      _status = 'بقرا الشيت...';
+      _status = _t('be_reading_sheet');
       _error = null;
     });
     try {
@@ -154,13 +156,13 @@ class _BulkExamImportScreenState extends State<BulkExamImportScreen> {
         setState(() {
           _busy = false;
           _error =
-              'الشيت مش متاح. خليه "أي شخص معاه الرابط يشوف" وجرب تاني (كود ${r.statusCode}).';
+              _t('be_sheet_closed', {'c': '${r.statusCode}'});
         });
         return;
       }
       await _fromRows(parseBulkRows(parseTable('sheet.csv', r.bodyBytes)));
     } catch (e) {
-      setState(() => _error = 'تعذر قراءة الشيت: $e');
+      setState(() => _error = _t('be_sheet_fail', {'e': '$e'}));
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -178,7 +180,7 @@ class _BulkExamImportScreenState extends State<BulkExamImportScreen> {
     });
     final jobId = await ServerImport.enqueue(
       kind: 'exams',
-      title: 'اختبارات الدروس (${todo.length})',
+      title: _t('be_job_title', {'n': '${todo.length}'}),
       params: {
         'pass_pct': passPct,
         'attempts': attempts,
@@ -210,8 +212,8 @@ class _BulkExamImportScreenState extends State<BulkExamImportScreen> {
         _status = '';
         _groups = null;
       });
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('اتحفظت في الخلفية على السيرفر، تابعها من "الواردات". مش لازم تفضل في الصفحة.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(_t('be_saved_bg'))));
       return;
     }
     var exams = 0;
@@ -219,7 +221,7 @@ class _BulkExamImportScreenState extends State<BulkExamImportScreen> {
     var failed = 0;
     for (var gi = 0; gi < todo.length; gi++) {
       final g = todo[gi];
-      setState(() => _status = 'بحفظ ${gi + 1} من ${todo.length}: ${g.lesson!['title']}');
+      setState(() => _status = _t('be_saving', {'i': '${gi + 1}', 'n': '${todo.length}', 't': '${g.lesson!['title']}'}));
       try {
         final good = g.qs.where((q) => q.q.problem == null).toList();
         final total = good.fold<double>(0, (a, q) => a + q.q.points);
@@ -257,7 +259,13 @@ class _BulkExamImportScreenState extends State<BulkExamImportScreen> {
       _groups = null;
     });
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('اتعمل $exams اختبار و $questions سؤال${failed > 0 ? ' (فشل $failed)' : ''}')));
+        content: Text(_t('be_done', {'e': '$exams', 'q': '$questions'}) + (failed > 0 ? _t('be_failed_n', {'f': '$failed'}) : ''))));
+  }
+
+  String _t(String k, [Map<String, String>? a]) {
+    var v = S.of(context).t(k);
+    a?.forEach((x, y) => v = v.replaceAll('{$x}', y));
+    return v;
   }
 
   @override
@@ -266,10 +274,10 @@ class _BulkExamImportScreenState extends State<BulkExamImportScreen> {
     final matched = groups?.where((g) => g.lesson != null).length ?? 0;
     final todo = groups?.where((g) => g.lesson != null && !g.hasExam && g.valid > 0).length ?? 0;
     return Scaffold(
-      appBar: AppBar(title: const Text('استيراد اختبارات بالجملة'), actions: [
+      appBar: AppBar(title: Text(_t('be_title')), actions: [
         FilledButton(
             onPressed: (_busy || todo == 0) ? null : _save,
-            child: Text('حفظ $todo')),
+            child: Text(_t('be_save_n', {'n': '$todo'}))),
         const SizedBox(width: 12),
       ]),
       body: ListView(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16), children: [
@@ -279,16 +287,16 @@ class _BulkExamImportScreenState extends State<BulkExamImportScreen> {
             child: FilledButton.icon(
               onPressed: _busy ? null : _save,
               icon: const Icon(Icons.save_outlined),
-              label: Text('حفظ $todo اختبار'),
+              label: Text(_t('be_save_quizzes', {'n': '$todo'})),
             ),
           ),
           const SizedBox(height: 12),
         ],
-        const Card(
+        Card(
           child: Padding(
-            padding: EdgeInsets.all(14),
+            padding: const EdgeInsets.all(14),
             child: Text(
-                'ارفع ملف واحد (CSV أو Excel أو JSON) أو الصق الجدول أو حط رابط Google Sheet بتاعك. كل سطر سؤال، وعمود lesson فيه رابط يوتيوب الفيديو أو عنوان الدرس. كل درس هياخد اختبار واحد بيظهر بعده ويتصحح لوحده.'),
+                _t('be_help')),
           ),
         ),
         const SizedBox(height: 8),
@@ -296,36 +304,36 @@ class _BulkExamImportScreenState extends State<BulkExamImportScreen> {
           FilledButton.icon(
               onPressed: _busy ? null : _file,
               icon: const Icon(Icons.upload_file),
-              label: const Text('اختر ملف')),
+              label: Text(_t('be_pick'))),
           OutlinedButton(
               onPressed: () async {
                 await Clipboard.setData(const ClipboardData(text: bulkTemplateCsv));
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('اتنسخ نموذج الجدول، الصقه في Excel أو Sheets')));
+                      SnackBar(content: Text(_t('be_template_copied'))));
                 }
               },
-              child: const Text('انسخ نموذج الجدول')),
+              child: Text(_t('be_copy_template'))),
         ]),
         const SizedBox(height: 12),
         TextField(
           controller: _paste,
           maxLines: 4,
-          decoration: const InputDecoration(
-              labelText: 'أو الصق الجدول / JSON هنا', border: OutlineInputBorder()),
+          decoration: InputDecoration(
+              labelText: _t('be_paste_label'), border: const OutlineInputBorder()),
         ),
         Align(
             alignment: AlignmentDirectional.centerStart,
-            child: TextButton(onPressed: _busy ? null : _pasted, child: const Text('اقرأ النص'))),
+            child: TextButton(onPressed: _busy ? null : _pasted, child: Text(_t('be_read_text')))),
         TextField(
           controller: _sheet,
-          decoration: const InputDecoration(
-              labelText: 'أو رابط Google Sheet (أي شخص معاه الرابط يشوف)',
-              border: OutlineInputBorder()),
+          decoration: InputDecoration(
+              labelText: _t('be_sheet_label'),
+              border: const OutlineInputBorder()),
         ),
         Align(
             alignment: AlignmentDirectional.centerStart,
-            child: TextButton(onPressed: _busy ? null : _sheetLink, child: const Text('اقرأ الشيت'))),
+            child: TextButton(onPressed: _busy ? null : _sheetLink, child: Text(_t('be_read_sheet')))),
         if (_busy) ...[
           const LinearProgressIndicator(),
           Padding(padding: const EdgeInsets.all(8), child: Text(_status)),
@@ -337,7 +345,7 @@ class _BulkExamImportScreenState extends State<BulkExamImportScreen> {
           ),
         if (groups != null) ...[
           const Divider(),
-          Text('$_rowCount سؤال في ${groups.length} درس. اتطابق: $matched. هيتعمل: $todo اختبار.',
+          Text(_t('be_summary', {'r': '$_rowCount', 'g': '${groups.length}', 'm': '$matched', 't': '$todo'}),
               style: const TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           Row(children: [
@@ -345,19 +353,19 @@ class _BulkExamImportScreenState extends State<BulkExamImportScreen> {
                 child: TextField(
                     controller: _pass,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'درجة النجاح %', border: OutlineInputBorder()))),
+                    decoration: InputDecoration(labelText: _t('be_pass'), border: const OutlineInputBorder()))),
             const SizedBox(width: 8),
             Expanded(
                 child: TextField(
                     controller: _attempts,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'عدد المحاولات', border: OutlineInputBorder()))),
+                    decoration: InputDecoration(labelText: _t('be_attempts'), border: const OutlineInputBorder()))),
             const SizedBox(width: 8),
             Expanded(
                 child: TextField(
                     controller: _minutes,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'المدة (دقيقة)', border: OutlineInputBorder()))),
+                    decoration: InputDecoration(labelText: _t('be_minutes'), border: const OutlineInputBorder()))),
           ]),
           const SizedBox(height: 8),
           for (final g in groups)
@@ -374,14 +382,14 @@ class _BulkExamImportScreenState extends State<BulkExamImportScreen> {
                 title: Text(g.lesson == null ? g.ref : '${g.lesson!['title']}',
                     maxLines: 2, overflow: TextOverflow.ellipsis),
                 subtitle: Text(g.lesson == null
-                    ? 'مش لاقي الدرس ده (${g.qs.length} سؤال). صحّح العنوان أو الرابط.'
-                    : '${g.valid} سؤال سليم من ${g.qs.length}${g.hasExam ? '  •  عنده اختبار بالفعل (هيتخطى)' : ''}'),
+                    ? _t('be_no_lesson', {'n': '${g.qs.length}'})
+                    : _t('be_valid', {'v': '${g.valid}', 'n': '${g.qs.length}'}) + (g.hasExam ? _t('be_has_exam') : '')),
               ),
             ),
           const SizedBox(height: 8),
           FilledButton(
               onPressed: (_busy || todo == 0) ? null : _save,
-              child: Text('حفظ $todo اختبار')),
+              child: Text(_t('be_save_quizzes', {'n': '$todo'}))),
         ],
       ]),
     );

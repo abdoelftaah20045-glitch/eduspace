@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../core/l10n.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/remote_ui.dart';
@@ -17,23 +19,23 @@ class AdminHomeBuilderScreen extends StatefulWidget {
 }
 
 const _typeNames = {
-  'banner': 'بانر (صورة + رابط)',
-  'tiles': 'أيقونات سريعة (روابط مخصصة)',
-  'courses': 'صف كورسات',
-  'categories': 'الأقسام (مع العدد)',
-  'text': 'نص / إعلان',
-  'picked': 'كورسات مختارة (أنت تختارها)',
-  'teacher': 'مدرس مميز (صورة + كورساته)',
-  'chips': 'شريط أقسام سريع (فلاتر)',
-  'numbered': 'الأفضل اليوم (ترقيم كبير)',
+  'banner': 'hb_t_banner',
+  'tiles': 'hb_t_tiles',
+  'courses': 'hb_t_courses',
+  'categories': 'hb_t_categories',
+  'text': 'hb_t_text',
+  'picked': 'hb_t_picked',
+  'teacher': 'hb_t_teacher',
+  'chips': 'hb_t_chips',
+  'numbered': 'hb_t_numbered',
 };
 const _sourceNames = {
-  'latest': 'الأحدث',
-  'free': 'المجانية',
-  'rated': 'الأعلى تقييمًا',
-  'category': 'قسم معيّن',
+  'latest': 'hb_s_latest',
+  'free': 'hb_s_free',
+  'rated': 'hb_s_rated',
+  'category': 'hb_s_category',
 };
-const _styleNames = {'row': 'صف أفقي', 'grid': 'شبكة', 'list': 'قائمة'};
+const _styleNames = {'row': 'hb_st_row', 'grid': 'hb_st_grid', 'list': 'hb_st_list'};
 
 class _AdminHomeBuilderScreenState extends State<AdminHomeBuilderScreen> {
   late List<Map<String, dynamic>> _blocks;
@@ -59,11 +61,11 @@ class _AdminHomeBuilderScreenState extends State<AdminHomeBuilderScreen> {
       RemoteUi.version.value++;
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('تم الحفظ، الصفحة الرئيسية اتحدثت')));
+            .showSnackBar(SnackBar(content: Text(_t('hb_saved'))));
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر الحفظ: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_t('hb_save_fail', {'e': '$e'}))));
       }
     }
     if (mounted) setState(() => _saving = false);
@@ -73,11 +75,11 @@ class _AdminHomeBuilderScreenState extends State<AdminHomeBuilderScreen> {
     final type = await showDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('نوع القسم'),
+        title: Text(_t('hb_section_type')),
         children: [
           for (final e in _typeNames.entries)
             SimpleDialogOption(
-                onPressed: () => Navigator.pop(ctx, e.key), child: Text(e.value)),
+                onPressed: () => Navigator.pop(ctx, e.key), child: Text(_t(e.value))),
         ],
       ),
     );
@@ -102,14 +104,14 @@ class _AdminHomeBuilderScreenState extends State<AdminHomeBuilderScreen> {
       ].join('\n');
 
   static const _screens = {
-    'courses': 'الكورسات',
-    'lives': 'البثوث المباشرة',
-    'exams': 'الاختبارات',
-    'library': 'المكتبة',
-    'qbank': 'بنك الأسئلة',
-    'schedule': 'الجدول',
-    'certs': 'شهاداتي',
-    'support': 'الدعم',
+    'courses': 'hb_sc_courses',
+    'lives': 'hb_sc_lives',
+    'exams': 'hb_sc_exams',
+    'library': 'hb_sc_library',
+    'qbank': 'hb_sc_qbank',
+    'schedule': 'hb_sc_schedule',
+    'certs': 'hb_sc_certs',
+    'support': 'hb_sc_support',
   };
 
   Future<String?> _pickImage() async {
@@ -122,7 +124,7 @@ class _AdminHomeBuilderScreenState extends State<AdminHomeBuilderScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('تعذر رفع الصورة: $e')));
+            .showSnackBar(SnackBar(content: Text(_t('hb_upload_fail', {'e': '$e'}))));
       }
       return null;
     }
@@ -147,13 +149,13 @@ class _AdminHomeBuilderScreenState extends State<AdminHomeBuilderScreen> {
               if (q.isEmpty || '${c['title']}'.toLowerCase().contains(q.toLowerCase())) c
           ];
           return AlertDialog(
-            title: Text('اختر الكورسات (${chosen.length})'),
+            title: Text(_t('hb_pick_courses', {'n': '${chosen.length}'})),
             content: SizedBox(
               width: double.maxFinite,
               height: 420,
               child: Column(children: [
                 TextField(
-                    decoration: const InputDecoration(labelText: 'بحث'),
+                    decoration: InputDecoration(labelText: _t('hb_search')),
                     onChanged: (v) => setD(() => q = v)),
                 Expanded(
                   child: ListView(children: [
@@ -175,8 +177,8 @@ class _AdminHomeBuilderScreenState extends State<AdminHomeBuilderScreen> {
               ]),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
-              FilledButton(onPressed: () => Navigator.pop(ctx, chosen), child: const Text('تم')),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text(_t('cancel'))),
+              FilledButton(onPressed: () => Navigator.pop(ctx, chosen), child: Text(_t('done'))),
             ],
           );
         },
@@ -195,7 +197,7 @@ class _AdminHomeBuilderScreenState extends State<AdminHomeBuilderScreen> {
     return showDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('اختر المدرس'),
+        title: Text(_t('hb_pick_teacher')),
         children: [
           SizedBox(
             width: double.maxFinite,
@@ -214,11 +216,11 @@ class _AdminHomeBuilderScreenState extends State<AdminHomeBuilderScreen> {
   Future<String?> _pickLink() async {
     final kind = await showDialog<String>(
       context: context,
-      builder: (ctx) => SimpleDialog(title: const Text('الرابط يفتح إيه؟'), children: [
-        SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'course'), child: const Text('كورس')),
-        SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'teacher'), child: const Text('مدرس (كورساته)')),
-        SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'screen'), child: const Text('شاشة في التطبيق')),
-        SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'none'), child: const Text('بدون رابط')),
+      builder: (ctx) => SimpleDialog(title: Text(_t('hb_link_opens')), children: [
+        SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'course'), child: Text(_t('hb_l_course'))),
+        SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'teacher'), child: Text(_t('hb_l_teacher'))),
+        SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'screen'), child: Text(_t('hb_l_screen'))),
+        SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'none'), child: Text(_t('hb_l_none'))),
       ]),
     );
     if (kind == null) return null;
@@ -234,9 +236,9 @@ class _AdminHomeBuilderScreenState extends State<AdminHomeBuilderScreen> {
     if (!mounted) return null;
     return showDialog<String>(
       context: context,
-      builder: (ctx) => SimpleDialog(title: const Text('اختر الشاشة'), children: [
+      builder: (ctx) => SimpleDialog(title: Text(_t('hb_pick_screen')), children: [
         for (final e in _screens.entries)
-          SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'screen:${e.key}'), child: Text(e.value)),
+          SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'screen:${e.key}'), child: Text(_t(e.value))),
       ]),
     );
   }
@@ -269,14 +271,14 @@ class _AdminHomeBuilderScreenState extends State<AdminHomeBuilderScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
-          title: Text(_typeNames[type] ?? type),
+          title: Text(_nm(_typeNames, type)),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              f(title, 'العنوان'),
-              f(at, 'مكانه (0 = فوق كل الأقسام، 1 = بعد أول قسم ...)',
+              f(title, _t('hb_f_title')),
+              f(at, _t('hb_f_at'),
                   kb: TextInputType.number),
               if (type == 'banner') ...[
-                f(image, 'رابط الصورة (أو ارفع صورة)'),
+                f(image, _t('hb_f_image')),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: OutlinedButton(
@@ -284,11 +286,11 @@ class _AdminHomeBuilderScreenState extends State<AdminHomeBuilderScreen> {
                       final u = await _pickImage();
                       if (u != null) setD(() => image.text = u);
                     },
-                    child: const Text('رفع صورة من الجهاز'),
+                    child: Text(_t('hb_upload_device')),
                   ),
                 ),
-                f(body, 'نص تحت العنوان (اختياري)', lines: 2),
-                f(link, 'الرابط عند الضغط'),
+                f(body, _t('hb_f_subtitle'), lines: 2),
+                f(link, _t('hb_f_link')),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: OutlinedButton(
@@ -296,7 +298,7 @@ class _AdminHomeBuilderScreenState extends State<AdminHomeBuilderScreen> {
                       final l = await _pickLink();
                       if (l != null) setD(() => link.text = l);
                     },
-                    child: const Text('اختيار كورس / مدرس / شاشة'),
+                    child: Text(_t('hb_pick_link')),
                   ),
                 ),
               ],
@@ -308,11 +310,11 @@ class _AdminHomeBuilderScreenState extends State<AdminHomeBuilderScreen> {
                       final r = await _pickCourses(ids);
                       if (r != null) setD(() => ids = r);
                     },
-                    child: Text('الكورسات المختارة: ${ids.length} (اضغط للتعديل)'),
+                    child: Text(_t('hb_picked_n', {'n': '${ids.length}'})),
                   ),
                 ),
               if (type == 'teacher') ...[
-                f(teacher, 'اسم المدرس'),
+                f(teacher, _t('hb_f_teacher')),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: OutlinedButton(
@@ -320,21 +322,21 @@ class _AdminHomeBuilderScreenState extends State<AdminHomeBuilderScreen> {
                       final n = await _pickTeacher();
                       if (n != null) setD(() => teacher.text = n);
                     },
-                    child: const Text('اختيار المدرس من القائمة'),
+                    child: Text(_t('hb_pick_teacher_list')),
                   ),
                 ),
-                f(body, 'نبذة قصيرة (اختياري)', lines: 2),
+                f(body, _t('hb_f_bio'), lines: 2),
               ],
-              if (type == 'text') f(body, 'النص', lines: 4),
+              if (type == 'text') f(body, _t('hb_f_text'), lines: 4),
               if (type == 'courses' || type == 'categories' || type == 'numbered' || type == 'picked')
-                f(rows, 'عدد العناصر', kb: TextInputType.number),
+                f(rows, _t('hb_f_count'), kb: TextInputType.number),
               if (type == 'courses' || type == 'numbered') ...[
                 DropdownButtonFormField<String>(
                   initialValue: source,
-                  decoration: const InputDecoration(labelText: 'المصدر'),
+                  decoration: InputDecoration(labelText: _t('hb_f_source')),
                   items: [
                     for (final e in _sourceNames.entries)
-                      DropdownMenuItem(value: e.key, child: Text(e.value)),
+                      DropdownMenuItem(value: e.key, child: Text(_t(e.value))),
                   ],
                   onChanged: (v) => setD(() => source = v ?? 'latest'),
                 ),
@@ -351,29 +353,29 @@ class _AdminHomeBuilderScreenState extends State<AdminHomeBuilderScreen> {
                         return TextField(
                             controller: ctrl,
                             focusNode: fn,
-                            decoration: const InputDecoration(
-                                labelText: 'اسم القسم', border: OutlineInputBorder()));
+                            decoration: InputDecoration(
+                                labelText: _t('hb_f_catname'), border: const OutlineInputBorder()));
                       },
                     ),
                   ),
                 if (type == 'courses') DropdownButtonFormField<String>(
                   initialValue: style,
-                  decoration: const InputDecoration(labelText: 'الشكل'),
+                  decoration: InputDecoration(labelText: _t('hb_f_style')),
                   items: [
                     for (final e in _styleNames.entries)
-                      DropdownMenuItem(value: e.key, child: Text(e.value)),
+                      DropdownMenuItem(value: e.key, child: Text(_t(e.value))),
                   ],
                   onChanged: (v) => setD(() => style = v ?? 'row'),
                 ),
               ],
               if (type == 'tiles')
                 f(tiles,
-                    'كل أيقونة في سطر: رمز|الاسم|الرابط\nمثال: 📚|كورساتي|screen:courses\nالروابط: screen:courses/lives/exams/library/qbank/schedule/certs/support، course:رقم، أو رابط https',
+                    _t('hb_tiles_help'),
                     lines: 6),
             ]),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(_t('cancel'))),
             FilledButton(
               onPressed: () {
                 b['title'] = title.text.trim();
@@ -400,7 +402,7 @@ class _AdminHomeBuilderScreenState extends State<AdminHomeBuilderScreen> {
                 }
                 Navigator.pop(ctx, true);
               },
-              child: const Text('حفظ'),
+              child: Text(_t('hb_save')),
             ),
           ],
         ),
@@ -408,27 +410,38 @@ class _AdminHomeBuilderScreenState extends State<AdminHomeBuilderScreen> {
     );
   }
 
+  String _t(String k, [Map<String, String>? a]) {
+    var v = S.of(context).t(k).replaceAll('{nl}', '\n');
+    a?.forEach((x, y) => v = v.replaceAll('{$x}', y));
+    return v;
+  }
+
+  String _nm(Map<String, String> m, Object? k) {
+    final key = m['$k'];
+    return key == null ? '$k' : _t(key);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('بناء الصفحة الرئيسية'), actions: [
+      appBar: AppBar(title: Text(_t('hb_title')), actions: [
         TextButton(
             onPressed: _saving ? null : _save,
             child: _saving
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Text('حفظ ونشر')),
+                : Text(_t('hb_save_publish'))),
       ]),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _add,
         icon: const Icon(Icons.add),
-        label: const Text('قسم جديد'),
+        label: Text(_t('hb_new')),
       ),
       body: _blocks.isEmpty
-          ? const Center(
+          ? Center(
               child: Padding(
-                padding: EdgeInsets.all(24),
+                padding: const EdgeInsets.all(24),
                 child: Text(
-                    'مفيش أقسام مخصصة لسه. اضغط "قسم جديد" وضيف بانر أو أيقونات أو صف كورسات أو الأقسام. الأقسام الأصلية بتفضل زي ما هي وتقدر ترتبها من "الواجهة والترتيب".',
+                    _t('hb_empty'),
                     textAlign: TextAlign.center),
               ),
             )
@@ -444,8 +457,8 @@ class _AdminHomeBuilderScreenState extends State<AdminHomeBuilderScreen> {
                 return Card(
                   key: ValueKey(b['id']),
                   child: ListTile(
-                    title: Text('${b['title']}'.isEmpty ? '(بدون عنوان)' : '${b['title']}'),
-                    subtitle: Text('${_typeNames[b['type']] ?? b['type']}  •  مكانه ${b['at']}'),
+                    title: Text('${b['title']}'.isEmpty ? _t('hb_untitled') : '${b['title']}'),
+                    subtitle: Text('${_nm(_typeNames, b['type'])}  •  ${_t('hb_at_n', {'n': '${b['at']}'})}'),
                     leading: Switch(
                       value: b['enabled'] != false,
                       onChanged: (v) => setState(() => b['enabled'] = v),

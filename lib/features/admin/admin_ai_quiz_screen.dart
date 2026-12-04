@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../../core/l10n.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/tenant.dart';
@@ -62,7 +64,7 @@ class _AdminAiQuizScreenState extends State<AdminAiQuizScreen> {
         _autoErr = null;
       });
     } catch (_) {
-      if (mounted) setState(() => _autoErr = 'شغّل ملف SQL part37 الأول عشان التشغيل التلقائي.');
+      if (mounted) setState(() => _autoErr = _t('aq_need_p37'));
     }
   }
 
@@ -99,9 +101,9 @@ class _AdminAiQuizScreenState extends State<AdminAiQuizScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SwitchListTile(
             value: cfg['enabled'] == true,
-            title: const Text('تشغيل تلقائي (على السيرفر)'),
-            subtitle: const Text(
-                'بيشتغل لوحده كل كام دقيقة من غير ما تفتح التطبيق. لما الحد اليومي يخلص بيقف ويكمل تاني يوم لحد ما كل درس يبقى له اختبار. الدروس اللي مفيهاش فيديو يوتيوب عام بتتخطى.'),
+            title: Text(_t('aq_auto_title')),
+            subtitle: Text(
+                _t('aq_auto_sub')),
             onChanged: (v) => _saveAuto({
               'enabled': v,
               'course_ids': _picked.isEmpty ? null : _picked.toList(),
@@ -109,25 +111,25 @@ class _AdminAiQuizScreenState extends State<AdminAiQuizScreen> {
           ),
           SwitchListTile(
             value: cfg['publish'] == true,
-            title: const Text('نشر مباشر للاختبارات (من غير مراجعة)'),
+            title: Text(_t('aq_publish_direct_review')),
             onChanged: (v) => _saveAuto({'publish': v}),
           ),
           if (p != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               child: Text(
-                  'اتعمل: ${p['done']}  •  فاضل: ${p['remaining']}  •  اتخطى: ${p['skipped']}',
+                  _t('aq_progress', {'a': '${p['done']}', 'b': '${p['remaining']}', 'c': '${p['skipped']}'}),
                   style: const TextStyle(fontWeight: FontWeight.w800)),
             ),
           if (waiting)
-            const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: Text('واقف مؤقتاً (الحد اليومي)، وهيكمل لوحده.')),
+            Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(_t('aq_paused'))),
           if ('${cfg['last_error'] ?? ''}'.isNotEmpty)
             Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Text('${cfg['last_error']}', style: const TextStyle(fontSize: 12))),
-          TextButton(onPressed: _loadAuto, child: const Text('تحديث')),
+          TextButton(onPressed: _loadAuto, child: Text(_t('aq_refresh'))),
         ]),
       ),
     );
@@ -154,7 +156,7 @@ class _AdminAiQuizScreenState extends State<AdminAiQuizScreen> {
       _done = _made = _skipped = _failed = _retry = _quotaStreak = 0;
       _log.clear();
       _error = null;
-      _current = 'بجهز قائمة الدروس...';
+      _current = _t('aq_prep');
     });
     try {
       final ids = _picked.toList();
@@ -180,7 +182,7 @@ class _AdminAiQuizScreenState extends State<AdminAiQuizScreen> {
       } catch (_) {
         setState(() {
           _running = false;
-          _error = 'لازم تشغّل ملف SQL part36 الأول، وتنشر دالة quiz-gen.';
+          _error = _t('aq_need_p36');
         });
         return;
       }
@@ -200,35 +202,35 @@ class _AdminAiQuizScreenState extends State<AdminAiQuizScreen> {
           } else if (d is Map && (d['quota'] == true || d['retry'] == true)) {
             // Free-tier limit or a temporary problem: retry later, not a failure.
             _retry++;
-            _log.add('هيتعاد لاحقاً: ${l['title']}');
+            _log.add(_t('aq_retry_log', {'t': '${l['title']}'}));
             if (d['quota'] == true) {
               _quotaStreak++;
               if (_quotaStreak >= 3) {
-                setState(() => _error = 'وصلت للحد المجاني لـ Gemini (في الدقيقة أو اليوم). وقفت، واللي فاضل هيتعمل لما تشغّله تاني أو بالتشغيل التلقائي.');
+                setState(() => _error = _t('aq_quota'));
                 break;
               }
               await Future<void>.delayed(const Duration(seconds: 65));
             }
           } else if (d is Map && d['skipped'] != null) {
             _skipped++;
-            _log.add('تخطي: ${l['title']} (${d['skipped']})');
+            _log.add(_t('aq_skip_log', {'t': '${l['title']}', 'r': '${d['skipped']}'}));
           } else if (d is Map && d['error'] == 'no_key') {
-            setState(() => _error = 'مفتاح GEMINI_API_KEY مش متسجل في Supabase Secrets.');
+            setState(() => _error = _t('aq_no_key'));
             break;
           } else {
             _failed++;
-            _log.add('فشل: ${l['title']} ${d is Map ? (d['detail'] ?? d['error']) : ''}');
+            _log.add(_t('aq_fail_log', {'t': '${l['title']}', 'r': '${d is Map ? (d['detail'] ?? d['error']) : ''}'}));
           }
         } on FunctionException catch (e) {
           if (e.status == 404) {
-            setState(() => _error = 'دالة quiz-gen مش منشورة في Supabase. انشرها (Deploy) وارجع جرب.');
+            setState(() => _error = _t('aq_not_deployed'));
             break;
           }
           _failed++;
-          _log.add('فشل: ${l['title']} (${e.status})');
+          _log.add(_t('aq_fail_log', {'t': '${l['title']}', 'r': '(${e.status})'}));
         } catch (e) {
           _failed++;
-          _log.add('فشل: ${l['title']}');
+          _log.add(_t('aq_fail_log', {'t': '${l['title']}', 'r': ''}));
         }
         _done++;
         if (mounted) setState(() {});
@@ -241,10 +243,16 @@ class _AdminAiQuizScreenState extends State<AdminAiQuizScreen> {
     if (mounted) setState(() => _running = false);
   }
 
+  String _t(String k, [Map<String, String>? a]) {
+    var v = S.of(context).t(k);
+    a?.forEach((x, y) => v = v.replaceAll('{$x}', y));
+    return v;
+  }
+
   Future<void> _diag() async {
     setState(() {
       _diagBusy = true;
-      _diagText = 'بفحص موديلات Gemini لمفتاحك (حوالي نص دقيقة)...';
+      _diagText = _t('aq_diag_busy');
     });
     String out;
     try {
@@ -260,10 +268,10 @@ class _AdminAiQuizScreenState extends State<AdminAiQuizScreen> {
         }
         out = b.toString();
       } else {
-        out = 'رد غير متوقع: $d';
+        out = _t('aq_unexpected', {'d': '$d'});
       }
     } catch (e) {
-      out = 'تعذر الفحص: انشر ai-assistant الجديدة الأول. ($e)';
+      out = _t('aq_diag_fail', {'e': '$e'});
     }
     if (mounted) setState(() {
       _diagBusy = false;
@@ -279,8 +287,8 @@ class _AdminAiQuizScreenState extends State<AdminAiQuizScreen> {
         LinearProgressIndicator(value: _total == 0 ? null : _done / _total),
         Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text('$_done / $_total  •  اتعمل $_made  •  اتخطى $_skipped  •  هيتعاد $_retry  •  فشل $_failed\n$_current')),
-        FilledButton(onPressed: () => setState(() => _stop = true), child: const Text('إيقاف')),
+            child: Text(_t('aq_counts', {'d': '$_done', 't': '$_total', 'm': '$_made', 's': '$_skipped', 'r': '$_retry', 'f': '$_failed', 'c': _current}))),
+        FilledButton(onPressed: () => setState(() => _stop = true), child: Text(_t('aq_stop'))),
       ]);
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -299,14 +307,14 @@ class _AdminAiQuizScreenState extends State<AdminAiQuizScreen> {
                           })))
               : (_picked.isEmpty ? null : _run),
           child: Text(serverOk
-              ? (on ? 'إيقاف التوليد على السيرفر' : 'ابدأ التوليد على السيرفر (${_picked.length} كورس)')
-              : 'ابدأ التوليد (${_picked.length} كورس)'),
+              ? (on ? _t('aq_stop_server') : _t('aq_start_server', {'n': '${_picked.length}'}))
+              : _t('aq_start', {'n': '${_picked.length}'})),
         ),
       ),
       if (serverOk)
-        const Padding(
-          padding: EdgeInsets.only(top: 6),
-          child: Text('بيكمل لوحده على السيرفر حتى لو قفلت الصفحة أو التطبيق، ويقف لما تضغط إيقاف.',
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(_t('aq_server_note'),
               style: TextStyle(fontSize: 12)),
         ),
     ]);
@@ -316,14 +324,14 @@ class _AdminAiQuizScreenState extends State<AdminAiQuizScreen> {
   Widget build(BuildContext context) {
     final courses = _courses;
     return Scaffold(
-      appBar: AppBar(title: const Text('اختبارات تدريبية بالذكاء الاصطناعي')),
+      appBar: AppBar(title: Text(_t('aq_title'))),
       body: ListView(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16), children: [
         _topAction(),
         const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: _diagBusy ? null : _diag,
           icon: const Icon(Icons.search),
-          label: const Text('افحص مفتاح Gemini'),
+          label: Text(_t('aq_check_key')),
         ),
         if (_diagText.isNotEmpty)
           Padding(
@@ -331,16 +339,16 @@ class _AdminAiQuizScreenState extends State<AdminAiQuizScreen> {
             child: SelectableText(_diagText, style: const TextStyle(fontSize: 12)),
           ),
         _autoCard(),
-        const Card(
+        Card(
           child: Padding(
-            padding: EdgeInsets.all(14),
+            padding: const EdgeInsets.all(14),
             child: Text(
-                'بيعمل اختبار تدريبي (من 10 لـ 20 سؤال حسب طول الفيديو) لكل درس معندوش اختبار. لو الفيديو يوتيوب عام، الذكاء الاصطناعي بيشوف الفيديو نفسه وبيسأل في اللي اتشرح فعلاً (عدد الأسئلة حسب طول الفيديو)، ولو الفيديو مش متاح بيتخطى الدرس ويحاول تاني بعدين (مفيش أسئلة بتتعمل من العنوان). الحد المجاني حوالي 8 ساعات فيديو في اليوم، وبتتولد بالذكاء الاصطناعي المجاني فممكن يبقى فيها أخطاء، فالأفضل مراجعتها. بيتحفظوا مسودة لحد ما تنشرهم، أو فعّل النشر المباشر. التوليد على السيرفر بيكمل لوحده حتى لو قفلت الصفحة.'),
+                _t('aq_about')),
           ),
         ),
         SwitchListTile(
           value: _publish,
-          title: const Text('نشر مباشر (من غير مراجعة)'),
+          title: Text(_t('aq_publish_direct')),
           onChanged: _running ? null : (v) => setState(() => _publish = v),
         ),
         if (_error != null)
@@ -354,10 +362,10 @@ class _AdminAiQuizScreenState extends State<AdminAiQuizScreen> {
           Row(children: [
             TextButton(
                 onPressed: _running ? null : () => setState(() => _picked.addAll([for (final c in courses) '${c['id']}'])),
-                child: const Text('اختر الكل')),
+                child: Text(_t('aq_select_all'))),
             TextButton(
                 onPressed: _running ? null : () => setState(_picked.clear),
-                child: const Text('إلغاء الاختيار')),
+                child: Text(_t('aq_clear'))),
           ]),
           for (final c in courses)
             CheckboxListTile(
@@ -378,7 +386,7 @@ class _AdminAiQuizScreenState extends State<AdminAiQuizScreen> {
         if (!_running && (_made + _skipped + _failed + _retry) > 0)
           Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: Text('خلص: اتعمل $_made اختبار، اتخطى $_skipped (فيديو مش متاح)، هيتعاد لاحقاً $_retry، فشل $_failed',
+            child: Text(_t('aq_done_line', {'m': '$_made', 's': '$_skipped', 'r': '$_retry', 'f': '$_failed'}),
                 style: const TextStyle(fontWeight: FontWeight.w800)),
           ),
         for (final l in _log.take(60)) Text(l, style: const TextStyle(fontSize: 12)),

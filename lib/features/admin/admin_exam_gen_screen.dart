@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+
+import '../../core/l10n.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/tenant.dart';
@@ -77,11 +79,11 @@ class _AdminExamGenScreenState extends State<AdminExamGenScreen> {
       final bytes = await f.readAsBytes();
       final lower = f.name.toLowerCase();
       if (!(lower.endsWith('.pdf') || lower.endsWith('.txt'))) {
-        setState(() => _msg = 'الملف لازم يكون PDF أو TXT. (Word: احفظه PDF، أو استورد Word من "استيراد أسئلة").');
+        setState(() => _msg = _t('eg_file_type'));
         return;
       }
       if (bytes.length > 12 * 1024 * 1024 || _bytesTotal + bytes.length > 20 * 1024 * 1024) {
-        setState(() => _msg = 'الملف كبير (الحد 12 ميجا للملف و20 للكل). قسّمه.');
+        setState(() => _msg = _t('eg_too_big'));
         return;
       }
       setState(() {
@@ -90,18 +92,24 @@ class _AdminExamGenScreenState extends State<AdminExamGenScreen> {
         if (_title.text.trim().isEmpty) _title.text = f.name.replaceAll(RegExp(r'\.(pdf|txt)$', caseSensitive: false), '');
       });
     } catch (_) {
-      if (mounted) setState(() => _msg = 'تعذر قراءة الملف');
+      if (mounted) setState(() => _msg = _t('eg_read_fail'));
     }
+  }
+
+  String _t(String k, [Map<String, String>? a]) {
+    var v = S.of(context).t(k);
+    a?.forEach((x, y) => v = v.replaceAll('{$x}', y));
+    return v;
   }
 
   Future<void> _start() async {
     if (_files.isEmpty || _title.text.trim().isEmpty) {
-      setState(() => _msg = 'اكتب اسم الامتحان وأضف ملف.');
+      setState(() => _msg = _t('eg_need_title'));
       return;
     }
     setState(() {
       _busy = true;
-      _msg = 'برفع الملفات لجوجل... استنى.';
+      _msg = _t('eg_uploading');
     });
     try {
       final res = await _c.functions.invoke('exam-gen', body: {
@@ -117,16 +125,16 @@ class _AdminExamGenScreenState extends State<AdminExamGenScreen> {
       if (d is Map && d['ok'] == true) {
         _files.clear();
         _title.clear();
-        _msg = 'اتبدأ. السيرفر بيشتغل لوحده حتى لو قفلت التطبيق. الامتحان هيظهر مسودة في الامتحانات.';
+        _msg = _t('eg_started');
       } else if (d is Map && d['error'] == 'no_key') {
-        _msg = 'مفتاح GEMINI_API_KEY مش متسجل في Supabase Secrets.';
+        _msg = _t('eg_no_key');
       } else if (d is Map && d['error'] == 'not_allowed') {
-        _msg = 'مش مسموح (محتاج أدمن) أو شغّل part47.';
+        _msg = _t('eg_not_allowed');
       } else {
-        _msg = 'فشل: ${d is Map ? (d['detail'] ?? d['error']) : d}';
+        _msg = _t('eg_failed', {'e': '${d is Map ? (d['detail'] ?? d['error']) : d}'});
       }
     } catch (e) {
-      _msg = 'فشل الاتصال: $e';
+      _msg = _t('eg_conn_failed', {'e': '$e'});
     }
     if (mounted) setState(() => _busy = false);
     await _loadJobs();
@@ -145,14 +153,14 @@ class _AdminExamGenScreenState extends State<AdminExamGenScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('امتحان كبير من ملفات')),
+      appBar: AppBar(title: Text(_t('eg_title'))),
       body: ListView(padding: const EdgeInsets.fromLTRB(4, 8, 4, 40), children: [
         Row(children: [
           Expanded(
             child: FilledButton.icon(
               onPressed: _busy ? null : _start,
               icon: const Icon(Icons.play_arrow),
-              label: const Text('ابدأ'),
+              label: Text(_t('eg_start')),
             ),
           ),
           const SizedBox(width: 8),
@@ -160,7 +168,7 @@ class _AdminExamGenScreenState extends State<AdminExamGenScreen> {
             child: OutlinedButton.icon(
               onPressed: _busy ? null : _addFile,
               icon: const Icon(Icons.upload_file),
-              label: const Text('إضافة ملف PDF / TXT'),
+              label: Text(_t('eg_add_file')),
             ),
           ),
         ]),
@@ -168,9 +176,9 @@ class _AdminExamGenScreenState extends State<AdminExamGenScreen> {
         if (_msg != null) Padding(padding: const EdgeInsets.all(8), child: Text(_msg!)),
         const SizedBox(height: 8),
         SegmentedButton<String>(
-          segments: const [
-            ButtonSegment(value: 'generate', label: Text('الذكاء يولّد أسئلة')),
-            ButtonSegment(value: 'import', label: Text('استيراد أسئلة جاهزة')),
+          segments: [
+            ButtonSegment(value: 'generate', label: Text(_t('eg_mode_gen'))),
+            ButtonSegment(value: 'import', label: Text(_t('eg_mode_imp'))),
           ],
           selected: {_mode},
           onSelectionChanged: (v) => setState(() => _mode = v.first),
@@ -179,27 +187,27 @@ class _AdminExamGenScreenState extends State<AdminExamGenScreen> {
           padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
           child: Text(
             _mode == 'generate'
-                ? 'الذكاء بيكتب أسئلة اختيار من متعدد من محتوى الملفات بس، موزعة على الملف كله.'
-                : 'الملف فيه أسئلة جاهزة (ومعاها الإجابات أو مفتاح الإجابة). الذكاء بيستخرجها زي ما هي، بدون تأليف. الأسئلة بـ4 اختيارات بس.',
+                ? _t('eg_hint_gen')
+                : _t('eg_hint_imp'),
             style: const TextStyle(fontSize: 12, color: Colors.grey),
           ),
         ),
-        TextField(controller: _title, decoration: const InputDecoration(labelText: 'اسم الامتحان')),
+        TextField(controller: _title, decoration: InputDecoration(labelText: _t('eg_exam_name'))),
         Row(children: [
           Expanded(
             child: TextField(
               controller: _total,
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: _mode == 'generate' ? 'عدد الأسئلة (حتى 600)' : 'أقصى عدد أسئلة (حتى 600)'),
+              decoration: InputDecoration(labelText: _mode == 'generate' ? _t('eg_count_gen') : _t('eg_count_imp')),
             ),
           ),
           const SizedBox(width: 8),
           Expanded(
             child: DropdownButtonFormField<String>(
               initialValue: _lang,
-              decoration: const InputDecoration(labelText: 'اللغة'),
-              items: const [
-                DropdownMenuItem(value: 'auto', child: Text('زي الملف')),
+              decoration: InputDecoration(labelText: _t('eg_language')),
+              items: [
+                DropdownMenuItem(value: 'auto', child: Text(_t('eg_lang_auto'))),
                 DropdownMenuItem(value: 'ar', child: Text('عربي')),
                 DropdownMenuItem(value: 'en', child: Text('English')),
               ],
@@ -216,17 +224,17 @@ class _AdminExamGenScreenState extends State<AdminExamGenScreen> {
             trailing: IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() => _files.removeAt(i))),
           ),
         const Divider(height: 24),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4),
-          child: Text('المهام (السيرفر شغال حتى لو التطبيق مقفول)', style: TextStyle(fontWeight: FontWeight.w800)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(_t('eg_jobs'), style: TextStyle(fontWeight: FontWeight.w800)),
         ),
         for (final j in _jobs) _jobTile(j),
         if (_jobs.isEmpty)
           Padding(
             padding: const EdgeInsets.all(12),
             child: Text(_jobsFailed
-                ? 'تعذّر تحميل المهام من السيرفر. جاري إعادة المحاولة...'
-                : 'مفيش مهام لسه'),
+                ? _t('eg_jobs_fail')
+                : _t('eg_no_jobs')),
           ),
       ]),
     );
@@ -237,11 +245,11 @@ class _AdminExamGenScreenState extends State<AdminExamGenScreen> {
     final made = (j['made'] as num?)?.toInt() ?? 0;
     final st = '${j['status']}';
     final stLabel = {
-      'queued': 'في الانتظار',
-      'running': 'شغال',
-      'done': 'تم',
-      'error': 'خطأ',
-      'stopped': 'متوقف',
+      'queued': _t('eg_st_queued'),
+      'running': _t('eg_st_running'),
+      'done': _t('eg_st_done'),
+      'error': _t('eg_st_error'),
+      'stopped': _t('eg_st_stopped'),
     }[st] ?? st;
     final paused = j['paused_until'] != null && DateTime.tryParse('${j['paused_until']}')?.isAfter(DateTime.now()) == true;
     // Gemini deletes the uploaded documents after 48 hours; such a job can
@@ -251,24 +259,24 @@ class _AdminExamGenScreenState extends State<AdminExamGenScreen> {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${j['title']}  ·  ${j['mode'] == 'import' ? 'استيراد' : 'توليد'}', style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text('${j['title']}  ·  ${j['mode'] == 'import' ? _t('eg_import') : _t('eg_generate')}', style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           LinearProgressIndicator(value: total > 0 ? (made / total).clamp(0, 1).toDouble() : null),
           const SizedBox(height: 4),
-          Text('$made / $total  ·  $stLabel${paused ? ' (وقفة مؤقتة)' : ''}'),
+          Text('$made / $total  ·  $stLabel${paused ? _t('eg_paused') : ''}'),
           if ((j['last_error'] ?? '').toString().isNotEmpty)
             Text('${j['last_error']}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
           Row(children: [
             if (st == 'queued' || st == 'running')
-              TextButton(onPressed: () => _stop('${j['id']}'), child: const Text('إيقاف')),
+              TextButton(onPressed: () => _stop('${j['id']}'), child: Text(_t('eg_stop'))),
             if (expired)
-              const Expanded(
+              Expanded(
                 child: Text(
-                    'المهمة دي مش هتكمّل: ملفاتها خلصت مدتها عند جوجل (48 ساعة). ارفع الملفات من تاني وابدأ مهمة جديدة.',
-                    style: TextStyle(fontSize: 12, color: Color(0xFFE53935))),
+                    _t('eg_expired'),
+                    style: const TextStyle(fontSize: 12, color: Color(0xFFE53935))),
               )
             else if (st == 'stopped' || st == 'error' || st == 'done')
-              TextButton(onPressed: () => _resume('${j['id']}'), child: Text(st == 'done' ? 'كمّل بأسئلة زيادة' : 'استئناف')),
+              TextButton(onPressed: () => _resume('${j['id']}'), child: Text(st == 'done' ? _t('eg_more') : _t('eg_resume'))),
           ]),
         ]),
       ),
