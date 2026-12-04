@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/disk_cache.dart';
 import '../../core/l10n.dart';
 import '../../core/tenant.dart';
 
@@ -21,7 +22,22 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   @override
   void initState() {
     super.initState();
+    _warm();
     _load();
+  }
+
+  /// Shows the last saved subscriptions and plans straight away, before the
+  /// network answers.
+  Future<void> _warm() async {
+    if (_mine != null) return;
+    final mine = await DiskCache.load('my_subs');
+    final plans = await DiskCache.load('sub_plans');
+    if (!mounted || _mine != null) return;
+    if (mine.isEmpty && plans.isEmpty) return;
+    setState(() {
+      _mine = mine;
+      if (plans.isNotEmpty) _plans = plans;
+    });
   }
 
   Future<void> _load() async {
@@ -45,16 +61,22 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       final mine = await fMine;
       final plans = await fPlans;
       if (!mounted) return;
+      final mineRows = [for (final r in mine) Map<String, dynamic>.from(r)];
+      final planRows = [for (final r in plans) Map<String, dynamic>.from(r)];
+      DiskCache.save('my_subs', mineRows);
+      DiskCache.save('sub_plans', planRows);
       setState(() {
-        _mine = [for (final r in mine) Map<String, dynamic>.from(r)];
-        _plans = [for (final r in plans) Map<String, dynamic>.from(r)];
+        _mine = mineRows;
+        _plans = planRows;
         _failed = false;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _mine = const [];
-        _failed = true;
+        // A saved copy beats an error screen.
+        final hadCache = _mine != null;
+        _mine ??= const [];
+        _failed = !hadCache;
       });
     }
   }

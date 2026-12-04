@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/disk_cache.dart';
 import '../../core/l10n.dart';
 
 SupabaseClient get _c => Supabase.instance.client;
@@ -24,7 +25,18 @@ class _DiscussionScreenState extends State<DiscussionScreen> {
   @override
   void initState() {
     super.initState();
+    _warm();
     _load();
+  }
+
+  String get _cacheKey => 'threads_${widget.courseId}';
+
+  /// Shows the last saved threads straight away, before the network answers.
+  Future<void> _warm() async {
+    if (_threads != null) return;
+    final saved = await DiskCache.load(_cacheKey);
+    if (!mounted || _threads != null) return;
+    if (saved.isNotEmpty) setState(() => _threads = saved);
   }
 
   Future<void> _load() async {
@@ -36,14 +48,16 @@ class _DiscussionScreenState extends State<DiscussionScreen> {
           .order('pinned', ascending: false)
           .order('created_at', ascending: false)
           .limit(100);
+      final list = List<Map<String, dynamic>>.from(rows);
+      DiskCache.save(_cacheKey, list);
       if (mounted) {
         setState(() {
-          _threads = List<Map<String, dynamic>>.from(rows);
+          _threads = list;
           _failed = false;
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _failed = true);
+      if (mounted) setState(() => _failed = _threads == null);
     }
   }
 

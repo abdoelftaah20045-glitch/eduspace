@@ -1,3 +1,4 @@
+import '../../core/disk_cache.dart';
 import '../../core/scoped_cache.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -20,7 +21,16 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   @override
   void initState() {
     super.initState();
+    _warm();
     if (!_cache.fresh(const Duration(minutes: 2))) _load();
+  }
+
+  /// Shows the last saved orders straight away, before the network answers.
+  Future<void> _warm() async {
+    if (_rows != null) return;
+    final saved = await DiskCache.load('my_orders');
+    if (!mounted || _rows != null) return;
+    if (saved.isNotEmpty) setState(() => _rows = saved);
   }
 
   Future<void> _load() async {
@@ -35,6 +45,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
           .limit(200);
       final list = List<Map<String, dynamic>>.from(r as List);
       _cache.set(list);
+      DiskCache.save('my_orders', list);
       if (mounted) {
         setState(() {
           _rows = list;
