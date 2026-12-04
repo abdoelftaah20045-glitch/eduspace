@@ -264,9 +264,7 @@ class _ExamCertBoxState extends State<_ExamCertBox> {
       onPressed: () => Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => CertificateViewScreen(cert: certs.first, siblings: certs))),
       icon: const Icon(Icons.workspace_premium_outlined),
-      label: Text(Localizations.localeOf(context).languageCode == 'ar'
-          ? 'عرض الشهادة'
-          : 'View certificate'),
+      label: Text(S.of(context).t('view_certificate')),
     );
   }
 }

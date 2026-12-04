@@ -366,9 +366,9 @@ class _CoursesScreenState extends State<CoursesScreen> {
                 for (final l in const ['beginner', 'intermediate', 'advanced'])
                   _chip(s.t('level_$l'), _filter == 'lvl_$l',
                       () => setState(() => _filter = 'lvl_$l')),
-                _chip('العربية', _filter == 'lang_ar',
+                _chip(s.t('lang_arabic'), _filter == 'lang_ar',
                     () => setState(() => _filter = 'lang_ar')),
-                _chip('English', _filter == 'lang_en',
+                _chip(s.t('lang_english'), _filter == 'lang_en',
                     () => setState(() => _filter = 'lang_en')),
               ],
             ),

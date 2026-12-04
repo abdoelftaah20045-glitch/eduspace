@@ -242,7 +242,7 @@ class AssignmentsRepository {
         'tenant_id': TenantContext.id,
         'title': 'تم تقييم تكليفك',
         'body':
-            '${assignmentTitle ?? ''} — الدرجة: $score',
+            '${assignmentTitle ?? ''} — $score',
         'type': 'courses',
       });
     } catch (_) {}
