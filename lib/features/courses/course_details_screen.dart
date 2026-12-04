@@ -543,6 +543,10 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                 const SizedBox(height: 6),
                 Text('$doneCount / ${allLessons.length} ${s.t('lessons')}',
                     style: theme.textTheme.bodySmall),
+                const SizedBox(height: 4),
+                Text(s.t('cd_progress_note'),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant, fontSize: 11)),
               ],
             ),
           ),
