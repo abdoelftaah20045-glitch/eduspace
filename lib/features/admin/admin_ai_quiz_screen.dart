@@ -6,6 +6,7 @@ import '../../core/l10n.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/tenant.dart';
+import 'data/admin_cache.dart';
 
 /// Admin: generate a practice quiz for every lesson that has none, in one
 /// run (free Gemini tier through the quiz-gen function). Drafts by default.
@@ -45,8 +46,18 @@ class _AdminAiQuizScreenState extends State<AdminAiQuizScreen> {
   @override
   void initState() {
     super.initState();
+    _warm();
     _load();
     _loadAuto();
+  }
+
+  /// Shows the last saved course list straight away, before the network
+  /// answers.
+  Future<void> _warm() async {
+    if (_courses != null) return;
+    final saved = await AdminCache.load('ai_quiz_courses');
+    if (!mounted || _courses != null) return;
+    if (saved.isNotEmpty) setState(() => _courses = saved);
   }
 
   Future<void> _loadAuto() async {
@@ -143,7 +154,9 @@ class _AdminAiQuizScreenState extends State<AdminAiQuizScreen> {
           .eq('tenant_id', TenantContext.id)
           .order('created_at', ascending: false)
           .limit(1000);
-      if (mounted) setState(() => _courses = List<Map<String, dynamic>>.from(rows));
+      final list = List<Map<String, dynamic>>.from(rows);
+      AdminCache.save('ai_quiz_courses', list);
+      if (mounted) setState(() => _courses = list);
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
     }

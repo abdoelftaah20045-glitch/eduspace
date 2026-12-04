@@ -4,6 +4,7 @@ import '../../core/l10n.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/tenant.dart';
+import 'data/admin_cache.dart';
 
 /// Admin: deadline length for lesson assignments, and review of the
 /// assignment cards (drafts from the video pass or made by hand).
@@ -23,7 +24,17 @@ class _AdminLessonAssignmentsScreenState extends State<AdminLessonAssignmentsScr
   @override
   void initState() {
     super.initState();
+    _warm();
     _load();
+  }
+
+  /// Shows the last saved lesson assignments straight away, before the
+  /// network answers.
+  Future<void> _warm() async {
+    if (_rows != null) return;
+    final saved = await AdminCache.load('lesson_assignments');
+    if (!mounted || _rows != null) return;
+    if (saved.isNotEmpty) setState(() => _rows = saved);
   }
 
   @override
@@ -49,14 +60,22 @@ class _AdminLessonAssignmentsScreenState extends State<AdminLessonAssignmentsScr
           .eq('tenant_id', TenantContext.id)
           .order('created_at', ascending: false)
           .limit(500);
+      final list = List<Map<String, dynamic>>.from(rows);
+      AdminCache.save('lesson_assignments', list);
       if (mounted) {
         setState(() {
-          _rows = List<Map<String, dynamic>>.from(rows);
+          _rows = list;
           _err = null;
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _err = S.of(context).t('la_need_p39'));
+      if (mounted) {
+        final hadCache = _rows != null;
+        setState(() {
+          _rows ??= const [];
+          if (!hadCache) _err = S.of(context).t('la_need_p39');
+        });
+      }
     }
   }
 
