@@ -21,12 +21,19 @@ class _CoursesStripState extends State<CoursesStrip> {
   @override
   void initState() {
     super.initState();
+    // The device copy first, so the strip shows at once and offline.
+    CoursesRepository.savedMyCourses().then((saved) {
+      if (!mounted || _items != null || saved.isEmpty) return;
+      setState(() => _items = saved);
+    }).catchError((_) {});
     CoursesRepository.fetchMyCourses()
         .timeout(const Duration(seconds: 20))
         .then((c) {
       if (mounted) setState(() => _items = c);
     }).catchError((_) {
-      if (mounted) setState(() => _items = const []);
+      if (mounted && (_items == null || _items!.isEmpty)) {
+        setState(() => _items = const []);
+      }
     });
   }
 
