@@ -33,6 +33,16 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
   void initState() {
     super.initState();
     _load();
+    _warm();
+  }
+
+  /// Shows the last saved books straight away, before the network answers.
+  Future<void> _warm() async {
+    if (_books != null) return;
+    final saved = await LibraryRepository.savedItems();
+    final books = saved.where((b) => b.kind == 'book').toList();
+    if (!mounted || _books != null) return;
+    if (books.isNotEmpty) setState(() => _books = books);
   }
 
   Future<void> _load() async {
