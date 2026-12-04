@@ -48,7 +48,7 @@ class _AdminCertificatesScreenState extends State<AdminCertificatesScreen> {
       if (mounted) setState(() => _certs = certs);
     } catch (_) {
       if (mounted) {
-        setState(() => _certs = const []);
+        setState(() => _certs ??= const []);
         // Say it failed instead of leaving an empty list that looks like no data.
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
             SnackBar(content: Text(S.of(context).t('generic_error'))));

@@ -57,7 +57,7 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _books = const []);
+        setState(() => _books ??= const []);
         // Say it failed instead of leaving an empty list that looks like no data.
         _snack(S.of(context).t('bk_load_fail'));
       }
