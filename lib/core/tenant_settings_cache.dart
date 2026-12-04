@@ -12,7 +12,7 @@ class TenantSettingsCache {
   static const keys = [
     'ui_texts', 'ui_layout', 'ui_faq', 'ui_look', 'ui_limits', 'ui_events',
     'ui_home', 'ui_splash', 'ui_onboarding', 'branding', 'maintenance',
-    'paid_courses', 'screen_protection', 'category_images',
+    'paid_courses', 'screen_protection', 'category_images', 'profile_required',
   ];
 
   static List<Map<String, dynamic>>? _rows;

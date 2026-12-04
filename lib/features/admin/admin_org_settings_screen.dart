@@ -27,6 +27,11 @@ class _AdminOrgSettingsScreenState extends State<AdminOrgSettingsScreen> {
   bool _paid = false;
   bool _protect = true;
   bool _saving = false;
+  Set<String> _req = <String>{};
+  static const _reqFields = [
+    'phone', 'birth_date', 'country', 'governorate', 'institution',
+    'specialization'
+  ];
 
   @override
   void initState() {
@@ -51,6 +56,10 @@ class _AdminOrgSettingsScreenState extends State<AdminOrgSettingsScreen> {
       _logo = (b['logo_url'] as String?) ?? '';
       _policy = (reg['policy'] as String?) ?? 'manual';
       _paid = ((all['paid_courses'] as Map?)?['enabled']) == true;
+      _req = {
+        for (final x in ((all['profile_required'] as Map?)?['fields'] as List?) ?? const [])
+          '$x'
+      };
       _protect = ((all['screen_protection'] as Map?)?['enabled']) != false;
     } catch (_) {}
     if (mounted) setState(() => _loading = false);
@@ -87,6 +96,8 @@ class _AdminOrgSettingsScreenState extends State<AdminOrgSettingsScreen> {
       PaidCourses.enabled.value = _paid;
       await AdminToolsRepository.saveSetting(
           'screen_protection', {'enabled': _protect});
+      await AdminToolsRepository.saveSetting(
+          'profile_required', {'fields': _req.toList()});
       messenger.showSnackBar(SnackBar(content: Text(s.t('saved_ok'))));
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
@@ -161,6 +172,24 @@ class _AdminOrgSettingsScreenState extends State<AdminOrgSettingsScreen> {
                   onChanged: (v) => setState(() => _protect = v),
                   title: Text(s.t('screen_protection_toggle')),
                   subtitle: Text(s.t('screen_protection_hint')),
+                ),
+                const Divider(height: 32),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(s.t('profile_required_title'),
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Wrap(spacing: 8, children: [
+                    for (final f in _reqFields)
+                      FilterChip(
+                        label: Text(s.t(f == 'phone' ? 'phone_label' : f)),
+                        selected: _req.contains(f),
+                        onSelected: (v) => setState(
+                            () => v ? _req.add(f) : _req.remove(f)),
+                      ),
+                  ]),
                 ),
                 const SizedBox(height: 20),
                 FilledButton(

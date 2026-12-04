@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/l10n.dart';
+import '../../core/tenant_settings_cache.dart';
 
 /// All profile fields from doc section 8. Everything except the name is
 /// optional; empty optional fields are stored as null.
@@ -86,6 +87,26 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       c.text.trim().isEmpty ? null : c.text.trim();
 
   Future<void> _save() async {
+    final sm = ScaffoldMessenger.of(context);
+    final msg = S.of(context).t('profile_required_missing');
+    try {
+      final v = await TenantSettingsCache.value('profile_required');
+      final fields = <String>{
+        for (final x in ((v as Map?)?['fields'] as List?) ?? const []) '$x'
+      };
+      final filled = <String, bool>{
+        'phone': _phone.text.trim().isNotEmpty,
+        'birth_date': _birthDate != null,
+        'country': _country.text.trim().isNotEmpty,
+        'governorate': _governorate.text.trim().isNotEmpty,
+        'institution': _institution.text.trim().isNotEmpty,
+        'specialization': _specialization.text.trim().isNotEmpty,
+      };
+      if (fields.any((f) => filled[f] == false)) {
+        sm.showSnackBar(SnackBar(content: Text(msg)));
+        return;
+      }
+    } catch (_) {}
     setState(() => _busy = true);
     ProfileCache.clear();
     try {
