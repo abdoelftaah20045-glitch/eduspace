@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../core/l10n.dart';
 import 'certificate_settings_screen.dart';
 import 'data/admin_panel_repo.dart';
+import 'data/admin_cache.dart';
 
 /// Admin: all issued certificates - search and cancel with a reason.
 class AdminCertificatesScreen extends StatefulWidget {
@@ -22,6 +23,15 @@ class _AdminCertificatesScreenState extends State<AdminCertificatesScreen> {
   void initState() {
     super.initState();
     _load();
+    _warm();
+  }
+
+  /// Shows the last saved list straight away, before the network answers.
+  Future<void> _warm() async {
+    if (_search.text.trim().isNotEmpty || _certs != null) return;
+    final saved = await AdminCache.load('certificates');
+    if (!mounted || _certs != null) return;
+    if (saved.isNotEmpty) setState(() => _certs = saved);
   }
 
   @override
@@ -34,6 +44,7 @@ class _AdminCertificatesScreenState extends State<AdminCertificatesScreen> {
     try {
       final certs =
           await AdminPanelRepository.fetchCertificates(query: _search.text);
+      if (_search.text.trim().isEmpty) AdminCache.save('certificates', certs);
       if (mounted) setState(() => _certs = certs);
     } catch (_) {
       if (mounted) {
