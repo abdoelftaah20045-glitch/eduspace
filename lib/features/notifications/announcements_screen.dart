@@ -38,7 +38,23 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   @override
   void initState() {
     super.initState();
+    _warm();
     _load();
+  }
+
+  /// Shows the last saved announcements straight away, before the network
+  /// answers, with the time that copy was read.
+  Future<void> _warm() async {
+    if (_items != null) return;
+    final saved = await DiskCache.load(_cacheName);
+    if (!mounted || _items != null || saved.isEmpty) return;
+    final out = _map(saved, DateTime.now().toUtc());
+    if (out.isEmpty) return;
+    setState(() {
+      _items = out;
+      _savedAt =
+          DateTime.tryParse('${saved.first['_saved_at'] ?? ''}')?.toLocal();
+    });
   }
 
   List<_Ann> _map(List rows, DateTime now) {

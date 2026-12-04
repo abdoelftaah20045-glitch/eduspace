@@ -20,7 +20,16 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   @override
   void initState() {
     super.initState();
+    _warm();
     _load();
+  }
+
+  /// Shows the last saved favorites straight away, before the network answers.
+  Future<void> _warm() async {
+    if (_courses != null) return;
+    final saved = await CoursesRepository.savedFavorites();
+    if (!mounted || _courses != null || saved.isEmpty) return;
+    setState(() => _courses = saved);
   }
 
   bool _failed = false;

@@ -204,11 +204,12 @@ class _ThreadScreenState extends State<_ThreadScreen> {
   }
 
   Future<void> _load() async {
+    final tid = widget.thread['id'] as String;
     try {
       final rows = await _c
           .from('course_replies')
           .select('id, body, created_at, user_id, profiles(full_name)')
-          .eq('thread_id', widget.thread['id'] as String)
+          .eq('thread_id', tid)
           .order('created_at')
           .limit(200);
       if (mounted) {
@@ -217,11 +218,16 @@ class _ThreadScreenState extends State<_ThreadScreen> {
           _repliesFailed = false;
         });
       }
+      DiskCache.save('replies_$tid', [
+        for (final m in rows) Map<String, dynamic>.from(m as Map),
+      ]);
     } catch (_) {
+      // No signal: the replies we last saw still stand.
+      final saved = await DiskCache.load('replies_$tid');
       if (mounted) {
         setState(() {
-          _replies = const [];
-          _repliesFailed = true;
+          _replies = saved;
+          _repliesFailed = saved.isEmpty;
         });
       }
     }
