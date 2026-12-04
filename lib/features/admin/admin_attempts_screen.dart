@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/l10n.dart';
 import 'data/admin_attempts_repo.dart';
+import 'data/admin_cache.dart';
 
 /// Admin: attempts of one exam + per-attempt review with essay grading.
 class AdminAttemptsScreen extends StatefulWidget {
@@ -22,20 +23,35 @@ class _AdminAttemptsScreenState extends State<AdminAttemptsScreen> {
   @override
   void initState() {
     super.initState();
+    _warm();
     _load();
+  }
+
+  String get _cacheKey => 'attempts_${widget.exam['id']}';
+
+  /// Shows the last saved attempts straight away, before the network answers.
+  Future<void> _warm() async {
+    if (_attempts != null) return;
+    final saved = await AdminCache.load(_cacheKey);
+    if (!mounted || _attempts != null) return;
+    if (saved.isNotEmpty) setState(() => _attempts = saved);
   }
 
   Future<void> _load() async {
     try {
       final rows = await AdminAttemptsRepository.fetchAttempts(
           widget.exam['id'] as String);
+      AdminCache.save(_cacheKey, rows);
       if (mounted) setState(() => _attempts = rows);
     } catch (_) {
       if (mounted) {
-        setState(() => _attempts = const []);
+        final hadCache = _attempts != null;
+        setState(() => _attempts ??= const []);
         // Say it failed instead of leaving an empty list that looks like no data.
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-            SnackBar(content: Text(S.of(context).t('generic_error'))));
+        if (!hadCache) {
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+              SnackBar(content: Text(S.of(context).t('generic_error'))));
+        }
       }
     }
   }

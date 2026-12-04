@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/tenant.dart';
 
 import '../../core/l10n.dart';
+import 'data/admin_cache.dart';
 import 'data/admin_tools_repo.dart';
 
 /// Categories, levels and tags (A11).
@@ -28,16 +29,27 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
   @override
   void initState() {
     super.initState();
+    _warm();
     if (!_cache.fresh(const Duration(minutes: 2))) _load();
+  }
+
+  /// Shows the last saved categories straight away, before the network answers.
+  Future<void> _warm() async {
+    if (_items != null) return;
+    final saved = await AdminCache.load('categories');
+    if (!mounted || _items != null) return;
+    if (saved.isNotEmpty) setState(() => _items = saved);
   }
 
   Future<void> _load() async {
     try {
       final items = await AdminToolsRepository.fetchCategories();
       _cache.set(items);
+      AdminCache.save('categories', items);
       if (mounted) setState(() => _items = items);
     } catch (_) {
-      if (mounted) setState(() => _failed = true);
+      // Keep showing the saved copy rather than an error screen.
+      if (mounted) setState(() => _failed = _items == null);
     }
   }
 
@@ -169,11 +181,11 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
             tabs: [for (final k in _kinds) Tab(text: s.t('kind_$k'))],
           ),
         ),
-        body: _failed
-            ? Center(child: Text(s.t('generic_error')))
-            : items == null
-                ? const Center(child: CircularProgressIndicator())
-                : TabBarView(
+        body: items == null
+            ? (_failed
+                ? Center(child: Text(s.t('generic_error')))
+                : const Center(child: CircularProgressIndicator()))
+            : TabBarView(
                     children: [
                       for (final kind in _kinds)
                         _list(s, items.where((i) => i['kind'] == kind).toList(),

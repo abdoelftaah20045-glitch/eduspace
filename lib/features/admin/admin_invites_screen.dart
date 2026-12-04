@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/l10n.dart';
 import '../../core/tenant.dart';
+import 'data/admin_cache.dart';
 
 /// Admin: invite people by email (A05). When an invited email signs in it
 /// becomes an active member automatically. Needs part63 SQL.
@@ -24,7 +25,16 @@ class _AdminInvitesScreenState extends State<AdminInvitesScreen> {
   @override
   void initState() {
     super.initState();
+    _warm();
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  /// Shows the last saved invites straight away, before the network answers.
+  Future<void> _warm() async {
+    if (_items != null) return;
+    final saved = await AdminCache.load('invites');
+    if (!mounted || _items != null) return;
+    if (saved.isNotEmpty) setState(() => _items = saved);
   }
 
   Future<void> _load() async {
@@ -35,17 +45,21 @@ class _AdminInvitesScreenState extends State<AdminInvitesScreen> {
           .eq('tenant_id', TenantContext.id)
           .order('created_at', ascending: false)
           .limit(200);
+      final items = List<Map<String, dynamic>>.from(rows);
+      AdminCache.save('invites', items);
       if (mounted) {
         setState(() {
-          _items = List<Map<String, dynamic>>.from(rows);
+          _items = items;
           _missing = false;
         });
       }
     } catch (_) {
       if (mounted) {
         setState(() {
-          _items = const [];
-          _missing = true;
+          // A saved list beats an error screen.
+          final hadCache = _items != null;
+          _items ??= const [];
+          _missing = !hadCache;
         });
       }
     }

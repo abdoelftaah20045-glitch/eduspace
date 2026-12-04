@@ -13,6 +13,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/l10n.dart';
 import 'course_content_screen.dart';
 import 'course_edit_screen.dart';
+import 'data/admin_cache.dart';
 import 'data/admin_repo.dart';
 import 'data/admin_tools_repo.dart';
 import 'import_job.dart';
@@ -36,8 +37,17 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
   @override
   void initState() {
     super.initState();
+    _warm();
     if (!_cache.fresh(const Duration(minutes: 2))) _load();
     ImportJob.courseTick.addListener(_load);
+  }
+
+  /// Shows the last saved courses straight away, before the network answers.
+  Future<void> _warm() async {
+    if (_courses != null) return;
+    final saved = await AdminCache.load('courses');
+    if (!mounted || _courses != null) return;
+    if (saved.isNotEmpty) setState(() => _courses = saved);
   }
 
   @override
@@ -49,6 +59,7 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
   Future<void> _load() async {
     try {
       final rows = await AdminRepository.fetchAllCourses();
+      AdminCache.save('courses', rows);
       if (!mounted) return;
       setState(() {
         _courses = rows;
