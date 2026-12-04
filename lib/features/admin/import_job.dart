@@ -242,8 +242,7 @@ class ImportJob extends ChangeNotifier {
       }
       // No page scraping from the phone any more: the official YouTube API
       // runs on the server only.
-      progress =
-          'السيرفر مش جاهز لسه: لازم part49 ودالة playlist-import ومفتاح YouTube. الاستيراد واقف.';
+      progress = s.t('imp_server_missing');
       notifyListeners();
       return;
     }
