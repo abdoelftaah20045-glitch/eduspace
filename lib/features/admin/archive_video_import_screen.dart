@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+
+import '../../core/l10n.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -97,10 +99,10 @@ class _ArchiveVideoImportScreenState extends State<ArchiveVideoImportScreen> {
             for (final x in docs)
               _Item(_s(x['identifier']), _s(x['title']), _s(x['creator']), picked: false)
           ]);
-        _msg = _items.isEmpty ? 'مفيش نتائج بترخيص مفتوح' : '';
+        _msg = _items.isEmpty ? S.of(context).t('av_no_results') : '';
       });
     } catch (e) {
-      setState(() => _msg = 'تعذر البحث: $e');
+      setState(() => _msg = S.of(context).t('av_search_fail').replaceAll('{e}', '$e'));
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -118,7 +120,7 @@ class _ArchiveVideoImportScreenState extends State<ArchiveVideoImportScreen> {
       final meta = await _json(Uri.https('archive.org', '/metadata/$id'));
       final md = (meta['metadata'] as Map?) ?? const {};
       if (md.isEmpty) {
-        setState(() => _msg = 'العنصر ده مش موجود');
+        setState(() => _msg = S.of(context).t('av_not_found'));
       } else if (_s(md['mediatype']) == 'collection') {
         await _search('collection:$id');
         return;
@@ -131,7 +133,7 @@ class _ArchiveVideoImportScreenState extends State<ArchiveVideoImportScreen> {
         });
       }
     } catch (e) {
-      setState(() => _msg = 'تعذر القراءة: $e');
+      setState(() => _msg = S.of(context).t('av_read_fail').replaceAll('{e}', '$e'));
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -142,9 +144,9 @@ class _ArchiveVideoImportScreenState extends State<ArchiveVideoImportScreen> {
     final meta = await _json(Uri.https('archive.org', '/metadata/${it.id}'));
     final md = (meta['metadata'] as Map?) ?? const {};
     final lic = _s(md['licenseurl']);
-    if (!_licenseOk(lic)) return 'مرفوض: مفيش ترخيص CC أو ملكية عامة';
+    if (!_licenseOk(lic)) return S.of(context).t('av_lic_reject');
     if (_s(md['access-restricted-item']).toLowerCase() == 'true') {
-      return 'مرفوض: العنصر مقيّد (استعارة فقط)';
+      return S.of(context).t('av_lic_restricted');
     }
     // Video files: one per base name, best derivative first.
     const pref = ['h.264', 'mpeg4', 'h.264 ia', '512kb mpeg4'];
@@ -163,7 +165,7 @@ class _ArchiveVideoImportScreenState extends State<ArchiveVideoImportScreen> {
     }
     final files = best.values.toList()
       ..sort((a, b) => '${a['name']}'.compareTo('${b['name']}'));
-    if (files.isEmpty) return 'مفيش ملفات فيديو mp4';
+    if (files.isEmpty) return S.of(context).t('av_no_mp4');
 
     final title = _s(md['title']).isEmpty ? it.id : _s(md['title']);
     final creator = _s(md['creator']);
@@ -173,14 +175,14 @@ class _ArchiveVideoImportScreenState extends State<ArchiveVideoImportScreen> {
         .select('course_id')
         .ilike('media_url', '%archive.org/download/${it.id}/%')
         .limit(1);
-    if ((dupe as List).isNotEmpty) return 'موجود قبل كده (تخطي)';
+    if ((dupe as List).isNotEmpty) return S.of(context).t('av_dupe');
     final same = await db
         .from('courses')
         .select('id')
         .ilike('title', title.replaceAll(RegExp(r'[%_]'), ' '))
         .ilike('instructor_name', creator.isEmpty ? '%' : creator.replaceAll(RegExp(r'[%_]'), ' '))
         .limit(1);
-    if ((same as List).isNotEmpty) return 'نفس الكورس موجود (تخطي)';
+    if ((same as List).isNotEmpty) return S.of(context).t('av_same_course');
 
     double secs(dynamic v) {
       final t = '${v ?? ''}';
@@ -196,12 +198,14 @@ class _ArchiveVideoImportScreenState extends State<ArchiveVideoImportScreen> {
 
     final total = files.fold<double>(0, (a, f) => a + secs(f['length']));
     final hours = total / 3600;
-    final note =
-        'المصدر: Internet Archive · ${_licenseName(lic)} · archive.org/details/${it.id}';
+    final note = S.of(context)
+        .t('av_source')
+        .replaceAll('{l}', _licenseName(lic))
+        .replaceAll('{id}', it.id);
     final base = <String, dynamic>{
       'title': title,
       'description': _s(md['description']).replaceAll(RegExp(r'<[^>]*>'), ' ').trim().isEmpty
-          ? '${creator.isEmpty ? '' : '$creator - '}${files.length} درس'
+          ? '${creator.isEmpty ? '' : '$creator - '}${S.of(context).t('av_lessons_n').replaceAll('{n}', '${files.length}')}'
           : _s(md['description']).replaceAll(RegExp(r'<[^>]*>'), ' ').trim(),
       'field': '',
       'instructor_name': creator,
@@ -248,7 +252,7 @@ class _ArchiveVideoImportScreenState extends State<ArchiveVideoImportScreen> {
       } catch (_) {}
       rethrow;
     }
-    return 'تم (${files.length} درس) - مسودة';
+    return S.of(context).t('av_done_draft').replaceAll('{n}', '${files.length}');
   }
 
   Future<void> _importAll() async {
@@ -261,7 +265,7 @@ class _ArchiveVideoImportScreenState extends State<ArchiveVideoImportScreen> {
         final r = await _importOne(it);
         if (mounted) setState(() => it.status = r);
       } catch (e) {
-        if (mounted) setState(() => it.status = 'خطأ: $e');
+        if (mounted) setState(() => it.status = S.of(context).t('av_status_err').replaceAll('{e}', '$e'));
       }
     }
     if (mounted) setState(() => _busy = false);
@@ -271,7 +275,7 @@ class _ArchiveVideoImportScreenState extends State<ArchiveVideoImportScreen> {
   Widget build(BuildContext context) {
     final n = _items.where((e) => e.picked && e.status.isEmpty).length;
     return Scaffold(
-      appBar: AppBar(title: const Text('استيراد فيديو من Internet Archive')),
+      appBar: AppBar(title: Text(S.of(context).t('av_title'))),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
         children: [
@@ -280,14 +284,13 @@ class _ArchiveVideoImportScreenState extends State<ArchiveVideoImportScreen> {
             child: FilledButton.icon(
               onPressed: (_busy || n == 0) ? null : _importAll,
               icon: const Icon(Icons.cloud_download_outlined),
-              label: Text('استيراد المحدد ($n)'),
+              label: Text(S.of(context).t('av_import_sel').replaceAll('{n}', '$n')),
             ),
           ),
           const SizedBox(height: 8),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 8),
-            child: Text(
-                'بيستورد بس الفيديوهات اللي ترخيصها Creative Commons أو ملكية عامة. غير كده بيترفض. كل عنصر = كورس مسودة، والمصدر والترخيص بيتكتبوا تلقائي.'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Text(S.of(context).t('av_help')),
           ),
           const SizedBox(height: 8),
           TextField(
@@ -295,10 +298,10 @@ class _ArchiveVideoImportScreenState extends State<ArchiveVideoImportScreen> {
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => _search(''),
             decoration: InputDecoration(
-              labelText: 'ابحث (عنوان أو موضوع)',
+              labelText: S.of(context).t('av_search_hint'),
               border: const OutlineInputBorder(),
               suffixIcon: TextButton(
-                  onPressed: _busy ? null : () => _search(''), child: const Text('بحث')),
+                  onPressed: _busy ? null : () => _search(''), child: Text(S.of(context).t('av_search'))),
             ),
           ),
           const SizedBox(height: 8),
@@ -306,10 +309,10 @@ class _ArchiveVideoImportScreenState extends State<ArchiveVideoImportScreen> {
             controller: _paste,
             onSubmitted: (_) => _addPasted(),
             decoration: InputDecoration(
-              labelText: 'أو الصق رابط/معرّف عنصر أو مجموعة',
+              labelText: S.of(context).t('av_paste_hint'),
               border: const OutlineInputBorder(),
               suffixIcon: TextButton(
-                  onPressed: _busy ? null : _addPasted, child: const Text('إضافة')),
+                  onPressed: _busy ? null : _addPasted, child: Text(S.of(context).t('av_add'))),
             ),
           ),
           if (_busy) const Padding(padding: EdgeInsets.only(top: 8), child: LinearProgressIndicator()),

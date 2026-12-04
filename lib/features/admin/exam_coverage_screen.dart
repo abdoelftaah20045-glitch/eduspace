@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../core/l10n.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/tenant.dart';
@@ -70,7 +72,7 @@ class _ExamCoverageScreenState extends State<ExamCoverageScreen> {
         _error = null;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = 'تعذر تحميل القائمة. جرّب تاني.');
+      if (mounted) setState(() => _error = S.of(context).t('ec_load_fail'));
     }
   }
 
@@ -84,18 +86,20 @@ class _ExamCoverageScreenState extends State<ExamCoverageScreen> {
           .timeout(const Duration(seconds: 200));
       final d = res.data;
       if (d is Map && d['ok'] == true) {
-        msg = 'اتعمل اختبار مسودة للدرس';
+        msg = S.of(context).t('ec_draft_ok');
       } else if (d is Map && d['skipped'] != null) {
-        msg = 'اتخطى: ${d['skipped']}';
+        msg = S.of(context).t('ec_skipped').replaceAll('{d}', '${d['skipped']}');
       } else if (d is Map && d['error'] == 'no_key') {
-        msg = 'مفتاح GEMINI_API_KEY مش متسجل في Supabase Secrets.';
+        msg = S.of(context).t('ec_no_key');
       } else {
-        msg = 'فشل التوليد: ${d is Map ? (d['detail'] ?? d['error'] ?? '') : ''}';
+        msg = S.of(context).t('ec_gen_fail_d').replaceAll('{d}', '${d is Map ? (d['detail'] ?? d['error'] ?? '') : ''}');
       }
     } on FunctionException catch (e) {
-      msg = e.status == 404 ? 'دالة quiz-gen مش منشورة في Supabase.' : 'فشل التوليد (${e.status})';
+      msg = e.status == 404
+          ? S.of(context).t('ec_fn_missing')
+          : S.of(context).t('ec_gen_fail_s').replaceAll('{s}', '${e.status}');
     } catch (_) {
-      msg = 'فشل التوليد';
+      msg = S.of(context).t('ec_gen_fail');
     }
     if (!mounted) return;
     setState(() => _busy.remove(id));
@@ -156,7 +160,9 @@ class _ExamCoverageScreenState extends State<ExamCoverageScreen> {
       children.add(Card(
         child: ListTile(
           title: Text('${l['title']}', maxLines: 2, overflow: TextOverflow.ellipsis),
-          subtitle: Text(n > 0 ? 'عدد الاختبارات: $n' : 'من غير اختبار'),
+          subtitle: Text(n > 0
+              ? S.of(context).t('ec_exams_n').replaceAll('{n}', '$n')
+              : S.of(context).t('ec_no_exam')),
           leading: Icon(n > 0 ? Icons.check_circle : Icons.error_outline,
               color: n > 0 ? Colors.green : Colors.orange),
           trailing: n > 0
@@ -165,12 +171,12 @@ class _ExamCoverageScreenState extends State<ExamCoverageScreen> {
                   ? const SizedBox(
                       width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
                   : FilledButton(
-                      onPressed: () => _generate(l), child: const Text('ولّد اختبار'))),
+                      onPressed: () => _generate(l), child: Text(S.of(context).t('ec_generate')))),
         ),
       ));
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('تغطية الاختبارات')),
+      appBar: AppBar(title: Text(S.of(context).t('ec_title'))),
       body: _lessons == null
           ? Center(
               child: _error == null
@@ -180,15 +186,16 @@ class _ExamCoverageScreenState extends State<ExamCoverageScreen> {
               onRefresh: _load,
               child: ListView(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16), children: [
                 Row(children: [
-                  stat('all', 'كل الدروس', all.length),
+                  stat('all', S.of(context).t('ec_all'), all.length),
                   const SizedBox(width: 8),
-                  stat('has', 'عندها اختبار', has.length),
+                  stat('has', S.of(context).t('ec_has'), has.length),
                   const SizedBox(width: 8),
-                  stat('none', 'من غير اختبار', none.length),
+                  stat('none', S.of(context).t('ec_no_exam'), none.length),
                 ]),
                 if (children.isEmpty)
-                  const Padding(
-                      padding: EdgeInsets.all(24), child: Center(child: Text('مفيش حاجة هنا'))),
+                  Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Center(child: Text(S.of(context).t('ec_empty')))),
                 ...children,
               ]),
             ),

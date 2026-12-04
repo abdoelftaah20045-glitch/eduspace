@@ -28,11 +28,11 @@ class _AdminOnboardingScreenState extends State<AdminOnboardingScreen> {
   final List<_Slide> _slides = [];
   bool _saving = false;
   static const _iconNames = {
-    'lightbulb': 'فكرة',
-    'groups': 'مجتمع',
-    'trophy': 'كأس',
-    'verified': 'شهادة',
-    'book': 'كتاب',
+    'lightbulb': 'ob_icon_lightbulb',
+    'groups': 'ob_icon_groups',
+    'trophy': 'ob_icon_trophy',
+    'verified': 'ob_icon_verified',
+    'book': 'ob_icon_book',
   };
   static const _iconData = {
     'lightbulb': Icons.lightbulb_outline,
@@ -92,12 +92,12 @@ class _AdminOnboardingScreenState extends State<AdminOnboardingScreen> {
       await RemoteUi.saveOnboardingCache();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('تم الحفظ. هيظهر للمستخدمين الجداد')));
+            SnackBar(content: Text(S.of(context).t('ob_saved'))));
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('تعذر الحفظ: $e')));
+            .showSnackBar(SnackBar(content: Text(S.of(context).t('ob_save_fail').replaceAll('{e}', '$e'))));
       }
     }
     if (mounted) setState(() => _saving = false);
@@ -115,8 +115,8 @@ class _AdminOnboardingScreenState extends State<AdminOnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('شاشات الترحيب'), actions: [
-        TextButton(onPressed: _saving ? null : _save, child: const Text('حفظ')),
+      appBar: AppBar(title: Text(S.of(context).t('ob_title')), actions: [
+        TextButton(onPressed: _saving ? null : _save, child: Text(S.of(context).t('save'))),
       ]),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
@@ -126,21 +126,20 @@ class _AdminOnboardingScreenState extends State<AdminOnboardingScreen> {
               child: FilledButton(
                   onPressed: () => setState(() =>
                       _slides.add(_Slide('lightbulb', '', '', '', '', ''))),
-                  child: const Text('إضافة شريحة')),
+                  child: Text(S.of(context).t('ob_add'))),
             ),
             const SizedBox(width: 8),
             Expanded(
               child: OutlinedButton(
                   onPressed: _loadDefaults,
-                  child: const Text('تحميل الشرائح الحالية للتعديل')),
+                  child: Text(S.of(context).t('ob_load'))),
             ),
           ]),
           const SizedBox(height: 8),
           if (_slides.isEmpty)
-            const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text(
-                    'مفيش شرائح محفوظة، التطبيق بيعرض الشرائح الافتراضية. اضغط "تحميل الشرائح الحالية" وعدّل عليها.')),
+            Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(S.of(context).t('ob_empty'))),
           for (var i = 0; i < _slides.length; i++)
             Card(
               margin: const EdgeInsets.only(bottom: 10),
@@ -148,7 +147,7 @@ class _AdminOnboardingScreenState extends State<AdminOnboardingScreen> {
                 padding: const EdgeInsets.all(10),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    Text('شريحة ${i + 1}',
+                    Text(S.of(context).t('ob_slide_n').replaceAll('{n}', '${i + 1}'),
                         style: const TextStyle(fontWeight: FontWeight.w800)),
                     const Spacer(),
                     IconButton(
@@ -171,14 +170,14 @@ class _AdminOnboardingScreenState extends State<AdminOnboardingScreen> {
                         icon: const Icon(Icons.delete_outline, color: Color(0xFFE53935)),
                         onPressed: () => setState(() => _slides.removeAt(i))),
                   ]),
-                  _f(_slides[i].tAr, 'العنوان (عربي)'),
-                  _f(_slides[i].tEn, 'Title (English)'),
-                  _f(_slides[i].sAr, 'الوصف (عربي)', lines: 2),
-                  _f(_slides[i].sEn, 'Description (English)', lines: 2),
-                  _f(_slides[i].img, 'رابط صورة (اختياري، لو فاضي بتظهر الأيقونة)'),
+                  _f(_slides[i].tAr, S.of(context).t('ob_f_title_ar')),
+                  _f(_slides[i].tEn, S.of(context).t('ob_f_title_en')),
+                  _f(_slides[i].sAr, S.of(context).t('ob_f_desc_ar'), lines: 2),
+                  _f(_slides[i].sEn, S.of(context).t('ob_f_desc_en'), lines: 2),
+                  _f(_slides[i].img, S.of(context).t('ob_f_img')),
                   DropdownButtonFormField<String>(
                     initialValue: _iconNames.containsKey(_slides[i].icon) ? _slides[i].icon : 'lightbulb',
-                    decoration: const InputDecoration(labelText: 'الأيقونة'),
+                    decoration: InputDecoration(labelText: S.of(context).t('ob_icon')),
                     items: [
                       for (final e in _iconNames.entries)
                         DropdownMenuItem(
@@ -186,7 +185,7 @@ class _AdminOnboardingScreenState extends State<AdminOnboardingScreen> {
                             child: Row(children: [
                               Icon(_iconData[e.key]),
                               const SizedBox(width: 8),
-                              Text(e.value),
+                              Text(S.of(context).t(e.value)),
                             ])),
                     ],
                     onChanged: (v) => setState(() => _slides[i].icon = v ?? 'lightbulb'),
@@ -194,8 +193,8 @@ class _AdminOnboardingScreenState extends State<AdminOnboardingScreen> {
                 ]),
               ),
             ),
-          const Text('لغات تانية غير العربي والإنجليزي بتاخد النص الإنجليزي.',
-              style: TextStyle(fontSize: 12)),
+          Text(S.of(context).t('ob_other_langs'),
+              style: const TextStyle(fontSize: 12)),
         ],
       ),
     );

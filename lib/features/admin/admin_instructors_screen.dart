@@ -79,28 +79,28 @@ class _AdminInstructorsScreenState extends State<AdminInstructorsScreen> {
             TextField(
                 controller: name,
                 decoration:
-                    InputDecoration(labelText: _ar ? 'الاسم' : 'Name')),
+                    InputDecoration(labelText: S.of(context).t('tk_name'))),
             const SizedBox(height: 8),
             TextField(
                 controller: bio,
                 minLines: 1,
                 maxLines: 4,
                 decoration: InputDecoration(
-                    labelText: _ar ? 'نبذة' : 'Bio')),
+                    labelText: S.of(context).t('tk_bio'))),
             const SizedBox(height: 8),
             TextField(
                 controller: photo,
                 decoration: InputDecoration(
-                    labelText: _ar ? 'رابط الصورة' : 'Photo link')),
+                    labelText: S.of(context).t('in_photo'))),
           ]),
         ),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: Text(_ar ? 'إلغاء' : 'Cancel')),
+              child: Text(S.of(context).t('cancel'))),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(_ar ? 'حفظ' : 'Save')),
+              child: Text(S.of(context).t('save'))),
         ],
       ),
     );
@@ -192,10 +192,10 @@ class _AdminInstructorsScreenState extends State<AdminInstructorsScreen> {
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: Text(_ar ? 'إلغاء' : 'Cancel')),
+                child: Text(S.of(context).t('cancel'))),
             FilledButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: Text(_ar ? 'حفظ' : 'Save')),
+                child: Text(S.of(context).t('save'))),
           ],
         ),
       ),
@@ -241,9 +241,7 @@ class _AdminInstructorsScreenState extends State<AdminInstructorsScreen> {
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
-                    child: Text(_ar
-                        ? 'الميزة تحتاج تشغيل ملف SQL الخاص بالمحاضرين أولاً.'
-                        : 'Run the instructors SQL file first.'),
+                    child: Text(S.of(context).t('in_sql')),
                   ),
                 )
               : RefreshIndicator(
@@ -266,8 +264,8 @@ class _AdminInstructorsScreenState extends State<AdminInstructorsScreen> {
                           ),
                           title: Text('${i['name']}'),
                           subtitle: Text(
-                              '${_counts[i['id']] ?? 0} ${_ar ? 'كورس' : 'courses'}'
-                              '${active ? '' : (_ar ? ' · موقوف' : ' · inactive')}'),
+                              '${S.of(context).t('in_courses_n').replaceAll('{n}', '${_counts[i['id']] ?? 0}')}'
+                              '${active ? '' : S.of(context).t('in_inactive')}'),
                           onTap: () => _edit(i),
                           trailing: PopupMenuButton<String>(
                             onSelected: (v) {
@@ -278,12 +276,12 @@ class _AdminInstructorsScreenState extends State<AdminInstructorsScreen> {
                               PopupMenuItem(
                                   value: 'link',
                                   child: Text(
-                                      _ar ? 'ربط بالكورسات' : 'Link courses')),
+                                      S.of(context).t('in_link_courses'))),
                               PopupMenuItem(
                                   value: 'toggle',
                                   child: Text(active
-                                      ? (_ar ? 'إيقاف' : 'Deactivate')
-                                      : (_ar ? 'تفعيل' : 'Activate'))),
+                                      ? S.of(context).t('in_deactivate')
+                                      : S.of(context).t('in_activate'))),
                             ],
                           ),
                         ),

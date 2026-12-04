@@ -65,7 +65,7 @@ class _ColorEditorState extends State<_ColorEditor> {
                 child: Text(widget.label,
                     style: const TextStyle(fontWeight: FontWeight.bold))),
             if (widget.optional && widget.controller.text.isNotEmpty)
-              TextButton(onPressed: () => _set(''), child: const Text('الافتراضي')),
+              TextButton(onPressed: () => _set(''), child: Text(S.of(context).t('lk_default'))),
           ]),
           const SizedBox(height: 6),
           Wrap(spacing: 8, runSpacing: 8, children: [
@@ -89,7 +89,7 @@ class _ColorEditorState extends State<_ColorEditor> {
           ]),
           const SizedBox(height: 8),
           Row(children: [
-            const SizedBox(width: 44, child: Text('اللون')),
+            SizedBox(width: 44, child: Text(S.of(context).t('lk_hue'))),
             Expanded(
               child: Slider(
                 value: hsl.hue.clamp(0, 359.9),
@@ -102,7 +102,7 @@ class _ColorEditorState extends State<_ColorEditor> {
             ),
           ]),
           Row(children: [
-            const SizedBox(width: 44, child: Text('الفتح')),
+            SizedBox(width: 44, child: Text(S.of(context).t('lk_light'))),
             Expanded(
               child: Slider(
                 value: hsl.lightness.clamp(0, 1),
@@ -116,7 +116,7 @@ class _ColorEditorState extends State<_ColorEditor> {
             onChanged: (_) => setState(() {}),
             textDirection: TextDirection.ltr,
             decoration: InputDecoration(
-              labelText: 'كود اللون (مثال E8805A)',
+              labelText: S.of(context).t('lk_hex'),
               prefixIcon: Icon(Icons.circle, color: c ?? Colors.grey),
             ),
           ),
@@ -213,22 +213,22 @@ class _AdminLookScreenState extends State<AdminLookScreen> {
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
         children: [
-          _ColorEditor(label: 'اللون الأساسي (الأزرار والتبويبات)', controller: _hex),
-          _ColorEditor(label: 'لون النص (نهاري)', controller: _tl, optional: true),
-          _ColorEditor(label: 'لون النص (ليلي)', controller: _td, optional: true),
-          _ColorEditor(label: 'لون الخلفية (نهاري)', controller: _bl, optional: true),
-          _ColorEditor(label: 'لون الخلفية (ليلي)', controller: _bd, optional: true),
+          _ColorEditor(label: s.t('lk_primary'), controller: _hex),
+          _ColorEditor(label: s.t('lk_text_light'), controller: _tl, optional: true),
+          _ColorEditor(label: s.t('lk_text_dark'), controller: _td, optional: true),
+          _ColorEditor(label: s.t('lk_bg_light'), controller: _bl, optional: true),
+          _ColorEditor(label: s.t('lk_bg_dark'), controller: _bd, optional: true),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(10),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('الخط', style: TextStyle(fontWeight: FontWeight.bold)),
+                Text(s.t('lk_font'), style: const TextStyle(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<String>(
                   initialValue: _fonts.contains(_font) ? _font : '',
                   isExpanded: true,
                   items: [
-                    const DropdownMenuItem(value: '', child: Text('الافتراضي')),
+                    DropdownMenuItem(value: '', child: Text(s.t('lk_default'))),
                     for (final f in _fonts)
                       DropdownMenuItem(value: f, child: Text(f, style: _preview(f))),
                   ],
@@ -238,8 +238,8 @@ class _AdminLookScreenState extends State<AdminLookScreen> {
                 Text('أهلاً بك في ديكي  Welcome to Deki 123',
                     style: _preview(_font) ?? const TextStyle(fontSize: 18)),
                 const SizedBox(height: 4),
-                const Text('الخطوط من Google Fonts (مجانية). بتتحمل أول مرة من النت وتتحفظ.',
-                    style: TextStyle(fontSize: 12, color: Colors.grey)),
+                Text(s.t('lk_fonts_note'),
+                    style: const TextStyle(fontSize: 12, color: Colors.grey)),
               ]),
             ),
           ),

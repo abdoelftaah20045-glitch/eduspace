@@ -37,21 +37,21 @@ const _coursePage = [
 ];
 
 const _home = [
-  _Item('home.continue', 'continue_learning', 'كمّل من حيث وقفت'),
-  _Item('home.banner', 'ann_title', 'الإعلانات (البانر)'),
-  _Item('home.my_courses', 'my_courses', 'كورساتي'),
-  _Item('home.lives', 'lv_title', 'البث المباشر'),
-  _Item('home.plan', 'planner_title', 'خطة المذاكرة'),
-  _Item('home.best', 'tab_courses', 'الأفضل اليوم'),
-  _Item('home.new_list', 'tab_courses', 'أحدث الكورسات'),
-  _Item('home.free', 'tab_courses', 'كورسات مجانية'),
-  _Item('home.books', 'library_label', 'الكتب'),
-  _Item('home.videos', 'tab_courses', 'فيديوهات من الكورسات'),
-  _Item('home.new_courses', 'tab_courses', 'كورسات جديدة'),
-  _Item('home.exams', 'tab_exams', 'امتحانات مقترحة'),
-  _Item('home.quote', 'discover_label', 'اقتباس اليوم'),
-  _Item('home.discover', 'discover_label', 'الأكثر رواجًا'),
-  _Item('home.tiles', 'sections_label', 'الأيقونات السريعة'),
+  _Item('home.continue', 'continue_learning', 'lay_home_continue'),
+  _Item('home.banner', 'ann_title', 'lay_home_banner'),
+  _Item('home.my_courses', 'my_courses', 'lay_home_my'),
+  _Item('home.lives', 'lv_title', 'lay_home_lives'),
+  _Item('home.plan', 'planner_title', 'lay_home_plan'),
+  _Item('home.best', 'tab_courses', 'lay_home_best'),
+  _Item('home.new_list', 'tab_courses', 'lay_home_new'),
+  _Item('home.free', 'tab_courses', 'lay_home_free'),
+  _Item('home.books', 'library_label', 'lay_home_books'),
+  _Item('home.videos', 'tab_courses', 'lay_home_videos'),
+  _Item('home.new_courses', 'tab_courses', 'lay_home_newc'),
+  _Item('home.exams', 'tab_exams', 'lay_home_exams'),
+  _Item('home.quote', 'discover_label', 'lay_home_quote'),
+  _Item('home.discover', 'discover_label', 'lay_home_discover'),
+  _Item('home.tiles', 'sections_label', 'lay_home_tiles'),
 ];
 const _quick = [
   _Item('quick.courses', 'my_courses'),
@@ -198,8 +198,8 @@ class _AdminLayoutScreenState extends State<AdminLayoutScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(it.name ?? s.t(it.label)),
-        content: TextField(controller: c, decoration: const InputDecoration(labelText: 'النص الظاهر')),
+        title: Text(s.t(it.name ?? it.label)),
+        content: TextField(controller: c, decoration: InputDecoration(labelText: s.t('lay_visible_text'))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.t('cancel'))),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(s.t('save'))),
@@ -257,7 +257,7 @@ class _AdminLayoutScreenState extends State<AdminLayoutScreen> {
                 ),
               ]),
               value: _vis[list[i].id] ?? true,
-              title: Text(list[i].name ?? s.t(list[i].label)),
+              title: Text(s.t(list[i].name ?? list[i].label)),
               onChanged: (v) => setState(() => _vis[list[i].id] = v),
             ),
         ],
@@ -273,7 +273,7 @@ class _AdminLayoutScreenState extends State<AdminLayoutScreen> {
           : ListView(
               padding: const EdgeInsets.only(bottom: 90),
               children: [
-                _title('الشريط السفلي (الرئيسية والحساب ثابتين)'),
+                _title(s.t('lay_tab_bar')),
                 _reorder(s, _tabOrder),
                 _title(s.t('tab_account')),
                 for (final it in _profileItems) _switch(s, it),

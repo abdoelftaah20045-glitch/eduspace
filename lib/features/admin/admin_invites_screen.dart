@@ -56,7 +56,7 @@ class _AdminInvitesScreenState extends State<AdminInvitesScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(_ar ? 'دعوة بالإيميل' : 'Invite by email'),
+        title: Text(S.of(context).t('iv_by_email')),
         content: TextField(
           controller: email,
           keyboardType: TextInputType.emailAddress,
@@ -65,10 +65,10 @@ class _AdminInvitesScreenState extends State<AdminInvitesScreen> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: Text(_ar ? 'إلغاء' : 'Cancel')),
+              child: Text(S.of(context).t('cancel'))),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(_ar ? 'دعوة' : 'Invite')),
+              child: Text(S.of(context).t('iv_invite'))),
         ],
       ),
     );
@@ -99,14 +99,9 @@ class _AdminInvitesScreenState extends State<AdminInvitesScreen> {
   }
 
   String _label(String st) {
-    if (_ar) {
-      return st == 'accepted'
-          ? 'تم القبول'
-          : st == 'revoked'
-              ? 'ملغاة'
-              : 'في الانتظار';
-    }
-    return st;
+    if (st == 'accepted') return S.of(context).t('iv_accepted');
+    if (st == 'revoked') return S.of(context).t('iv_revoked');
+    return S.of(context).t('iv_pending');
   }
 
   @override
@@ -127,9 +122,7 @@ class _AdminInvitesScreenState extends State<AdminInvitesScreen> {
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
-                    child: Text(_ar
-                        ? 'الميزة تحتاج تشغيل ملف SQL الخاص بالدعوات أولاً.'
-                        : 'Run the invitations SQL file first.'),
+                    child: Text(S.of(context).t('iv_sql')),
                   ),
                 )
               : RefreshIndicator(
@@ -150,7 +143,7 @@ class _AdminInvitesScreenState extends State<AdminInvitesScreen> {
                           trailing: st == 'pending'
                               ? TextButton(
                                   onPressed: () => _revoke(i),
-                                  child: Text(_ar ? 'إلغاء' : 'Revoke'))
+                                  child: Text(S.of(context).t('iv_revoke')))
                               : null,
                         ),
                       );
