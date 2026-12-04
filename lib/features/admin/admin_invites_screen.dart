@@ -74,7 +74,7 @@ class _AdminInvitesScreenState extends State<AdminInvitesScreen> {
         content: TextField(
           controller: email,
           keyboardType: TextInputType.emailAddress,
-          decoration: const InputDecoration(labelText: 'Email'),
+          decoration: InputDecoration(labelText: S.of(context).t('email')),
         ),
         actions: [
           TextButton(

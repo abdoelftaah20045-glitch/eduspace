@@ -367,13 +367,16 @@ class _LiveSheetState extends State<_LiveSheet> {
                 initialValue: _platform,
                 decoration:
                     InputDecoration(labelText: s.t('platform_label')),
-                items: const [
-                  DropdownMenuItem(value: 'zoom', child: Text('Zoom')),
-                  DropdownMenuItem(
+                items: [
+                  const DropdownMenuItem(value: 'zoom', child: Text('Zoom')),
+                  const DropdownMenuItem(
                       value: 'google_meet', child: Text('Google Meet')),
-                  DropdownMenuItem(value: 'youtube', child: Text('YouTube Live')),
-                  DropdownMenuItem(value: 'jitsi', child: Text('Jitsi Meet')),
-                  DropdownMenuItem(value: 'other', child: Text('Other')),
+                  const DropdownMenuItem(
+                      value: 'youtube', child: Text('YouTube Live')),
+                  const DropdownMenuItem(
+                      value: 'jitsi', child: Text('Jitsi Meet')),
+                  DropdownMenuItem(
+                      value: 'other', child: Text(s.t('other_label'))),
                 ],
                 onChanged: (v) => setState(() => _platform = v ?? 'other'),
               ),

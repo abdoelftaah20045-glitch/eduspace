@@ -109,7 +109,7 @@ class _AdminLibraryScreenState extends State<AdminLibraryScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(s.t('library_label')), actions: [
         IconButton(
-          tooltip: 'Books',
+          tooltip: s.t('books_label'),
           icon: const Icon(Icons.menu_book_rounded),
           onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const AdminBooksScreen())),
