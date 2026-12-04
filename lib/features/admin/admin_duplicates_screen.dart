@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../core/l10n.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'data/admin_repo.dart';
@@ -178,6 +180,12 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
     return g;
   }
 
+  String _t(String k, [Map<String, String>? a]) {
+    var v = S.of(context).t(k);
+    a?.forEach((x, y) => v = v.replaceAll('{$x}', y));
+    return v;
+  }
+
   Future<bool> _confirm(String title, String body) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -187,10 +195,10 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('إلغاء')),
+              child: Text(S.of(context).t('cancel'))),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('حذف')),
+              child: Text(S.of(context).t('delete'))),
         ],
       ),
     );
@@ -203,18 +211,18 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
   Future<void> _deleteCourse(Map<String, dynamic> c) async {
     final act = c['_act'] as int;
     final ok = await _confirm(
-        'حذف الكورس؟',
-        '${c['title']}\n${c['_les']} درس · $act طالب مشترك'
-            '${act > 0 ? '\nتنبيه: فيه طلاب مشتركين في النسخة دي.' : ''}');
+        _t('dp_del_course'),
+        _t('dp_course_info', {'t': '${c['title']}', 'l': '${c['_les']}', 'a': '$act'}) +
+            (act > 0 ? _t('dp_course_warn') : ''));
     if (!ok) return;
     try {
       await AdminRepository.deleteCourse('${c['id']}');
       await AdminToolsRepository.log('course.delete_duplicate',
           entity: 'course', entityId: '${c['id']}', details: {'title': c['title']});
-      _toast('تم الحذف');
+      _toast(_t('dp_deleted'));
       _scan();
     } catch (e) {
-      _toast('تعذر الحذف: $e');
+      _toast('${S.of(context).t('generic_error')}: $e');
     }
   }
 
@@ -223,14 +231,18 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
     final del = [for (final c in g.skip(1)) if ((c['_act'] as int) == 0) c];
     final skipped = g.length - 1 - del.length;
     if (del.isEmpty) {
-      _toast('النسخ التانية فيها طلاب، مش هتتحذف أوتوماتيك.');
+      _toast(_t('dp_other_have'));
       return;
     }
     final ok = await _confirm(
-        'حذف المكرر وإبقاء الأفضل؟',
-        'هيتبقى: ${g.first['title']} (${g.first['_act']} طالب، ${g.first['_les']} درس)\n'
-            'هيتحذف: ${del.length} نسخة'
-            '${skipped > 0 ? '\n$skipped نسخة فيها طلاب هتفضل زي ما هي.' : ''}');
+        _t('dp_clean_q'),
+        _t('dp_keep_course', {
+              't': '${g.first['title']}',
+              'a': '${g.first['_act']}',
+              'l': '${g.first['_les']}',
+              'd': '${del.length}'
+            }) +
+            (skipped > 0 ? _t('dp_skipped_n', {'s': '$skipped'}) : ''));
     if (!ok) return;
     try {
       for (final c in del) {
@@ -238,33 +250,36 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
         await AdminToolsRepository.log('course.delete_duplicate',
             entity: 'course', entityId: '${c['id']}', details: {'title': c['title']});
       }
-      _toast('تم حذف ${del.length}');
+      _toast(_t('dp_deleted_n', {'n': '${del.length}'}));
       _scan();
     } catch (e) {
-      _toast('تعذر الحذف: $e');
+      _toast('${S.of(context).t('generic_error')}: $e');
     }
   }
 
   Future<void> _deleteLesson(Map<String, dynamic> l) async {
-    final ok = await _confirm('حذف الدرس؟', '${l['title']}\nمن كورس: ${l['_course']}');
+    final ok = await _confirm(_t('dp_del_lesson'), _t('dp_lesson_info', {'t': '${l['title']}', 'c': '${l['_course']}'}));
     if (!ok) return;
     try {
       await AdminRepository.deleteLesson('${l['id']}');
       await AdminToolsRepository.log('lesson.delete_duplicate',
           entity: 'lesson', entityId: '${l['id']}', details: {'title': l['title']});
-      _toast('تم الحذف');
+      _toast(_t('dp_deleted'));
       _scan();
     } catch (e) {
-      _toast('تعذر الحذف: $e');
+      _toast('${S.of(context).t('generic_error')}: $e');
     }
   }
 
   Future<void> _cleanVideoGroup(List<Map<String, dynamic>> g) async {
     final del = g.skip(1).toList();
     final ok = await _confirm(
-        'حذف الفيديوهات المكررة؟',
-        'هيتبقى: ${g.first['title']} (كورس: ${g.first['_course']})\n'
-            'هيتحذف: ${del.length} درس مكرر');
+        _t('dp_del_videos_q'),
+        _t('dp_keep_video', {
+          't': '${g.first['title']}',
+          'c': '${g.first['_course']}',
+          'd': '${del.length}'
+        }));
     if (!ok) return;
     try {
       for (final l in del) {
@@ -272,10 +287,10 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
         await AdminToolsRepository.log('lesson.delete_duplicate',
             entity: 'lesson', entityId: '${l['id']}', details: {'title': l['title']});
       }
-      _toast('تم حذف ${del.length}');
+      _toast(_t('dp_deleted_n', {'n': '${del.length}'}));
       _scan();
     } catch (e) {
-      _toast('تعذر الحذف: $e');
+      _toast('${S.of(context).t('generic_error')}: $e');
     }
   }
 
@@ -290,7 +305,7 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
           const SizedBox(height: 6),
           OutlinedButton(
               onPressed: onClean,
-              child: const Text('احذف المكرر وأبقِ الأكثر نشاطاً')),
+              child: Text(_t('dp_clean_btn'))),
         ]),
       ),
     );
@@ -298,14 +313,14 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
 
   Widget _courses() {
     if (_courseGroups.isEmpty) {
-      return const Center(child: Text('مفيش كورسات مكررة'));
+      return Center(child: Text(_t('dp_no_courses')));
     }
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 24),
       itemCount: _courseGroups.length,
       itemBuilder: (_, i) {
         final g = _courseGroups[i];
-        return _groupCard('${g.first['title']} (${g.length} نسخ)', [
+        return _groupCard(_t('dp_copies', {'t': '${g.first['title']}', 'n': '${g.length}'}), [
           for (var j = 0; j < g.length; j++)
             ListTile(
               dense: true,
@@ -314,8 +329,8 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
                   color: j == 0 ? const Color(0xFF16A34A) : null),
               title: Text('${g[j]['title']}', maxLines: 1, overflow: TextOverflow.ellipsis),
               subtitle: Text(
-                  '${g[j]['status']} · ${g[j]['_les']} درس · ${g[j]['_act']} طالب'
-                  '${j == 0 ? ' · الأفضل' : ''}'),
+                  _t('dp_row', {'s': '${g[j]['status']}', 'l': '${g[j]['_les']}', 'a': '${g[j]['_act']}'}) +
+                  (j == 0 ? _t('dp_best') : '')),
               trailing: IconButton(
                   icon: const Icon(Icons.delete_outline, color: Color(0xFFE53935)),
                   onPressed: () => _deleteCourse(g[j])),
@@ -327,14 +342,14 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
 
   Widget _videos() {
     if (_videoGroups.isEmpty) {
-      return const Center(child: Text('مفيش فيديوهات مكررة'));
+      return Center(child: Text(S.of(context).t('bv_none_dup')));
     }
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 24),
       itemCount: _videoGroups.length,
       itemBuilder: (_, i) {
         final g = _videoGroups[i];
-        return _groupCard('${g.first['title']} (${g.length} مرات)', [
+        return _groupCard(_t('dp_times', {'t': '${g.first['title']}', 'n': '${g.length}'}), [
           for (var j = 0; j < g.length; j++)
             ListTile(
               dense: true,
@@ -342,7 +357,7 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
               leading: Icon(j == 0 ? Icons.check_circle : Icons.menu_book_outlined,
                   color: j == 0 ? const Color(0xFF16A34A) : null),
               title: Text('${g[j]['title']}', maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: Text('كورس: ${g[j]['_course']} · ${g[j]['_act']} طالب'),
+              subtitle: Text(_t('dp_video_row', {'c': '${g[j]['_course']}', 'a': '${g[j]['_act']}'})),
               trailing: IconButton(
                   icon: const Icon(Icons.delete_outline, color: Color(0xFFE53935)),
                   onPressed: () => _deleteLesson(g[j])),
@@ -358,10 +373,10 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('فحص المكرر'),
+          title: Text(_t('dp_title')),
           bottom: TabBar(tabs: [
-            Tab(text: 'كورسات (${_courseGroups.length})'),
-            Tab(text: 'فيديوهات (${_videoGroups.length})'),
+            Tab(text: _t('dp_tab_courses', {'n': '${_courseGroups.length}'})),
+            Tab(text: _t('dp_tab_videos', {'n': '${_videoGroups.length}'})),
           ]),
           actions: [
             IconButton(
@@ -371,7 +386,7 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : _error != null
-                ? Center(child: Text('تعذر الفحص: $_error'))
+                ? Center(child: Text(_t('dp_scan_fail', {'e': '$_error'})))
                 : TabBarView(children: [_courses(), _videos()]),
       ),
     );

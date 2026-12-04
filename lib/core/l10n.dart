@@ -936,6 +936,60 @@ Zu löschen: {d} Videos (von jeder Gruppe bleibt eine Kopie)
     'bv_progress': {'ar': 'تم فحص {d} من {t} فيديو · مشاكل: {b}', 'en': 'Checked {d} of {t} videos · problems: {b}', 'fr': '{d} vidéos vérifiées sur {t} · problèmes : {b}', 'es': 'Revisados {d} de {t} vídeos · problemas: {b}', 'de': '{d} von {t} Videos geprüft · Probleme: {b}'},
     'bv_st_embed': {'ar': 'التضمين ممنوع', 'en': 'Embedding blocked', 'fr': 'Intégration bloquée', 'es': 'Inserción bloqueada', 'de': 'Einbettung gesperrt'},
     'bv_st_gone': {'ar': 'خاص أو محذوف', 'en': 'Private or removed', 'fr': 'Privée ou supprimée', 'es': 'Privado o eliminado', 'de': 'Privat oder gelöscht'},
+    'dp_del_course': {'ar': 'حذف الكورس؟', 'en': 'Delete the course?', 'fr': 'Supprimer le cours ?', 'es': '¿Eliminar el curso?', 'de': 'Kurs löschen?'},
+    'dp_course_info': {'ar': '{t}
+{l} درس · {a} طالب مشترك', 'en': '{t}
+{l} lessons · {a} enrolled students', 'fr': '{t}
+{l} leçons · {a} étudiants inscrits', 'es': '{t}
+{l} lecciones · {a} estudiantes inscritos', 'de': '{t}
+{l} Lektionen · {a} eingeschriebene Studenten'},
+    'dp_course_warn': {'ar': '
+تنبيه: فيه طلاب مشتركين في النسخة دي.', 'en': '
+Warning: students are enrolled in this copy.', 'fr': '
+Attention : des étudiants sont inscrits à cette copie.', 'es': '
+Aviso: hay estudiantes inscritos en esta copia.', 'de': '
+Achtung: In dieser Kopie sind Studenten eingeschrieben.'},
+    'dp_deleted': {'ar': 'تم الحذف', 'en': 'Deleted', 'fr': 'Supprimé', 'es': 'Eliminado', 'de': 'Gelöscht'},
+    'dp_other_have': {'ar': 'النسخ التانية فيها طلاب، مش هتتحذف أوتوماتيك.', 'en': 'The other copies have students, so they will not be deleted automatically.', 'fr': 'Les autres copies ont des étudiants, elles ne seront pas supprimées automatiquement.', 'es': 'Las otras copias tienen estudiantes, no se eliminarán automáticamente.', 'de': 'Die anderen Kopien haben Studenten und werden nicht automatisch gelöscht.'},
+    'dp_clean_q': {'ar': 'حذف المكرر وإبقاء الأفضل؟', 'en': 'Delete duplicates and keep the best?', 'fr': 'Supprimer les doublons et garder la meilleure ?', 'es': '¿Eliminar duplicados y conservar la mejor?', 'de': 'Duplikate löschen und die beste behalten?'},
+    'dp_keep_course': {'ar': 'هيتبقى: {t} ({a} طالب، {l} درس)
+هيتحذف: {d} نسخة', 'en': 'Kept: {t} ({a} students, {l} lessons)
+Deleted: {d} copies', 'fr': 'Conservé : {t} ({a} étudiants, {l} leçons)
+Supprimées : {d} copies', 'es': 'Se conserva: {t} ({a} estudiantes, {l} lecciones)
+Se eliminan: {d} copias', 'de': 'Bleibt: {t} ({a} Studenten, {l} Lektionen)
+Gelöscht: {d} Kopien'},
+    'dp_skipped_n': {'ar': '
+{s} نسخة فيها طلاب هتفضل زي ما هي.', 'en': '
+{s} copies with students stay as they are.', 'fr': '
+{s} copies avec des étudiants restent telles quelles.', 'es': '
+{s} copias con estudiantes se quedan como están.', 'de': '
+{s} Kopien mit Studenten bleiben unverändert.'},
+    'dp_deleted_n': {'ar': 'تم حذف {n}', 'en': 'Deleted {n}', 'fr': '{n} supprimés', 'es': 'Se eliminaron {n}', 'de': '{n} gelöscht'},
+    'dp_del_lesson': {'ar': 'حذف الدرس؟', 'en': 'Delete the lesson?', 'fr': 'Supprimer la leçon ?', 'es': '¿Eliminar la lección?', 'de': 'Lektion löschen?'},
+    'dp_lesson_info': {'ar': '{t}
+من كورس: {c}', 'en': '{t}
+From course: {c}', 'fr': '{t}
+Du cours : {c}', 'es': '{t}
+Del curso: {c}', 'de': '{t}
+Aus Kurs: {c}'},
+    'dp_del_videos_q': {'ar': 'حذف الفيديوهات المكررة؟', 'en': 'Delete the duplicate videos?', 'fr': 'Supprimer les vidéos en double ?', 'es': '¿Eliminar los vídeos duplicados?', 'de': 'Doppelte Videos löschen?'},
+    'dp_keep_video': {'ar': 'هيتبقى: {t} (كورس: {c})
+هيتحذف: {d} درس مكرر', 'en': 'Kept: {t} (course: {c})
+Deleted: {d} duplicate lessons', 'fr': 'Conservé : {t} (cours : {c})
+Supprimées : {d} leçons en double', 'es': 'Se conserva: {t} (curso: {c})
+Se eliminan: {d} lecciones duplicadas', 'de': 'Bleibt: {t} (Kurs: {c})
+Gelöscht: {d} doppelte Lektionen'},
+    'dp_clean_btn': {'ar': 'احذف المكرر وأبقِ الأكثر نشاطاً', 'en': 'Delete duplicates, keep the most active', 'fr': 'Supprimer les doublons, garder la plus active', 'es': 'Eliminar duplicados, conservar la más activa', 'de': 'Duplikate löschen, die aktivste behalten'},
+    'dp_no_courses': {'ar': 'مفيش كورسات مكررة', 'en': 'No duplicate courses', 'fr': 'Aucun cours en double', 'es': 'No hay cursos duplicados', 'de': 'Keine doppelten Kurse'},
+    'dp_copies': {'ar': '{t} ({n} نسخ)', 'en': '{t} ({n} copies)', 'fr': '{t} ({n} copies)', 'es': '{t} ({n} copias)', 'de': '{t} ({n} Kopien)'},
+    'dp_row': {'ar': '{s} · {l} درس · {a} طالب', 'en': '{s} · {l} lessons · {a} students', 'fr': '{s} · {l} leçons · {a} étudiants', 'es': '{s} · {l} lecciones · {a} estudiantes', 'de': '{s} · {l} Lektionen · {a} Studenten'},
+    'dp_best': {'ar': ' · الأفضل', 'en': ' · best', 'fr': ' · la meilleure', 'es': ' · la mejor', 'de': ' · beste'},
+    'dp_times': {'ar': '{t} ({n} مرات)', 'en': '{t} ({n} times)', 'fr': '{t} ({n} fois)', 'es': '{t} ({n} veces)', 'de': '{t} ({n} Mal)'},
+    'dp_video_row': {'ar': 'كورس: {c} · {a} طالب', 'en': 'Course: {c} · {a} students', 'fr': 'Cours : {c} · {a} étudiants', 'es': 'Curso: {c} · {a} estudiantes', 'de': 'Kurs: {c} · {a} Studenten'},
+    'dp_title': {'ar': 'فحص المكرر', 'en': 'Duplicate check', 'fr': 'Vérification des doublons', 'es': 'Revisión de duplicados', 'de': 'Duplikatprüfung'},
+    'dp_tab_courses': {'ar': 'كورسات ({n})', 'en': 'Courses ({n})', 'fr': 'Cours ({n})', 'es': 'Cursos ({n})', 'de': 'Kurse ({n})'},
+    'dp_tab_videos': {'ar': 'فيديوهات ({n})', 'en': 'Videos ({n})', 'fr': 'Vidéos ({n})', 'es': 'Vídeos ({n})', 'de': 'Videos ({n})'},
+    'dp_scan_fail': {'ar': 'تعذر الفحص: {e}', 'en': 'The check failed: {e}', 'fr': 'Échec de la vérification : {e}', 'es': 'La revisión falló: {e}', 'de': 'Die Prüfung ist fehlgeschlagen: {e}'},
     'view_certificate': {'ar': 'عرض الشهادة', 'en': 'View certificate', 'fr': 'Voir le certificat', 'es': 'Ver certificado', 'de': 'Zertifikat ansehen'},
     'notif_new_course': {'ar': 'كورس جديد', 'en': 'New course', 'fr': 'Nouveau cours', 'es': 'Nuevo curso', 'de': 'Neuer Kurs'},
     'notif_new_courses': {'ar': '{n} كورس جديد', 'en': '{n} new courses', 'fr': '{n} nouveaux cours', 'es': '{n} cursos nuevos', 'de': '{n} neue Kurse'},
