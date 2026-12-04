@@ -2,6 +2,7 @@ import 'data/admin_repo.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/disk_cache.dart';
 import '../../core/l10n.dart';
 import '../../core/tenant.dart';
 import 'data/admin_tools_repo.dart';
@@ -31,7 +32,42 @@ class _AdminTeamScreenState extends State<AdminTeamScreen> {
   @override
   void initState() {
     super.initState();
+    _warm();
     _load();
+  }
+
+  /// Shows the last saved roles and members straight away, before the network
+  /// answers. Roles, their members and each member's name are saved as flat
+  /// rows so the saved screen reads the same as the live one.
+  Future<void> _warm() async {
+    if (_roles.isNotEmpty) return;
+    final saved = await DiskCache.load('team_roles');
+    if (!mounted || _roles.isNotEmpty) return;
+    if (saved.isEmpty) return;
+    final roles = <Map<String, dynamic>>[];
+    final assigned = <String, Set<String>>{};
+    final profiles = <String, Map<String, dynamic>>{};
+    for (final r in saved) {
+      if (r['kind'] == 'role') {
+        roles.add({'id': r['id'], 'name': r['name']});
+      } else {
+        final uid = '${r['id']}';
+        profiles.putIfAbsent(
+            uid,
+            () => {
+                  'id': uid,
+                  'full_name': r['name'],
+                  'email': r['email'],
+                });
+        assigned.putIfAbsent(uid, () => <String>{}).add('${r['role']}');
+      }
+    }
+    setState(() {
+      _roles = roles;
+      _assigned = assigned;
+      _profiles = profiles;
+      _loading = false;
+    });
   }
 
   @override
@@ -71,6 +107,19 @@ class _AdminTeamScreenState extends State<AdminTeamScreen> {
           profiles[p['id'] as String] = Map<String, dynamic>.from(p);
         }
       }
+      final flat = <Map<String, dynamic>>[
+        for (final r in roles) {'kind': 'role', 'id': r['id'], 'name': r['name']},
+        for (final e in assigned.entries)
+          for (final rid in e.value)
+            {
+              'kind': 'member',
+              'id': e.key,
+              'name': profiles[e.key]?['full_name'],
+              'email': profiles[e.key]?['email'],
+              'role': rid,
+            },
+      ];
+      DiskCache.save('team_roles', flat);
       if (!mounted) return;
       setState(() {
         _roles = roles;
@@ -82,8 +131,9 @@ class _AdminTeamScreenState extends State<AdminTeamScreen> {
     } catch (_) {
       if (mounted) {
         setState(() {
+          // Keep the saved copy rather than an error screen.
+          _failed = _roles.isEmpty;
           _loading = false;
-          _failed = true;
         });
       }
     }
