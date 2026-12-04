@@ -905,17 +905,7 @@ class S {
     'bv_delete_n': {'ar': 'حذف {n} درس؟', 'en': 'Delete {n} lessons?', 'fr': 'Supprimer {n} leçons ?', 'es': '¿Eliminar {n} lecciones?', 'de': '{n} Lektionen löschen?'},
     'bv_none_dup': {'ar': 'مفيش فيديوهات مكررة', 'en': 'No duplicate videos', 'fr': 'Aucune vidéo en double', 'es': 'No hay vídeos duplicados', 'de': 'Keine doppelten Videos'},
     'bv_dup_title': {'ar': 'حذف المكرر', 'en': 'Delete duplicates', 'fr': 'Supprimer les doublons', 'es': 'Eliminar duplicados', 'de': 'Duplikate löschen'},
-    'bv_dup_body': {'ar': 'مجموعات مكررة: {g}
-هيتحذف: {d} فيديو (بيتساب نسخة واحدة من كل مجموعة)
-هيتخطى بسبب تقدم طلاب: {s}', 'en': 'Duplicate groups: {g}
-To delete: {d} videos (one copy of each group is kept)
-Skipped because students have progress: {s}', 'fr': 'Groupes en double : {g}
-À supprimer : {d} vidéos (une copie de chaque groupe est conservée)
-Ignorées car des étudiants ont progressé : {s}', 'es': 'Grupos duplicados: {g}
-Se eliminarán: {d} vídeos (se conserva una copia de cada grupo)
-Omitidos porque hay progreso de estudiantes: {s}', 'de': 'Doppelte Gruppen: {g}
-Zu löschen: {d} Videos (von jeder Gruppe bleibt eine Kopie)
-Übersprungen wegen Fortschritt von Studenten: {s}'},
+    'bv_dup_body': {'ar': 'مجموعات مكررة: {g}\nهيتحذف: {d} فيديو (بيتساب نسخة واحدة من كل مجموعة)\nهيتخطى بسبب تقدم طلاب: {s}', 'en': 'Duplicate groups: {g}\nTo delete: {d} videos (one copy of each group is kept)\nSkipped because students have progress: {s}', 'fr': 'Groupes en double : {g}\nÀ supprimer : {d} vidéos (une copie de chaque groupe est conservée)\nIgnorées car des étudiants ont progressé : {s}', 'es': 'Grupos duplicados: {g}\nSe eliminarán: {d} vídeos (se conserva una copia de cada grupo)\nOmitidos porque hay progreso de estudiantes: {s}', 'de': 'Doppelte Gruppen: {g}\nZu löschen: {d} Videos (von jeder Gruppe bleibt eine Kopie)\nÜbersprungen wegen Fortschritt von Studenten: {s}'},
     'bv_no': {'ar': 'لا', 'en': 'No', 'fr': 'Non', 'es': 'No', 'de': 'Nein'},
     'bv_dup_do': {'ar': 'احذف المكرر', 'en': 'Delete duplicates', 'fr': 'Supprimer les doublons', 'es': 'Eliminar duplicados', 'de': 'Duplikate löschen'},
     'bv_dup_done': {'ar': 'تم: اتحذف {d} من {g} مجموعة · اتخطى {s}', 'en': 'Done: deleted {d} from {g} groups · skipped {s}', 'fr': 'Terminé : {d} supprimées dans {g} groupes · {s} ignorées', 'es': 'Listo: se eliminaron {d} de {g} grupos · {s} omitidos', 'de': 'Fertig: {d} aus {g} Gruppen gelöscht · {s} übersprungen'},
@@ -937,48 +927,18 @@ Zu löschen: {d} Videos (von jeder Gruppe bleibt eine Kopie)
     'bv_st_embed': {'ar': 'التضمين ممنوع', 'en': 'Embedding blocked', 'fr': 'Intégration bloquée', 'es': 'Inserción bloqueada', 'de': 'Einbettung gesperrt'},
     'bv_st_gone': {'ar': 'خاص أو محذوف', 'en': 'Private or removed', 'fr': 'Privée ou supprimée', 'es': 'Privado o eliminado', 'de': 'Privat oder gelöscht'},
     'dp_del_course': {'ar': 'حذف الكورس؟', 'en': 'Delete the course?', 'fr': 'Supprimer le cours ?', 'es': '¿Eliminar el curso?', 'de': 'Kurs löschen?'},
-    'dp_course_info': {'ar': '{t}
-{l} درس · {a} طالب مشترك', 'en': '{t}
-{l} lessons · {a} enrolled students', 'fr': '{t}
-{l} leçons · {a} étudiants inscrits', 'es': '{t}
-{l} lecciones · {a} estudiantes inscritos', 'de': '{t}
-{l} Lektionen · {a} eingeschriebene Studenten'},
-    'dp_course_warn': {'ar': '
-تنبيه: فيه طلاب مشتركين في النسخة دي.', 'en': '
-Warning: students are enrolled in this copy.', 'fr': '
-Attention : des étudiants sont inscrits à cette copie.', 'es': '
-Aviso: hay estudiantes inscritos en esta copia.', 'de': '
-Achtung: In dieser Kopie sind Studenten eingeschrieben.'},
+    'dp_course_info': {'ar': '{t}\n{l} درس · {a} طالب مشترك', 'en': '{t}\n{l} lessons · {a} enrolled students', 'fr': '{t}\n{l} leçons · {a} étudiants inscrits', 'es': '{t}\n{l} lecciones · {a} estudiantes inscritos', 'de': '{t}\n{l} Lektionen · {a} eingeschriebene Studenten'},
+    'dp_course_warn': {'ar': '\nتنبيه: فيه طلاب مشتركين في النسخة دي.', 'en': '\nWarning: students are enrolled in this copy.', 'fr': '\nAttention : des étudiants sont inscrits à cette copie.', 'es': '\nAviso: hay estudiantes inscritos en esta copia.', 'de': '\nAchtung: In dieser Kopie sind Studenten eingeschrieben.'},
     'dp_deleted': {'ar': 'تم الحذف', 'en': 'Deleted', 'fr': 'Supprimé', 'es': 'Eliminado', 'de': 'Gelöscht'},
     'dp_other_have': {'ar': 'النسخ التانية فيها طلاب، مش هتتحذف أوتوماتيك.', 'en': 'The other copies have students, so they will not be deleted automatically.', 'fr': 'Les autres copies ont des étudiants, elles ne seront pas supprimées automatiquement.', 'es': 'Las otras copias tienen estudiantes, no se eliminarán automáticamente.', 'de': 'Die anderen Kopien haben Studenten und werden nicht automatisch gelöscht.'},
     'dp_clean_q': {'ar': 'حذف المكرر وإبقاء الأفضل؟', 'en': 'Delete duplicates and keep the best?', 'fr': 'Supprimer les doublons et garder la meilleure ?', 'es': '¿Eliminar duplicados y conservar la mejor?', 'de': 'Duplikate löschen und die beste behalten?'},
-    'dp_keep_course': {'ar': 'هيتبقى: {t} ({a} طالب، {l} درس)
-هيتحذف: {d} نسخة', 'en': 'Kept: {t} ({a} students, {l} lessons)
-Deleted: {d} copies', 'fr': 'Conservé : {t} ({a} étudiants, {l} leçons)
-Supprimées : {d} copies', 'es': 'Se conserva: {t} ({a} estudiantes, {l} lecciones)
-Se eliminan: {d} copias', 'de': 'Bleibt: {t} ({a} Studenten, {l} Lektionen)
-Gelöscht: {d} Kopien'},
-    'dp_skipped_n': {'ar': '
-{s} نسخة فيها طلاب هتفضل زي ما هي.', 'en': '
-{s} copies with students stay as they are.', 'fr': '
-{s} copies avec des étudiants restent telles quelles.', 'es': '
-{s} copias con estudiantes se quedan como están.', 'de': '
-{s} Kopien mit Studenten bleiben unverändert.'},
+    'dp_keep_course': {'ar': 'هيتبقى: {t} ({a} طالب، {l} درس)\nهيتحذف: {d} نسخة', 'en': 'Kept: {t} ({a} students, {l} lessons)\nDeleted: {d} copies', 'fr': 'Conservé : {t} ({a} étudiants, {l} leçons)\nSupprimées : {d} copies', 'es': 'Se conserva: {t} ({a} estudiantes, {l} lecciones)\nSe eliminan: {d} copias', 'de': 'Bleibt: {t} ({a} Studenten, {l} Lektionen)\nGelöscht: {d} Kopien'},
+    'dp_skipped_n': {'ar': '\n{s} نسخة فيها طلاب هتفضل زي ما هي.', 'en': '\n{s} copies with students stay as they are.', 'fr': '\n{s} copies avec des étudiants restent telles quelles.', 'es': '\n{s} copias con estudiantes se quedan como están.', 'de': '\n{s} Kopien mit Studenten bleiben unverändert.'},
     'dp_deleted_n': {'ar': 'تم حذف {n}', 'en': 'Deleted {n}', 'fr': '{n} supprimés', 'es': 'Se eliminaron {n}', 'de': '{n} gelöscht'},
     'dp_del_lesson': {'ar': 'حذف الدرس؟', 'en': 'Delete the lesson?', 'fr': 'Supprimer la leçon ?', 'es': '¿Eliminar la lección?', 'de': 'Lektion löschen?'},
-    'dp_lesson_info': {'ar': '{t}
-من كورس: {c}', 'en': '{t}
-From course: {c}', 'fr': '{t}
-Du cours : {c}', 'es': '{t}
-Del curso: {c}', 'de': '{t}
-Aus Kurs: {c}'},
+    'dp_lesson_info': {'ar': '{t}\nمن كورس: {c}', 'en': '{t}\nFrom course: {c}', 'fr': '{t}\nDu cours : {c}', 'es': '{t}\nDel curso: {c}', 'de': '{t}\nAus Kurs: {c}'},
     'dp_del_videos_q': {'ar': 'حذف الفيديوهات المكررة؟', 'en': 'Delete the duplicate videos?', 'fr': 'Supprimer les vidéos en double ?', 'es': '¿Eliminar los vídeos duplicados?', 'de': 'Doppelte Videos löschen?'},
-    'dp_keep_video': {'ar': 'هيتبقى: {t} (كورس: {c})
-هيتحذف: {d} درس مكرر', 'en': 'Kept: {t} (course: {c})
-Deleted: {d} duplicate lessons', 'fr': 'Conservé : {t} (cours : {c})
-Supprimées : {d} leçons en double', 'es': 'Se conserva: {t} (curso: {c})
-Se eliminan: {d} lecciones duplicadas', 'de': 'Bleibt: {t} (Kurs: {c})
-Gelöscht: {d} doppelte Lektionen'},
+    'dp_keep_video': {'ar': 'هيتبقى: {t} (كورس: {c})\nهيتحذف: {d} درس مكرر', 'en': 'Kept: {t} (course: {c})\nDeleted: {d} duplicate lessons', 'fr': 'Conservé : {t} (cours : {c})\nSupprimées : {d} leçons en double', 'es': 'Se conserva: {t} (curso: {c})\nSe eliminan: {d} lecciones duplicadas', 'de': 'Bleibt: {t} (Kurs: {c})\nGelöscht: {d} doppelte Lektionen'},
     'dp_clean_btn': {'ar': 'احذف المكرر وأبقِ الأكثر نشاطاً', 'en': 'Delete duplicates, keep the most active', 'fr': 'Supprimer les doublons, garder la plus active', 'es': 'Eliminar duplicados, conservar la más activa', 'de': 'Duplikate löschen, die aktivste behalten'},
     'dp_no_courses': {'ar': 'مفيش كورسات مكررة', 'en': 'No duplicate courses', 'fr': 'Aucun cours en double', 'es': 'No hay cursos duplicados', 'de': 'Keine doppelten Kurse'},
     'dp_copies': {'ar': '{t} ({n} نسخ)', 'en': '{t} ({n} copies)', 'fr': '{t} ({n} copies)', 'es': '{t} ({n} copias)', 'de': '{t} ({n} Kopien)'},
@@ -1045,12 +1005,7 @@ Gelöscht: {d} doppelte Lektionen'},
     'aq_diag_busy': {'ar': 'بفحص موديلات Gemini لمفتاحك (حوالي نص دقيقة)...', 'en': 'Checking Gemini models for your key (about half a minute)...', 'fr': 'Vérification des modèles Gemini pour votre clé (environ 30 secondes)...', 'es': 'Comprobando los modelos Gemini de tu clave (unos 30 segundos)...', 'de': 'Gemini-Modelle für deinen Schlüssel werden geprüft (etwa 30 Sekunden)...'},
     'aq_unexpected': {'ar': 'رد غير متوقع: {d}', 'en': 'Unexpected reply: {d}', 'fr': 'Réponse inattendue : {d}', 'es': 'Respuesta inesperada: {d}', 'de': 'Unerwartete Antwort: {d}'},
     'aq_diag_fail': {'ar': 'تعذر الفحص: انشر ai-assistant الجديدة الأول. ({e})', 'en': 'The check failed: deploy the new ai-assistant first. ({e})', 'fr': 'Échec de la vérification : déployez d\'abord le nouvel ai-assistant. ({e})', 'es': 'Falló la revisión: despliega primero el nuevo ai-assistant. ({e})', 'de': 'Prüfung fehlgeschlagen: stelle zuerst den neuen ai-assistant bereit. ({e})'},
-    'aq_counts': {'ar': '{d} / {t}  •  اتعمل {m}  •  اتخطى {s}  •  هيتعاد {r}  •  فشل {f}
-{c}', 'en': '{d} / {t}  •  Made {m}  •  Skipped {s}  •  Retry {r}  •  Failed {f}
-{c}', 'fr': '{d} / {t}  •  Faits {m}  •  Ignorés {s}  •  À refaire {r}  •  Échecs {f}
-{c}', 'es': '{d} / {t}  •  Hechos {m}  •  Omitidos {s}  •  Reintentar {r}  •  Fallidos {f}
-{c}', 'de': '{d} / {t}  •  Erstellt {m}  •  Übersprungen {s}  •  Wiederholen {r}  •  Fehlgeschlagen {f}
-{c}'},
+    'aq_counts': {'ar': '{d} / {t}  •  اتعمل {m}  •  اتخطى {s}  •  هيتعاد {r}  •  فشل {f}\n{c}', 'en': '{d} / {t}  •  Made {m}  •  Skipped {s}  •  Retry {r}  •  Failed {f}\n{c}', 'fr': '{d} / {t}  •  Faits {m}  •  Ignorés {s}  •  À refaire {r}  •  Échecs {f}\n{c}', 'es': '{d} / {t}  •  Hechos {m}  •  Omitidos {s}  •  Reintentar {r}  •  Fallidos {f}\n{c}', 'de': '{d} / {t}  •  Erstellt {m}  •  Übersprungen {s}  •  Wiederholen {r}  •  Fehlgeschlagen {f}\n{c}'},
     'aq_stop': {'ar': 'إيقاف', 'en': 'Stop', 'fr': 'Arrêter', 'es': 'Detener', 'de': 'Stoppen'},
     'aq_stop_server': {'ar': 'إيقاف التوليد على السيرفر', 'en': 'Stop generating on the server', 'fr': 'Arrêter la génération sur le serveur', 'es': 'Detener la generación en el servidor', 'de': 'Erstellung auf dem Server stoppen'},
     'aq_start_server': {'ar': 'ابدأ التوليد على السيرفر ({n} كورس)', 'en': 'Start generating on the server ({n} courses)', 'fr': 'Lancer la génération sur le serveur ({n} cours)', 'es': 'Iniciar la generación en el servidor ({n} cursos)', 'de': 'Erstellung auf dem Server starten ({n} Kurse)'},
