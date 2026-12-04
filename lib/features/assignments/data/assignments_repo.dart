@@ -253,7 +253,21 @@ class AssignmentsRepository {
         .select('*, profiles(full_name)')
         .eq('assignment_id', assignmentId)
         .order('submitted_at', ascending: false);
+    DiskCache.save('subs_$assignmentId', [
+      for (final m in rows) Map<String, dynamic>.from(m as Map),
+    ]);
     return rows.map(Submission.fromMap).toList();
+  }
+
+  /// The device copy of one assignment's submissions, for the grading list.
+  static Future<List<Submission>> savedSubmissions(String assignmentId) async {
+    final rows = await DiskCache.load('subs_$assignmentId');
+    if (rows.isEmpty) return const [];
+    try {
+      return [for (final m in rows) Submission.fromMap(m)];
+    } catch (_) {
+      return const [];
+    }
   }
 
   static Future<String> createAssignment(Map<String, dynamic> values) async {

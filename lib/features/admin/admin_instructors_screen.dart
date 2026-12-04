@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/l10n.dart';
 import '../../core/tenant.dart';
+import 'data/admin_cache.dart';
 
 /// Admin: instructor profiles and which courses they teach (A12).
 /// Needs the instructors table (part64 SQL).
@@ -52,11 +53,26 @@ class _AdminInstructorsScreenState extends State<AdminInstructorsScreen> {
           _missing = false;
         });
       }
+      AdminCache.save('instructors', [
+        for (final r in rows)
+          {
+            ...Map<String, dynamic>.from(r as Map),
+            '_courses': counts['${r['id'] ?? ''}'] ?? 0,
+          },
+      ]);
     } catch (_) {
+      // No signal: the instructors we last loaded still stand, with the course
+      // counts they had.
+      final saved = await AdminCache.load('instructors');
+      final counts = <String, int>{
+        for (final m in saved)
+          '${m['id'] ?? ''}': (m['_courses'] as num?)?.toInt() ?? 0,
+      };
       if (mounted) {
         setState(() {
-          _items = const [];
-          _missing = true;
+          _items = saved;
+          _counts = counts;
+          _missing = saved.isEmpty;
         });
       }
     }

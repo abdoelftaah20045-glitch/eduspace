@@ -44,10 +44,13 @@ class _AdminSubmissionsScreenState extends State<AdminSubmissionsScreen> {
         });
       }
     } catch (_) {
+      // No signal: the submissions we last loaded still stand.
+      final saved = await AssignmentsRepository.savedSubmissions(
+          widget.assignment.id);
       if (mounted) {
         setState(() {
-          _subs = const [];
-          _failed = true;
+          _subs = saved;
+          _failed = saved.isEmpty;
         });
       }
     }
