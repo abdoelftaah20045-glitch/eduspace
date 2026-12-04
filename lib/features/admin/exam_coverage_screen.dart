@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/disk_cache.dart';
 import '../../core/l10n.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -26,7 +27,37 @@ class _ExamCoverageScreenState extends State<ExamCoverageScreen> {
   @override
   void initState() {
     super.initState();
+    _warm();
     _load();
+  }
+
+  /// Shows the last saved lesson coverage straight away, before the network
+  /// answers. The course name and the exam count are saved with each lesson so
+  /// the saved list reads the same as the live one.
+  Future<void> _warm() async {
+    if (_lessons != null) return;
+    final saved = await DiskCache.load('exam_coverage');
+    if (!mounted || _lessons != null) return;
+    if (saved.isEmpty) return;
+    final titles = <String, String>{};
+    final counts = <String, int>{};
+    final lessons = <Map<String, dynamic>>[];
+    for (final r in saved) {
+      titles['${r['course_id']}'] = '${r['course_title'] ?? ''}';
+      counts['${r['id']}'] = (r['exam_count'] as num?)?.toInt() ?? 0;
+      lessons.add({
+        'id': r['id'],
+        'title': r['title'],
+        'course_id': r['course_id'],
+        'sort_order': r['sort_order'],
+        'type': r['type'],
+      });
+    }
+    setState(() {
+      _courseTitle = titles;
+      _examCount = counts;
+      _lessons = lessons;
+    });
   }
 
   Future<void> _load() async {
@@ -64,6 +95,19 @@ class _ExamCoverageScreenState extends State<ExamCoverageScreen> {
         if (c != 0) return c;
         return ((a['sort_order'] as num?) ?? 0).compareTo((b['sort_order'] as num?) ?? 0);
       });
+      final flat = <Map<String, dynamic>>[
+        for (final l in lessons)
+          {
+            'id': l['id'],
+            'title': l['title'],
+            'course_id': l['course_id'],
+            'sort_order': l['sort_order'],
+            'type': l['type'],
+            'course_title': titles['${l['course_id']}'] ?? '',
+            'exam_count': counts['${l['id']}'] ?? 0,
+          }
+      ];
+      DiskCache.save('exam_coverage', flat);
       if (!mounted) return;
       setState(() {
         _courseTitle = titles;
