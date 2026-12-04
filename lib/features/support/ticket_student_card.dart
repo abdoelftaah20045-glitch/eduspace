@@ -5,24 +5,24 @@ import '../../core/l10n.dart';
 import '../../core/tenant.dart';
 import '../admin/admin_student_detail_screen.dart';
 
-const _labels = <String, (String, String)>{
-  'full_name': ('الاسم', 'Name'),
-  'email': ('الإيميل', 'Email'),
-  'phone': ('الموبايل', 'Phone'),
-  'birth_date': ('تاريخ الميلاد', 'Birth date'),
-  'country': ('الدولة', 'Country'),
-  'governorate': ('المحافظة', 'Governorate'),
-  'institution': ('المؤسسة', 'Institution'),
-  'faculty': ('الكلية', 'Faculty'),
-  'specialization': ('التخصص', 'Specialization'),
-  'stage': ('المرحلة', 'Stage'),
-  'level': ('المستوى', 'Level'),
-  'group_name': ('المجموعة', 'Group'),
-  'bio': ('نبذة', 'Bio'),
-  'status': ('الحالة', 'Status'),
-  'status_reason': ('سبب الحالة', 'Status reason'),
-  'locale': ('اللغة', 'Language'),
-  'created_at': ('تاريخ التسجيل', 'Joined'),
+const _labels = <String, String>{
+  'full_name': 'tk_name',
+  'email': 'tk_email',
+  'phone': 'tk_phone',
+  'birth_date': 'tk_birth',
+  'country': 'tk_country',
+  'governorate': 'tk_gov',
+  'institution': 'tk_institution',
+  'faculty': 'tk_faculty',
+  'specialization': 'tk_spec',
+  'stage': 'tk_stage',
+  'level': 'tk_level',
+  'group_name': 'tk_group',
+  'bio': 'tk_bio',
+  'status': 'tk_status',
+  'status_reason': 'tk_status_reason',
+  'locale': 'tk_locale',
+  'created_at': 'tk_joined',
 };
 
 /// Admin-only: full profile of the person who opened a support ticket, with
@@ -90,9 +90,9 @@ class _TicketStudentCardState extends State<TicketStudentCard> {
       if (v == null || '$v'.trim().isEmpty) continue;
       var text = '$v';
       if (e.key == 'created_at' && text.length >= 10) text = text.substring(0, 10);
-      rows.add((ar ? e.value.$1 : e.value.$2, text));
+      rows.add((s.t(e.value), text));
     }
-    if (_role.isNotEmpty) rows.add((ar ? 'الدور' : 'Role', _role));
+    if (_role.isNotEmpty) rows.add((s.t('tk_role'), _role));
     final name = '${p['full_name'] ?? p['email'] ?? ''}';
     return Card(
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
@@ -119,19 +119,19 @@ class _TicketStudentCardState extends State<TicketStudentCard> {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               SizedBox(
                   width: 110,
-                  child: Text(ar ? 'الكورسات' : 'Courses',
+                  child: Text(s.t('tk_courses'),
                       style: const TextStyle(color: Colors.grey))),
               Expanded(
                   child: Text(_courses.isEmpty
-                      ? (ar ? 'لا يوجد' : 'None')
-                      : _courses.join('، '))),
+                      ? s.t('tk_none')
+                      : _courses.join(ar ? '، ' : ', '))),
             ]),
           ),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
               icon: const Icon(Icons.person_search_outlined),
-              label: Text(ar ? 'ملف الطالب الكامل' : 'Full student file'),
+              label: Text(s.t('tk_full_file')),
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => AdminStudentDetailScreen(user: p))),
             ),

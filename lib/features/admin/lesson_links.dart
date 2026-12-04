@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/html_text.dart';
+import '../../core/l10n.dart';
 import '../../core/tenant.dart';
 
 /// Pulls study resources (slides, PDFs, Drive folders, sheets...) out of the
@@ -192,10 +193,12 @@ class _AdminLessonLinksScreenState extends State<AdminLessonLinksScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(approve ? 'إضافة كل الاقتراحات (${list.length})؟' : 'حذف كل الاقتراحات (${list.length})؟'),
+        title: Text(approve
+            ? S.of(context).t('ll_add_all_q').replaceAll('{n}', '${list.length}')
+            : S.of(context).t('ll_del_all_q').replaceAll('{n}', '${list.length}')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('تأكيد')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(S.of(context).t('cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(S.of(context).t('ll_confirm'))),
         ],
       ),
     );
@@ -256,7 +259,10 @@ class _AdminLessonLinksScreenState extends State<AdminLessonLinksScreen> {
       }
     }
     await _loadSugg();
-    if (mounted) setState(() => _msg = 'قبول تلقائي: اتضاف $ok رابط، وفضل $kept للمراجعة.');
+    if (mounted) setState(() => _msg = S.of(context)
+          .t('ll_auto_done')
+          .replaceAll('{a}', '$ok')
+          .replaceAll('{k}', '$kept'));
   }
 
   @override
@@ -282,9 +288,12 @@ class _AdminLessonLinksScreenState extends State<AdminLessonLinksScreen> {
     try {
       final r = await LessonLinks.pull(_picked.toList(),
           onProgress: (d, t) => mounted ? setState(() => _msg = '$d / $t') : null);
-      if (mounted) setState(() => _msg = 'خلص: اتفحص ${r.$1} درس، واتضاف ${r.$2} رابط.');
+      if (mounted) setState(() => _msg = S.of(context)
+          .t('ll_run_done')
+          .replaceAll('{a}', '${r.$1}')
+          .replaceAll('{k}', '${r.$2}'));
     } catch (e) {
-      if (mounted) setState(() => _msg = 'حصل خطأ: $e');
+      if (mounted) setState(() => _msg = S.of(context).t('ll_err').replaceAll('{e}', '$e'));
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -293,19 +302,21 @@ class _AdminLessonLinksScreenState extends State<AdminLessonLinksScreen> {
   Widget build(BuildContext context) {
     final cs = _courses;
     return Scaffold(
-      appBar: AppBar(title: const Text('سحب روابط الملفات من أوصاف الفيديوهات')),
+      appBar: AppBar(title: Text(S.of(context).t('ll_title'))),
       body: ListView(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16), children: [
         Row(children: [
           Expanded(
             child: FilledButton(
                 onPressed: _busy || _picked.isEmpty ? null : _run,
-                child: Text(_busy ? 'جاري السحب...' : 'اسحب الروابط (${_picked.length} كورس)')),
+                child: Text(_busy
+                ? S.of(context).t('ll_pulling')
+                : S.of(context).t('ll_pull').replaceAll('{n}', '${_picked.length}'))),
           ),
           const SizedBox(width: 6),
           Expanded(
             child: OutlinedButton(
                 onPressed: _sugg.isEmpty ? null : _autoAccept,
-                child: Text('مراجعة وقبول تلقائي (${_sugg.length})')),
+                child: Text(S.of(context).t('ll_review').replaceAll('{n}', '${_sugg.length}'))),
           ),
         ]),
         if (_msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_msg)),
@@ -314,7 +325,7 @@ class _AdminLessonLinksScreenState extends State<AdminLessonLinksScreen> {
           child: Padding(
             padding: EdgeInsets.all(14),
             child: Text(
-                'بيقرا وصف كل فيديو (اللي اتحفظ وقت الاستيراد) وبيطلّع روابط الملفات: درايف، PDF، شرائح، شيتات، جيت هاب. بيتجاهل روابط السوشيال والقناة والإعلانات والمتاجر. الروابط بتظهر تحت الدرس وتقدر تحذف أي رابط من محرر الدرس. الدرس اللي اتفحص مرة مبيتفحصش تاني، فرابط حذفته مش هيرجع. بيشتغل تلقائي على الكورسات الجديدة وقت الاستيراد.'),
+                S.of(context).t('ll_help')),
           ),
         ),
         if (cs == null)
@@ -323,8 +334,8 @@ class _AdminLessonLinksScreenState extends State<AdminLessonLinksScreen> {
           Row(children: [
             TextButton(
                 onPressed: _busy ? null : () => setState(() => _picked.addAll([for (final c in cs) '${c['id']}'])),
-                child: const Text('اختر الكل')),
-            TextButton(onPressed: _busy ? null : () => setState(_picked.clear), child: const Text('إلغاء')),
+                child: Text(S.of(context).t('ll_select_all'))),
+            TextButton(onPressed: _busy ? null : () => setState(_picked.clear), child: Text(S.of(context).t('cancel'))),
           ]),
           for (final c in cs)
             CheckboxListTile(
@@ -338,12 +349,12 @@ class _AdminLessonLinksScreenState extends State<AdminLessonLinksScreen> {
         ],
         if (_sugg.isNotEmpty) ...[
           const SizedBox(height: 16),
-          const Text('روابط ذكرها المدرس في الفيديو (اقتراحات، راجعها قبل الإضافة)',
+          Text(S.of(context).t('ll_sugg_head'),
               style: TextStyle(fontWeight: FontWeight.w800)),
           Row(children: [
-            TextButton(onPressed: () => _decideAll(true), child: Text('إضافة الكل (${_sugg.length})')),
-            TextButton(onPressed: _autoAccept, child: const Text('قبول تلقائي')),
-            TextButton(onPressed: () => _decideAll(false), child: const Text('حذف الكل')),
+            TextButton(onPressed: () => _decideAll(true), child: Text(S.of(context).t('ll_add_all').replaceAll('{n}', '${_sugg.length}'))),
+            TextButton(onPressed: _autoAccept, child: Text(S.of(context).t('ll_auto'))),
+            TextButton(onPressed: () => _decideAll(false), child: Text(S.of(context).t('ll_del_all'))),
           ]),
           for (final x in _sugg)
             Card(

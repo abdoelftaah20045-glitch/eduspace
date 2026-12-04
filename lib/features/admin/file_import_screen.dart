@@ -272,7 +272,7 @@ class _FileImportScreenState extends State<FileImportScreen> {
         if (chan.isNotEmpty && lic.isNotEmpty) {
           final k = lic.indexOf(' (');
           if (k > 0) lic = lic.substring(0, k);
-          row.source = 'المصدر: $chan · $lic';
+          row.source = s.t('fi_source').replaceAll('{c}', chan).replaceAll('{l}', lic);
         }
         rows.add(row);
       }
@@ -362,8 +362,7 @@ class _FileImportScreenState extends State<FileImportScreen> {
             Card(
                 child: Padding(
                     padding: const EdgeInsets.all(12),
-                    child: const Text(
-                        'اتبعتت القائمة للسيرفر. هيكمل لوحده حتى لو قفلت التطبيق أو النت قطع. تابع التقدم من شاشة "الاستيراد".'))),
+                    child: Text(s.t('fi_server_sent')))),
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 8, children: [
             FilledButton.icon(
