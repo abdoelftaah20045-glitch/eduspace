@@ -34,7 +34,21 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
           widget.user['id'] as String);
       if (mounted) setState(() => _data = d);
     } catch (_) {
-      if (mounted) setState(() => _failed = true);
+      // No signal: the enrollments and attempts we last loaded still stand.
+      final saved = await AdminToolsRepository.savedStudentDetail(
+          widget.user['id'] as String);
+      if (!mounted) return;
+      final e = saved['enrollments'];
+      final a = saved['attempts'];
+      final any = (e is List && e.isNotEmpty) || (a is List && a.isNotEmpty);
+      setState(() {
+        if (any) {
+          _data = saved;
+          _failed = false;
+        } else {
+          _failed = true;
+        }
+      });
     }
   }
 

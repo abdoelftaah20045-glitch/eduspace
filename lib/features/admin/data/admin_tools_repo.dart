@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/disk_cache.dart';
 import '../../../core/tenant.dart';
 import '../auto_category.dart';
 
@@ -279,7 +280,40 @@ class AdminToolsRepository {
           .order('submitted_at', ascending: false)
           .limit(50),
     ]);
+    DiskCache.save('student_$userId', [
+      {
+        'enrollments': [
+          for (final m in results[0]) Map<String, dynamic>.from(m as Map),
+        ],
+      },
+      {
+        'attempts': [
+          for (final m in results[1]) Map<String, dynamic>.from(m as Map),
+        ],
+      },
+    ]);
     return {'enrollments': results[0], 'attempts': results[1]};
+  }
+
+  /// The device copy of one student's enrollments and attempts.
+  static Future<Map<String, dynamic>> savedStudentDetail(
+      String userId) async {
+    final rows = await DiskCache.load('student_$userId');
+    final enr = <Map<String, dynamic>>[];
+    final att = <Map<String, dynamic>>[];
+    for (final r in rows) {
+      if (r['enrollments'] is List) {
+        for (final m in r['enrollments'] as List) {
+          if (m is Map) enr.add(Map<String, dynamic>.from(m));
+        }
+      }
+      if (r['attempts'] is List) {
+        for (final m in r['attempts'] as List) {
+          if (m is Map) att.add(Map<String, dynamic>.from(m));
+        }
+      }
+    }
+    return {'enrollments': enr, 'attempts': att};
   }
 
   // ---------- course status (A07) ----------
