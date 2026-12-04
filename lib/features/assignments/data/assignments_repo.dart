@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/disk_cache.dart';
 import '../../../core/tenant.dart';
 
 class Assignment {
@@ -129,6 +130,7 @@ class AssignmentsRepository {
         .eq('course_id', courseId)
         .order('due_at', ascending: true);
     final assignments = rows.map(Assignment.fromMap).toList();
+    var subRows = <Map<String, dynamic>>[];
     if (uid != null && assignments.isNotEmpty) {
       final subs = await _c
           .from('assignment_submissions')
@@ -136,14 +138,66 @@ class AssignmentsRepository {
           .eq('user_id', uid)
           .inFilter(
               'assignment_id', assignments.map((a) => a.id).toList());
+      subRows = [for (final s in subs) Map<String, dynamic>.from(s)];
       final byId = {
-        for (final s in subs.map(Submission.fromMap)) s.assignmentId: s
+        for (final s in subRows.map(Submission.fromMap)) s.assignmentId: s
       };
       for (final a in assignments) {
         a.mySubmission = byId[a.id];
       }
     }
+    // Keep this course's assignments on the device, with the student's own
+    // submission, so reopening it with no signal still shows them.
+    DiskCache.save('assignments_$courseId', <Map<String, dynamic>>[
+      {
+        'kind': 'assignments',
+        'rows': [for (final r in rows) Map<String, dynamic>.from(r)],
+      },
+      {'kind': 'subs', 'rows': subRows},
+    ]);
     return assignments;
+  }
+
+  /// The device copy of one course's assignments, with the student's own
+  /// submission merged back in the same way as the live read.
+  static Future<List<Assignment>> savedForCourse(String courseId) async {
+    final saved = await DiskCache.load('assignments_$courseId');
+    if (saved.isEmpty) return const [];
+    final aRows = <Map<String, dynamic>>[];
+    final sRows = <Map<String, dynamic>>[];
+    for (final r in saved) {
+      if (r['rows'] is! List) continue;
+      for (final m in r['rows'] as List) {
+        if (m is! Map) continue;
+        if (r['kind'] == 'assignments') {
+          aRows.add(Map<String, dynamic>.from(m));
+        } else if (r['kind'] == 'subs') {
+          sRows.add(Map<String, dynamic>.from(m));
+        }
+      }
+    }
+    if (aRows.isEmpty) return const [];
+    final out = <Assignment>[];
+    try {
+      for (final m in aRows) {
+        out.add(Assignment.fromMap(m));
+      }
+    } catch (_) {
+      return const [];
+    }
+    if (sRows.isNotEmpty) {
+      final byId = <String, Submission>{};
+      for (final m in sRows) {
+        try {
+          final sub = Submission.fromMap(m);
+          byId[sub.assignmentId] = sub;
+        } catch (_) {}
+      }
+      for (final a in out) {
+        a.mySubmission = byId[a.id];
+      }
+    }
+    return out;
   }
 
   /// Create or update the current user's submission.

@@ -28,7 +28,17 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
   @override
   void initState() {
     super.initState();
+    _warm();
     _load();
+  }
+
+  /// Shows the assignments saved on the device straight away, so reopening a
+  /// course with no signal still lists them.
+  Future<void> _warm() async {
+    if (_items != null) return;
+    final saved = await AssignmentsRepository.savedForCourse(widget.courseId);
+    if (!mounted || _items != null || saved.isEmpty) return;
+    setState(() => _items = saved);
   }
 
   bool _failed = false;
@@ -43,11 +53,12 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
         });
       }
     } catch (_) {
-      // A failed load is not an empty list.
+      // A failed load is not an empty list, and a saved list beats an error.
       if (mounted) {
         setState(() {
-          _items = const [];
-          _failed = true;
+          final hadCache = _items != null;
+          _items ??= const [];
+          _failed = !hadCache;
         });
       }
     }
