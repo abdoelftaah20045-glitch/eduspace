@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/disk_cache.dart';
 import '../../core/l10n.dart';
 import '../../core/remote_ui.dart';
 import '../../core/tenant.dart';
@@ -36,7 +37,27 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   @override
   void initState() {
     super.initState();
+    // The device copy first, then the live schedule.
+    if (_items == null) _savedFirst();
     if (!_cache.fresh(const Duration(minutes: 5))) _load();
+  }
+
+  /// Shows the schedule already on the phone, so the tab opens with the
+  /// timeline instead of a spinner and works with no connection.
+  Future<void> _savedFirst() async {
+    try {
+      final rows = await DiskCache.load('schedule');
+      if (!mounted || _items != null || rows.isEmpty) return;
+      final out = <_Entry>[];
+      for (final m in rows) {
+        final d = DateTime.tryParse('${m['at'] ?? ''}');
+        if (d == null) continue;
+        out.add(_Entry('${m['kind'] ?? 'event'}', '${m['title'] ?? ''}', d));
+      }
+      if (out.isNotEmpty && mounted && _items == null) {
+        setState(() => _items = out);
+      }
+    } catch (_) {}
   }
 
   Future<void> _load() => NetStats.scope('schedule', _loadZ);
@@ -115,6 +136,15 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       for (final p in parts) ...p,
     ]..sort((a, b) => a.at.compareTo(b.at));
     _cache.set(out);
+    // Keep a copy on the device for the next cold start and for offline use.
+    DiskCache.save('schedule', [
+      for (final e in out)
+        {
+          'kind': e.kind,
+          'title': e.title,
+          'at': e.at.toIso8601String(),
+        }
+    ]);
     if (mounted) setState(() => _items = out);
   }
 
