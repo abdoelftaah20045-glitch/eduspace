@@ -52,6 +52,7 @@ import 'admin_limits_screen.dart';
 import 'admin_onboarding_screen.dart';
 import 'admin_integrations_screen.dart';
 import 'admin_moderation_screen.dart';
+import '../../core/disk_cache.dart';
 import 'data/admin_panel_repo.dart';
 import '../support/data/support_repo.dart';
 
@@ -72,10 +73,13 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
   int _supportWaiting = 0;
   String? _accessWarn;
   int _pendingJoin = 0;
+  DateTime? _countsAt;
+  bool _countsSaved = false;
 
   @override
   void initState() {
     super.initState();
+    _warm();
     WidgetsBinding.instance.addPostFrameCallback((_) => aiFabHidden.value++);
     PaidCourses.load().then((_) {
       if (mounted) setState(() {});
@@ -106,6 +110,34 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     }
   }
 
+  /// Shows the last saved counts straight away, with the time they were
+  /// taken, so the tiles are never stuck on "...".
+  Future<void> _warm() async {
+    if (_counts != null) return;
+    final saved = await DiskCache.load('admin_panel_counts');
+    if (!mounted || _counts != null || saved.isEmpty) return;
+    final row = saved.first;
+    final counts = <String, int>{};
+    for (final e in row.entries) {
+      final v = e.value;
+      if (v is num) counts[e.key] = v.toInt();
+    }
+    if (counts.isEmpty) return;
+    setState(() {
+      _counts = counts;
+      _countsAt = DateTime.tryParse('${row['at'] ?? ''}')?.toLocal();
+      _countsSaved = true;
+    });
+  }
+
+  /// yyyy-mm-dd hh:mm, in the phone's own time.
+  static String _stamp(DateTime t) {
+    final l = t.toLocal();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${l.year}-${two(l.month)}-${two(l.day)} '
+        '${two(l.hour)}:${two(l.minute)}';
+  }
+
   Future<void> _load() async {
     _checkAccess();
     Supabase.instance.client
@@ -124,16 +156,26 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       final isSuper = await TenancyRepository.isSuperAdmin();
       final full = await AdminRepository.isAdmin();
       final scopes = await AdminRepository.myScopes();
+      final at = DateTime.now();
+      DiskCache.save('admin_panel_counts', <Map<String, dynamic>>[
+        {
+          'at': at.toIso8601String(),
+          for (final e in counts.entries) e.key: e.value,
+        },
+      ]);
       if (mounted) {
         setState(() {
           _counts = counts;
+          _countsAt = at;
+          _countsSaved = false;
           _isSuper = isSuper;
           _fullAdmin = full || isSuper;
           _scopes = scopes;
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _counts = const {});
+      // Keep the saved counts rather than turning every tile into "...".
+      if (mounted) setState(() => _counts ??= const {});
     }
   }
 
@@ -423,6 +465,15 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                         style: const TextStyle(color: Color(0xFFB71C1C))),
                   ),
                 ]),
+              ),
+            if (_countsAt != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                child: Text(
+                  (_countsSaved ? s.t('r_as_of_saved') : s.t('r_as_of'))
+                      .replaceAll('{d}', _stamp(_countsAt!)),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 16, 4, 0),
