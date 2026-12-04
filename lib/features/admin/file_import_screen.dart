@@ -395,7 +395,8 @@ class _FileImportScreenState extends State<FileImportScreen> {
             Text(
                 '$_done/${_job.rows.length}  ${s.t('fi_ok')}: $ok  ${s.t('fi_skipped')}: $skip  ${s.t('fi_errors')}: $err'),
             if (_progress.isNotEmpty)
-              Text(decodeHtml(_progress), style: const TextStyle(color: Colors.black54)),
+              Text(decodeHtml(_progress),
+                  style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
             const SizedBox(height: 8),
             Row(children: [
               Expanded(
