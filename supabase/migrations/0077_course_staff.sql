@@ -1,4 +1,4 @@
--- part76: course_staff (RBAC step 1). Idempotent. Run AFTER part75.
+-- part76: course_staff (RBAC step 1). Idempotent. Depends on nothing new (not on part75); the number is only an order of writing.
 -- Adds a table, a helper and a backfill. It changes NO existing policy, so nothing in the app changes.
 -- A user listed here can later be allowed to manage only that course (step 2, separate file).
 do $$ begin

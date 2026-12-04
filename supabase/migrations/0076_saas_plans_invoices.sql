@@ -1,5 +1,5 @@
 -- part75: Super Admin platform plans + SaaS invoices (spec: "خطط المنصة", "فواتير المؤسسات").
--- Idempotent. Run after part74. Super admins only: no tenant admin or student can read or write these.
+-- Idempotent. OPTIONAL (spec says SaaS billing "if adopted"); nothing else needs it and it needs no other new file. Super admins only: no tenant admin or student can read or write these.
 create table if not exists public.platform_plans (
   id uuid primary key default gen_random_uuid(),
   name text not null check (length(btrim(name)) > 0),

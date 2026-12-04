@@ -1,4 +1,4 @@
--- part73: library folders (spec S40 / A24). Idempotent. Run AFTER part71.
+-- part73: library folders (spec S40 / A24). Idempotent. No dependency on other new files; run it whenever (numbering only).
 -- This REPLACES part72_library_folders.sql. Do NOT run part72.
 -- Tenant-safe: a folder can only have a parent in its own organization, and an
 -- item can only be filed in a folder of its own organization (composite FKs).
