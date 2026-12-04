@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/disk_cache.dart';
 import '../../core/l10n.dart';
 import 'data/admin_tools_repo.dart';
 
@@ -19,20 +20,57 @@ class AdminReportsScreen extends StatefulWidget {
 class _AdminReportsScreenState extends State<AdminReportsScreen> {
   Map<String, dynamic>? _r;
   bool _failed = false;
+  DateTime? _asOf;
+  bool _savedCopy = false;
 
   @override
   void initState() {
     super.initState();
+    _warm();
     _load();
+  }
+
+  /// Shows the last saved numbers straight away, with the time they were
+  /// taken, so the screen is never an endless spinner.
+  Future<void> _warm() async {
+    if (_r != null) return;
+    final saved = await DiskCache.load('admin_report');
+    if (!mounted || _r != null || saved.isEmpty) return;
+    final data = saved.first['data'];
+    if (data is! Map) return;
+    setState(() {
+      _r = Map<String, dynamic>.from(data);
+      _asOf = DateTime.tryParse('${saved.first['as_of'] ?? ''}')?.toLocal();
+      _savedCopy = true;
+    });
   }
 
   Future<void> _load() async {
     try {
       final r = await AdminToolsRepository.fetchReport();
-      if (mounted) setState(() => _r = r);
+      final at = DateTime.now();
+      DiskCache.save('admin_report', <Map<String, dynamic>>[
+        {'as_of': at.toIso8601String(), 'data': r},
+      ]);
+      if (mounted) {
+        setState(() {
+          _r = r;
+          _asOf = at;
+          _savedCopy = false;
+          _failed = false;
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() => _failed = true);
+      if (mounted) setState(() => _failed = _r == null);
     }
+  }
+
+  /// yyyy-mm-dd hh:mm, in the phone's own time.
+  static String _stamp(DateTime t) {
+    final l = t.toLocal();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${l.year}-${two(l.month)}-${two(l.day)} '
+        '${two(l.hour)}:${two(l.minute)}';
   }
 
   String _fmt(dynamic v, {bool pct = false}) {
@@ -109,15 +147,24 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
           ),
         ],
       ),
-      body: _failed
-          ? Center(child: Text(s.t('generic_error')))
-          : r == null
-              ? const Center(child: CircularProgressIndicator())
-              : RefreshIndicator(
+      body: r == null
+          ? (_failed
+              ? Center(child: Text(s.t('generic_error')))
+              : const Center(child: CircularProgressIndicator()))
+          : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(
                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
                     children: [
+                      if (_asOf != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                          child: Text(
+                            (_savedCopy ? s.t('r_as_of_saved') : s.t('r_as_of'))
+                                .replaceAll('{d}', _stamp(_asOf!)),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
                       for (final g in groups.entries)
                         Card(
                           margin: const EdgeInsets.only(bottom: 14),

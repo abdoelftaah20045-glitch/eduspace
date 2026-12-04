@@ -698,6 +698,8 @@ class S {
     'cert_qr': {'ar': 'رمز التحقق QR', 'en': 'Verification QR', 'fr': 'Verification QR', 'es': 'Verification QR', 'de': 'Verification QR'},
     'bg_import_running': {'ar': 'جاري استيراد الكورسات', 'en': 'Importing courses', 'fr': 'Importing courses', 'es': 'Importing courses', 'de': 'Importing courses'},
     'imp_server_missing': {'ar': 'السيرفر مش جاهز لسه: لازم part49 ودالة playlist-import ومفتاح YouTube. الاستيراد واقف.', 'en': 'The server is not ready yet: it needs part49, the playlist-import function and a YouTube key. The import is stopped.', 'fr': "Le serveur n'est pas encore prêt : il faut part49, la fonction playlist-import et une clé YouTube. L'import est arrêté.", 'es': 'El servidor aún no está listo: necesita part49, la función playlist-import y una clave de YouTube. La importación está detenida.', 'de': 'Der Server ist noch nicht bereit: Er braucht part49, die Funktion playlist-import und einen YouTube-Schlüssel. Der Import ist gestoppt.'},
+    'r_as_of': {'ar': 'الأرقام حتى {d}', 'en': 'Numbers as of {d}', 'fr': 'Chiffres au {d}', 'es': 'Cifras al {d}', 'de': 'Zahlen vom {d}'},
+    'r_as_of_saved': {'ar': 'أرقام محفوظة حتى {d}', 'en': 'Saved numbers as of {d}', 'fr': 'Chiffres enregistrés au {d}', 'es': 'Cifras guardadas al {d}', 'de': 'Gespeicherte Zahlen vom {d}'},
     'bg_import_done': {'ar': 'انتهى الاستيراد', 'en': 'Import finished', 'fr': 'Import finished', 'es': 'Import finished', 'de': 'Import finished'},
     'bg_done_word': {'ar': 'تم', 'en': 'done', 'fr': 'done', 'es': 'done', 'de': 'done'},
     'bg_err_word': {'ar': 'أخطاء', 'en': 'errors', 'fr': 'errors', 'es': 'errors', 'de': 'errors'},
