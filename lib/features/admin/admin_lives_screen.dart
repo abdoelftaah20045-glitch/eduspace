@@ -44,7 +44,8 @@ class _AdminLivesScreenState extends State<AdminLivesScreen> {
       if (mounted) setState(() => _items = items);
     } catch (_) {
       if (mounted) {
-        setState(() => _items = const []);
+        // A failed refresh is not "no sessions": keep the warm list.
+        setState(() => _items ??= const []);
         // Say it failed instead of leaving an empty list that looks like no data.
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
             SnackBar(content: Text(S.of(context).t('generic_error'))));

@@ -705,9 +705,23 @@ class CoursesRepository {
         .eq('course_id', courseId)
         .order('created_at', ascending: false)
         .limit(50);
+    DiskCache.save('reviews_$courseId', [
+      for (final m in rows) Map<String, dynamic>.from(m as Map),
+    ]);
     return rows
         .map((m) => CourseReview.fromMap(m, viewerId: _uid))
         .toList();
+  }
+
+  /// The device copy of one course's reviews.
+  static Future<List<CourseReview>> savedReviews(String courseId) async {
+    final rows = await DiskCache.load('reviews_$courseId');
+    if (rows.isEmpty) return const [];
+    try {
+      return [for (final m in rows) CourseReview.fromMap(m, viewerId: _uid)];
+    } catch (_) {
+      return const [];
+    }
   }
 
   static Future<void> upsertReview(

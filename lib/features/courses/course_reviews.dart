@@ -38,10 +38,12 @@ class _ReviewsSectionState extends State<ReviewsSection> {
         });
       }
     } catch (_) {
+      // No signal: the reviews we last loaded still stand.
+      final saved = await CoursesRepository.savedReviews(widget.courseId);
       if (mounted) {
         setState(() {
-          _reviews = const [];
-          _failed = true;
+          _reviews = saved;
+          _failed = saved.isEmpty;
         });
       }
     }
