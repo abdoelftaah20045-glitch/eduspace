@@ -37,6 +37,7 @@ class Course {
     this.discountPercent,
     this.discountStartsAt,
     this.discountEndsAt,
+    this.enrollmentStatus,
   });
 
   final String id;
@@ -76,6 +77,10 @@ class Course {
   final double? discountPercent;
   final DateTime? discountStartsAt;
   final DateTime? discountEndsAt;
+
+  /// The student's own enrollment state for this course (active, completed,
+  /// expired, revoked), filled in by the repository for "my courses".
+  final String? enrollmentStatus;
 
   /// True while the automatic discount applies (matches the server rule).
   bool get hasDiscount {
@@ -125,6 +130,7 @@ class Course {
       availableUntil: availableUntil,
       skills: skills,
       sourceNote: sourceNote,
+      enrollmentStatus: enrollmentStatus,
     );
   }
 

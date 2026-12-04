@@ -386,13 +386,12 @@ class CoursesRepository {
         lessonsSequential: course.lessonsSequential,
         isEnrolled: true,
         progressPercent: percentByCourse[course.id] ?? 0,
+        enrollmentStatus: e.status,
       ));
     }
     return result;
   }
 
-  /// The device copy of the student's own courses: shown at once on a cold
-  /// start while the live list is still loading.
   /// The device copy of the student's favorite courses.
   static Future<List<Course>> savedFavorites() async {
     final rows = await DiskCache.load('favorites');
@@ -409,6 +408,8 @@ class CoursesRepository {
     }
   }
 
+  /// The device copy of the student's own courses: shown at once on a cold
+  /// start while the live list is still loading.
   static Future<List<Course>> savedMyCourses() async {
     final rows = await DiskCache.load('my_courses');
     if (rows.isEmpty) return const [];

@@ -142,9 +142,19 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
         : all.where((c) {
             final p = c.progressPercent ?? 0;
             if (!_hits(c)) return false;
+            final st = c.enrollmentStatus ?? '';
+            final ended = st == 'expired' || st == 'revoked';
+            // An ended enrollment is its own tab, not a finished course.
+            if (_tab == 3) return ended;
+            if (ended) return false;
             return _tab == 0 || (_tab == 1 ? p < 100 : p >= 100);
           }).toList();
-    final tabs = [s.t('mc_all'), s.t('mc_ongoing'), s.t('mc_completed')];
+    final tabs = [
+      s.t('mc_all'),
+      s.t('mc_ongoing'),
+      s.t('mc_completed'),
+      s.t('mc_expired')
+    ];
     return Scaffold(
       appBar: AppBar(title: Text(s.t('my_courses'))),
       body: Column(children: [
@@ -168,9 +178,11 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
                                     : Colors.transparent))),
                     child: Center(
                       child: Text(tabs[i],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                               fontWeight: FontWeight.w700,
-                              fontSize: 14,
+                              fontSize: 13,
                               color: _tab == i
                                   ? scheme.primary
                                   : scheme.onSurfaceVariant)),
@@ -195,6 +207,14 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
           ),
         ),
         if (_failed && all != null) SavedCopyBar(onRetry: _load),
+        if (_tab == 3)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+            child: Text(
+              s.t('mc_expired_note'),
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            ),
+          ),
         Expanded(
           child: all == null
               ? Center(
