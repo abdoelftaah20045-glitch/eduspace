@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/disk_cache.dart';
 import '../../core/l10n.dart';
 
 class _Att {
@@ -28,12 +29,31 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
   @override
   void initState() {
     super.initState();
+    _warm();
     _load();
+  }
+
+  /// Shows the last saved attempts straight away, so the page is not an error
+  /// screen when there is no signal.
+  Future<void> _warm() async {
+    if (_rows != null) return;
+    final saved = await DiskCache.load('performance');
+    if (!mounted || _rows != null || saved.isEmpty) return;
+    setState(() {
+      _rows = [
+        for (final r in saved)
+          _Att(
+            '${r['title'] ?? ''}',
+            (r['pct'] as num?)?.toDouble() ?? 0,
+            DateTime.tryParse('${r['at'] ?? ''}'),
+            r['passed'] == true,
+          ),
+      ];
+    });
   }
 
   Future<void> _load() async {
     setState(() {
-      _rows = null;
       _error = false;
     });
     try {
@@ -57,9 +77,19 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
           r['passed'] == true,
         ));
       }
+      DiskCache.save('performance', <Map<String, dynamic>>[
+        for (final a in list)
+          {
+            'title': a.title,
+            'pct': a.pct,
+            'at': a.at?.toIso8601String(),
+            'passed': a.passed,
+          },
+      ]);
       if (mounted) setState(() => _rows = list);
     } catch (_) {
-      if (mounted) setState(() => _error = true);
+      // A saved page beats an error screen.
+      if (mounted) setState(() => _error = _rows == null);
     }
   }
 
@@ -96,16 +126,16 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
     final rows = _rows;
     return Scaffold(
       appBar: AppBar(title: Text(s.t('perf_title'))),
-      body: _error
-          ? Center(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(s.t('generic_error')),
-                const SizedBox(height: 8),
-                FilledButton(onPressed: _load, child: Text(s.t('retry'))),
-              ]),
-            )
-          : rows == null
-              ? const Center(child: CircularProgressIndicator())
+      body: rows == null
+          ? (_error
+              ? Center(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text(s.t('generic_error')),
+                    const SizedBox(height: 8),
+                    FilledButton(onPressed: _load, child: Text(s.t('retry'))),
+                  ]),
+                )
+              : const Center(child: CircularProgressIndicator()))
               : rows.isEmpty
                   ? Center(child: Text(s.t('perf_empty')))
                   : ListView(
