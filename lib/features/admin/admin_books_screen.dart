@@ -243,7 +243,12 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
     if (ok == true) {
       try {
         await LibraryRepository.delete(b.id);
-      } catch (_) {}
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(S.of(context).t('generic_error'))));
+        }
+      }
       await _load();
     }
   }

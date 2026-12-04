@@ -185,7 +185,12 @@ class _AdminLessonLinksScreenState extends State<AdminLessonLinksScreen> {
       }
       await c.from('lesson_link_suggestions').delete().eq('id', x['id']);
       await _loadSugg();
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(S.of(context).t('generic_error'))));
+      }
+    }
   }
 
   Future<void> _decideAll(bool approve) async {

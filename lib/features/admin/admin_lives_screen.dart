@@ -66,7 +66,12 @@ class _AdminLivesScreenState extends State<AdminLivesScreen> {
     try {
       await LivesRepository.update(l.id, {'status': status});
       await _load();
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(S.of(context).t('generic_error'))));
+      }
+    }
   }
 
   Future<void> _showAttendance(LiveSession l) async {

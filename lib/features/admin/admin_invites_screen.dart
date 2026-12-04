@@ -109,7 +109,12 @@ class _AdminInvitesScreenState extends State<AdminInvitesScreen> {
           .from('invitations')
           .update({'status': 'revoked'}).eq('id', i['id']);
       await _load();
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(S.of(context).t('generic_error'))));
+      }
+    }
   }
 
   String _label(String st) {
