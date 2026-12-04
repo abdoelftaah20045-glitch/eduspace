@@ -150,9 +150,17 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
           content: Text(S.of(context).t('lesson_locked'))));
       return;
     }
+    // The whole course in order, so the player can offer previous/next
+    // (spec S20) and skip lessons the student cannot open yet.
+    final siblings = [
+      for (final sec in _details?.sections ?? const <CourseSection>[])
+        ...sec.lessons
+    ];
     Navigator.of(context)
         .push(
-          MaterialPageRoute(builder: (_) => LessonScreen(lesson: lesson)),
+          MaterialPageRoute(
+              builder: (_) =>
+                  LessonScreen(lesson: lesson, siblings: siblings)),
         )
         .then((_) => _load());
   }

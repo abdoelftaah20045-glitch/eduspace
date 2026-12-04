@@ -26,9 +26,14 @@ import '../certificates/data/certificates_repo.dart';
 /// One lesson. Video resumes from the saved position and reports progress
 /// back to the server; other types open their content and mark complete.
 class LessonScreen extends StatefulWidget {
-  const LessonScreen({super.key, required this.lesson});
+  const LessonScreen({super.key, required this.lesson, this.siblings = const []});
 
   final Lesson lesson;
+
+  /// The course's lessons in order, so the player can move to the previous or
+  /// next one (spec S20). Empty when the player was opened without a course
+  /// around it.
+  final List<Lesson> siblings;
 
   @override
   State<LessonScreen> createState() => _LessonScreenState();
@@ -234,6 +239,29 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
 
   Lesson get lesson => widget.lesson;
 
+  Lesson? get _prevLesson {
+    final sib = widget.siblings;
+    if (sib.length < 2) return null;
+    final i = sib.indexWhere((x) => x.id == widget.lesson.id);
+    if (i <= 0) return null;
+    final p = sib[i - 1];
+    return p.accessible ? p : null;
+  }
+
+  Lesson? get _nextLesson {
+    final sib = widget.siblings;
+    if (sib.length < 2) return null;
+    final i = sib.indexWhere((x) => x.id == widget.lesson.id);
+    if (i < 0 || i >= sib.length - 1) return null;
+    final n = sib[i + 1];
+    return n.accessible ? n : null;
+  }
+
+  void _goTo(Lesson l) {
+    Navigator.of(context).pushReplacement(MaterialPageRoute(
+        builder: (_) => LessonScreen(lesson: l, siblings: widget.siblings)));
+  }
+
   bool get _locked => _isVideo && !_completed && !_admin;
   String get _lockedText => S.of(context)
       .t('lesson_locked_video')
@@ -349,7 +377,42 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(4, 8, 4, 10),
-          child: _completed
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_prevLesson != null || _nextLesson != null) ...[
+                Row(children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _prevLesson == null
+                          ? null
+                          : () => _goTo(_prevLesson!),
+                      icon: Icon(
+                          Directionality.of(context) == TextDirection.rtl
+                              ? Icons.chevron_right
+                              : Icons.chevron_left),
+                      label: Text(s.t('prev_lesson'),
+                          maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _nextLesson == null
+                          ? null
+                          : () => _goTo(_nextLesson!),
+                      icon: Icon(
+                          Directionality.of(context) == TextDirection.rtl
+                              ? Icons.chevron_left
+                              : Icons.chevron_right),
+                      label: Text(s.t('next_lesson'),
+                          maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                  ),
+                ]),
+                const SizedBox(height: 8),
+              ],
+              _completed
               ? Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -377,6 +440,8 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
                         : '${s.t('watch_required')} $_pct% ($_shownPct%)'),
                   ),
                 ),
+            ],
+          ),
         ),
       ),
       body: ListView(
