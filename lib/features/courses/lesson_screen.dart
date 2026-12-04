@@ -504,6 +504,9 @@ class _VideoLesson extends StatefulWidget {
 }
 
 class _VideoLessonState extends State<_VideoLesson> {
+  /// Playback speed (spec S20). The player keeps it for this lesson only.
+  double _speed = 1;
+  static const List<double> _speeds = [1, 1.25, 1.5, 2];
   late final VideoPlayerController _controller;
   bool _ready = false;
   bool _failed = false;
@@ -594,6 +597,16 @@ class _VideoLessonState extends State<_VideoLesson> {
               },
             ),
             Text('${_format(value.position)} / ${_format(value.duration)}'),
+            const Spacer(),
+            TextButton(
+              onPressed: () {
+                final i = _speeds.indexOf(_speed);
+                final next = _speeds[(i + 1) % _speeds.length];
+                setState(() => _speed = next);
+                _controller.setPlaybackSpeed(next);
+              },
+              child: Text('${_speed}x'),
+            ),
           ],
         ),
       ],

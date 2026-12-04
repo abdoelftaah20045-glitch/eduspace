@@ -55,6 +55,26 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     }
   }
 
+  /// Removing a favorite from the list (spec S16): swiping it away drops the
+  /// row on the server too, and it comes back if the server did not take it.
+  Future<void> _remove(Course c) async {
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() {
+      _courses = [
+        for (final x in _courses ?? const <Course>[])
+          if (x.id != c.id) x
+      ];
+    });
+    messenger.showSnackBar(SnackBar(content: Text(s.t('mc_removed'))));
+    try {
+      await CoursesRepository.setFavorite(c.id, false);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _courses = [c, ...?_courses]);
+    }
+  }
+
   @override
   Widget build(BuildContext context) =>
       MaintenanceGate(pageKey: 'favorites', child: Builder(builder: _mtBuild));
@@ -92,8 +112,21 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 : ListView.builder(
                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
                     itemCount: courses.length,
-                    itemBuilder: (context, i) =>
-                        CourseCard(course: courses[i]),
+                    itemBuilder: (context, i) {
+                      final c = courses[i];
+                      return Dismissible(
+                        key: ValueKey(c.id),
+                        direction: DismissDirection.endToStart,
+                        background: Container(
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          color: Colors.red.withValues(alpha: .15),
+                          child: const Icon(Icons.favorite_border),
+                        ),
+                        onDismissed: (_) => _remove(c),
+                        child: CourseCard(course: c),
+                      );
+                    },
                   ),
       ),
     );
