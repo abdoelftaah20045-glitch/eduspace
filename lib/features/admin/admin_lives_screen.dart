@@ -27,6 +27,15 @@ class _AdminLivesScreenState extends State<AdminLivesScreen> {
   void initState() {
     super.initState();
     _load();
+    _warm();
+  }
+
+  /// Shows the last saved list straight away, before the network answers.
+  Future<void> _warm() async {
+    if (_items != null) return;
+    final saved = await LivesRepository.savedAll();
+    if (!mounted || _items != null) return;
+    if (saved.isNotEmpty) setState(() => _items = saved);
   }
 
   Future<void> _load() async {
