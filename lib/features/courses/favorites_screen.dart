@@ -35,11 +35,12 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         });
       }
     } catch (_) {
-      // A failed load is not an empty list.
+      // No signal: the favorites we last saw still stand.
+      final saved = await CoursesRepository.savedFavorites();
       if (mounted) {
         setState(() {
-          _courses = const [];
-          _failed = true;
+          _courses = saved;
+          _failed = saved.isEmpty;
         });
       }
     }

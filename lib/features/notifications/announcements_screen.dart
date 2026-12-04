@@ -4,6 +4,7 @@ import '../../core/image_carousel.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/disk_cache.dart';
 import '../../core/l10n.dart';
 import '../../core/tenant.dart';
 
@@ -30,6 +31,9 @@ class AnnouncementsScreen extends StatefulWidget {
 class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   List<_Ann>? _items;
   bool _failed = false;
+  DateTime? _savedAt;
+
+  static const String _cacheName = 'announcements';
 
   @override
   void initState() {
@@ -37,9 +41,30 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     _load();
   }
 
+  List<_Ann> _map(List rows, DateTime now) {
+    final out = <_Ann>[];
+    for (final m in rows) {
+      final ends = DateTime.tryParse((m['ends_at'] ?? '').toString());
+      if (ends != null && ends.isBefore(now)) continue;
+      out.add(_Ann(
+        (m['id'] ?? '').toString(),
+        (m['title'] as String?) ?? '',
+        (m['body'] as String?) ?? '',
+        DateTime.tryParse((m['created_at'] ?? '').toString())?.toLocal() ??
+            DateTime.now(),
+        [
+          if (m['images'] is List)
+            for (final u in m['images'] as List) u.toString(),
+        ],
+        ((m['slide_seconds'] as num?)?.toInt() ?? 4).clamp(2, 30),
+      ));
+    }
+    return out;
+  }
+
   Future<void> _load() async {
+    final now = DateTime.now().toUtc();
     try {
-      final now = DateTime.now().toUtc();
       final rows = await Supabase.instance.client
           .from('announcements')
           .select()
@@ -47,35 +72,32 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
           .lte('starts_at', now.toIso8601String())
           .order('created_at', ascending: false)
           .limit(100);
-      final out = <_Ann>[];
-      for (final m in rows) {
-        final ends = DateTime.tryParse((m['ends_at'] ?? '').toString());
-        if (ends != null && ends.isBefore(now)) continue;
-        out.add(_Ann(
-          m['id'] as String,
-          (m['title'] as String?) ?? '',
-          (m['body'] as String?) ?? '',
-          DateTime.tryParse((m['created_at'] ?? '').toString())?.toLocal() ??
-              DateTime.now(),
-          [
-            if (m['images'] is List)
-              for (final u in m['images'] as List) u.toString(),
-          ],
-          ((m['slide_seconds'] as num?)?.toInt() ?? 4).clamp(2, 30),
-        ));
-      }
+      final out = _map(rows, now);
+      final stamp = DateTime.now().toIso8601String();
+      await DiskCache.save(_cacheName, [
+        for (final m in rows)
+          {...Map<String, dynamic>.from(m as Map), '_saved_at': stamp},
+      ]);
       if (mounted) {
         setState(() {
           _items = out;
           _failed = false;
+          _savedAt = null;
         });
       }
     } catch (_) {
-      // A failed load is not "no announcements".
+      // No signal: the announcements we last saw still stand, with the time
+      // they were read.
+      final saved = await DiskCache.load(_cacheName);
+      final out = _map(saved, now);
+      final stamp = saved.isEmpty
+          ? null
+          : DateTime.tryParse('${saved.first['_saved_at'] ?? ''}')?.toLocal();
       if (mounted) {
         setState(() {
-          _items = const [];
-          _failed = true;
+          _items = out;
+          _failed = out.isEmpty;
+          _savedAt = out.isEmpty ? null : stamp;
         });
       }
     }
@@ -109,9 +131,22 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                     ])
                   : ListView.builder(
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
-                      itemCount: items.length,
+                      itemCount: items.length + (_savedAt == null ? 0 : 1),
                       itemBuilder: (context, i) {
-                        final a = items[i];
+                        if (_savedAt != null && i == 0) {
+                          return Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                            child: Text(
+                              s.t('ann_saved').replaceAll(
+                                  '{d}',
+                                  DateFormat('d MMM y, HH:mm',
+                                          s.locale.languageCode)
+                                      .format(_savedAt!)),
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          );
+                        }
+                        final a = items[_savedAt == null ? i : i - 1];
                         return Card(
                           child: ListTile(
                             leading: const CircleAvatar(

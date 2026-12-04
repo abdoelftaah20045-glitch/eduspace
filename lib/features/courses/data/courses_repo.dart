@@ -393,6 +393,22 @@ class CoursesRepository {
 
   /// The device copy of the student's own courses: shown at once on a cold
   /// start while the live list is still loading.
+  /// The device copy of the student's favorite courses.
+  static Future<List<Course>> savedFavorites() async {
+    final rows = await DiskCache.load('favorites');
+    if (rows.isEmpty) return const [];
+    try {
+      final courses = <Course>[];
+      for (final m in rows) {
+        courses.add(Course.fromMap(Map<String, dynamic>.from(m))
+            .withSocial(isFavorite: true));
+      }
+      return _mergeSocial(courses);
+    } catch (_) {
+      return const [];
+    }
+  }
+
   static Future<List<Course>> savedMyCourses() async {
     final rows = await DiskCache.load('my_courses');
     if (rows.isEmpty) return const [];
@@ -670,12 +686,15 @@ class CoursesRepository {
         .eq('tenant_id', TenantContext.id)
         .order('created_at', ascending: false);
     final courses = <Course>[];
+    final saveRows = <Map<String, dynamic>>[];
     for (final m in rows) {
       final c = m['courses'];
       if (c == null) continue;
-      courses.add(Course.fromMap(Map<String, dynamic>.from(c as Map))
-          .withSocial(isFavorite: true));
+      final map = Map<String, dynamic>.from(c as Map);
+      saveRows.add(map);
+      courses.add(Course.fromMap(map).withSocial(isFavorite: true));
     }
+    DiskCache.save('favorites', saveRows);
     return _mergeSocial(courses);
   }
 
