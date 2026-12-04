@@ -17,6 +17,23 @@ class _SecurityScreenState extends State<SecurityScreen> {
   final _confirm = TextEditingController();
   bool _busy = false;
   bool _hide = true;
+  List<Map<String, dynamic>> _sessions = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSessions();
+  }
+
+  /// Empty when the list function is not set up yet: the section just stays hidden.
+  Future<void> _loadSessions() async {
+    try {
+      final r = await Supabase.instance.client.rpc('list_my_sessions');
+      if (mounted) {
+        setState(() => _sessions = List<Map<String, dynamic>>.from(r as List));
+      }
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -66,6 +83,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
     try {
       await Supabase.instance.client.auth.signOut(scope: SignOutScope.others);
       messenger.showSnackBar(SnackBar(content: Text(s.t('sign_out_others_done'))));
+      _loadSessions();
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
     }
@@ -148,6 +166,25 @@ class _SecurityScreenState extends State<SecurityScreen> {
             label: Text(s.t('sign_out_others')),
             onPressed: _signOutOthers,
           ),
+          if (_sessions.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text(s.t('active_sessions'),
+                style: const TextStyle(fontWeight: FontWeight.bold)),
+            for (final x in _sessions)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.devices_other),
+                title: Text(
+                    '${x['user_agent'] ?? ''}'.isEmpty
+                        ? s.t('session_unknown_device')
+                        : '${x['user_agent']}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis),
+                subtitle: Text(
+                    '${x['is_current'] == true ? '${s.t('session_this_device')} · ' : ''}'
+                    '${'${x['updated_at'] ?? x['created_at'] ?? ''}'.split('T').first}'),
+              ),
+          ],
         ],
       ),
     );
