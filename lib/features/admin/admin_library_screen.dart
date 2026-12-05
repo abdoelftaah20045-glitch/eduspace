@@ -249,24 +249,51 @@ class _LibrarySheetState extends State<_LibrarySheet> {
   Future<void> _newFolder() async {
     final s = S.of(context);
     final ctl = TextEditingController();
+    String? parent;
     final name = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(s.t('lib_new_folder')),
-        content: TextField(controller: ctl, autofocus: true),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(s.t('cancel'))),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, ctl.text.trim()),
-              child: Text(s.t('save'))),
-        ],
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: Text(s.t('lib_new_folder')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: ctl, autofocus: true),
+              if (_folders.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String?>(
+                  initialValue: parent,
+                  isExpanded: true,
+                  decoration:
+                      InputDecoration(labelText: s.t('lib_parent_folder')),
+                  items: [
+                    DropdownMenuItem<String?>(
+                        value: null, child: Text(s.t('lib_no_folder'))),
+                    for (final f in _folders)
+                      DropdownMenuItem<String?>(
+                          value: '${f['id']}',
+                          child: Text(LibraryRepository.folderLabel(_folders, f),
+                              overflow: TextOverflow.ellipsis)),
+                  ],
+                  onChanged: (v) => setD(() => parent = v),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(s.t('cancel'))),
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx, ctl.text.trim()),
+                child: Text(s.t('save'))),
+          ],
+        ),
       ),
     );
     if (name == null || name.isEmpty) return;
     try {
-      await LibraryRepository.createFolder(name);
+      await LibraryRepository.createFolder(name, parentId: parent);
       await _loadFolders();
     } catch (_) {
       if (!mounted) return;
@@ -390,7 +417,8 @@ class _LibrarySheetState extends State<_LibrarySheet> {
                       value: null, child: Text(s.t('lib_no_folder'))),
                   for (final f in _folders)
                     DropdownMenuItem<String?>(
-                        value: '${f['id']}', child: Text('${f['name']}')),
+                        value: '${f['id']}',
+                        child: Text(LibraryRepository.folderLabel(_folders, f))),
                 ],
                 onChanged: (v) => setState(() => _folderId = v),
               ),

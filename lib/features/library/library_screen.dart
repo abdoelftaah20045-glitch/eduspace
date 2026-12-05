@@ -113,7 +113,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
       });
       return;
     }
-    final ids = await LibraryRepository.folderItemIds(id);
+    final ids = await LibraryRepository.folderItemIds(
+        LibraryRepository.folderWithChildren(_folders, id));
     if (!mounted) return;
     setState(() {
       _folder = id;
@@ -223,7 +224,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       padding: const EdgeInsetsDirectional.only(end: 8),
                       child: ChoiceChip(
                         avatar: const Icon(Icons.folder_open, size: 16),
-                        label: Text('${f['name']}'),
+                        label: Text(LibraryRepository.folderLabel(_folders, f)),
                         selected: _folder == '${f['id']}',
                         onSelected: (_) => _pickFolder('${f['id']}'),
                       ),

@@ -97,20 +97,56 @@ class LibraryRepository {
 
   /// Creates a folder for the current organization. Throws when the folders
   /// table is not set up yet; the caller shows the generic error.
-  static Future<void> createFolder(String name) async {
+  static Future<void> createFolder(String name, {String? parentId}) async {
     await _c.from('library_folders').insert({
       'name': name.trim(),
       'tenant_id': TenantContext.id,
+      if (parentId != null) 'parent_id': parentId,
     });
   }
 
+  /// "Parent / Child" label for a folder, so subfolders read clearly in a flat
+  /// list. Stops on a missing parent or a loop.
+  static String folderLabel(
+      List<Map<String, dynamic>> all, Map<String, dynamic> f) {
+    final byId = {for (final x in all) '${x['id']}': x};
+    final parts = <String>['${f['name']}'];
+    var cur = f;
+    var guard = 0;
+    while (cur['parent_id'] != null && guard++ < 10) {
+      final p = byId['${cur['parent_id']}'];
+      if (p == null) break;
+      parts.insert(0, '${p['name']}');
+      cur = p;
+    }
+    return parts.join(' / ');
+  }
+
+  /// The folder id plus every folder below it.
+  static Set<String> folderWithChildren(
+      List<Map<String, dynamic>> all, String id) {
+    final out = <String>{id};
+    var added = true;
+    while (added) {
+      added = false;
+      for (final x in all) {
+        final p = x['parent_id'];
+        if (p != null && out.contains('$p') && out.add('${x['id']}')) {
+          added = true;
+        }
+      }
+    }
+    return out;
+  }
+
   /// Ids of the items inside one folder.
-  static Future<Set<String>> folderItemIds(String folderId) async {
+  static Future<Set<String>> folderItemIds(Object folderId) async {
     try {
+      final ids = folderId is Set<String> ? folderId.toList() : [folderId];
       final r = await _c
           .from('library_items')
           .select('id')
-          .eq('folder_id', folderId)
+          .inFilter('folder_id', ids)
           .limit(2000);
       return {for (final m in r as List) '${m['id']}'};
     } catch (_) {
