@@ -1,3 +1,4 @@
+import '../../core/upload_limit.dart';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -122,6 +123,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
     final picked = await FilePicker.pickFiles();
     if (picked.isEmpty || !mounted) return;
     final f = picked.first;
+    if (await f.length() > UploadLimit.maxBytes) {
+      if (mounted) UploadLimit.warn(context);
+      return;
+    }
     final b = await f.readAsBytes();
     if (!mounted) return;
     setState(() {

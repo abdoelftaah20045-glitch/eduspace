@@ -1,3 +1,4 @@
+import '../../core/upload_limit.dart';
 import '../../core/maintenance.dart';
 import 'dart:typed_data';
 
@@ -168,6 +169,10 @@ class _AssignmentCardState extends State<_AssignmentCard> {
     final picked = await FilePicker.pickFiles();
     if (picked.isEmpty || !mounted) return;
     final f = picked.first;
+    if (await f.length() > UploadLimit.maxBytes) {
+      if (mounted) UploadLimit.warn(context);
+      return;
+    }
     final fBytes = await f.readAsBytes();
     if (!mounted) return;
     setState(() {

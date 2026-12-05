@@ -1,3 +1,4 @@
+import '../../core/upload_limit.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -51,6 +52,10 @@ class _LessonFilesState extends State<LessonFiles> {
     final picked = await FilePicker.pickFiles();
     if (picked.isEmpty || !mounted) return;
     final f = picked.first;
+    if (await f.length() > UploadLimit.maxBytes) {
+      if (mounted) UploadLimit.warn(context);
+      return;
+    }
     final bytes = await f.readAsBytes();
     setState(() => _busy = true);
     try {

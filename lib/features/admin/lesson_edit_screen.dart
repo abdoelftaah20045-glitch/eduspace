@@ -1,3 +1,4 @@
+import '../../core/upload_limit.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../core/in_app_player.dart';
 import '../../core/storage_urls.dart';
@@ -64,6 +65,10 @@ class _LessonEditScreenState extends State<LessonEditScreen> {
     final picked = await FilePicker.pickFiles();
     if (picked.isEmpty || !mounted) return;
     final f = picked.first;
+    if (await f.length() > UploadLimit.maxBytes) {
+      if (mounted) UploadLimit.warn(context);
+      return;
+    }
     final fBytes = await f.readAsBytes();
     if (!mounted) return;
     setState(() => _uploading = true);

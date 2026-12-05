@@ -1,3 +1,4 @@
+import '../../core/upload_limit.dart';
 import '../../core/admin_search.dart';
 import '../../core/search_norm.dart';
 import 'dart:typed_data';
@@ -213,6 +214,10 @@ class _LibrarySheetState extends State<_LibrarySheet> {
     final picked = await FilePicker.pickFiles();
     if (picked.isEmpty || !mounted) return;
     final f = picked.first;
+    if (await f.length() > UploadLimit.maxBytes) {
+      if (mounted) UploadLimit.warn(context);
+      return;
+    }
     final fBytes = await f.readAsBytes();
     if (!mounted) return;
     setState(() {
