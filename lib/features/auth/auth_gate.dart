@@ -2,7 +2,10 @@ import '../../core/profile_cache.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/l10n.dart';
 import '../../core/recovery.dart';
+import '../../core/tenant_settings_cache.dart';
+import '../profile/edit_profile_screen.dart';
 import '../home/home_shell.dart';
 import 'account_status_screen.dart';
 import 'login_screen.dart';
@@ -77,10 +80,102 @@ class _ProfileStatusLoader extends StatelessWidget {
           );
         }
         final status = snapshot.data?['status'] as String? ?? 'active';
-        if (status == 'active') return const HomeShell();
+        if (status == 'active') return const _RequiredProfileGate();
         return AccountStatusScreen(
           status: status,
           reason: snapshot.data?['status_reason'] as String?,
+        );
+      },
+    );
+  }
+}
+
+/// S11: when the admin marked profile fields as required and this account has
+/// not filled them, offer the profile form once per app session. Skippable, so
+/// nobody is locked out; any error simply opens the app.
+class _RequiredProfileGate extends StatefulWidget {
+  const _RequiredProfileGate();
+
+  static bool _offered = false;
+
+  @override
+  State<_RequiredProfileGate> createState() => _RequiredProfileGateState();
+}
+
+class _RequiredProfileGateState extends State<_RequiredProfileGate> {
+  late Future<bool> _needs = _check();
+  bool _skipped = false;
+
+  Future<bool> _check() async {
+    if (_RequiredProfileGate._offered) return false;
+    try {
+      final v = await TenantSettingsCache.value('profile_required');
+      final fields = <String>{
+        for (final x in ((v as Map?)?['fields'] as List?) ?? const []) '$x'
+      };
+      if (fields.isEmpty) return false;
+      final c = Supabase.instance.client;
+      final r = await c
+          .from('profiles')
+          .select('phone, birth_date, country, governorate, institution, specialization')
+          .eq('id', c.auth.currentUser!.id)
+          .maybeSingle();
+      if (r == null) return false;
+      final missing = fields.any((f) {
+        if (!r.containsKey(f)) return false;
+        final x = r[f];
+        return x == null || '$x'.trim().isEmpty;
+      });
+      return missing;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<bool>(
+      future: _needs,
+      builder: (context, snap) {
+        if (!snap.hasData) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (!snap.data! || _skipped) return const HomeShell();
+        _RequiredProfileGate._offered = true;
+        final s = S.of(context);
+        return Scaffold(
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(s.t('profile_first_title'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          fontSize: 22, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 12),
+                  Text(s.t('profile_first_body'), textAlign: TextAlign.center),
+                  const SizedBox(height: 24),
+                  FilledButton(
+                    onPressed: () async {
+                      await Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => const EditProfileScreen()));
+                      if (mounted) setState(() => _skipped = true);
+                    },
+                    child: Text(s.t('profile_first_go')),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() => _skipped = true),
+                    child: Text(s.t('skip')),
+                  ),
+                ],
+              ),
+            ),
+          ),
         );
       },
     );
