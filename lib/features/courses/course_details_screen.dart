@@ -575,6 +575,10 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
             stat(Icons.translate, course.language.toUpperCase(),
                 s.t('cd_language')),
             stat(Icons.workspace_premium_outlined, s.t('cd_certificate'), ' '),
+            if (course.hasDiscount)
+              stat(Icons.local_offer_outlined,
+                  '${course.discountPercent!.toStringAsFixed(course.discountPercent! % 1 == 0 ? 0 : 1)}%',
+                  s.t('discount_off')),
           ]),
         ),
         ]),
