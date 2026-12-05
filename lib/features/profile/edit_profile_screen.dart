@@ -83,6 +83,35 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
+  /// Chip picker over a free-text column. The saved value always shows as the
+  /// selected chip (even when it is not one of the options) and only changes
+  /// when a chip is tapped; tapping the selected chip again keeps it.
+  Widget _chips(String label, TextEditingController c, List<String> keys) {
+    final s = S.of(context);
+    final cur = c.text.trim();
+    final opts = [for (final k in keys) s.t(k)];
+    final all = [if (cur.isNotEmpty && !opts.contains(cur)) cur, ...opts];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final o in all)
+              ChoiceChip(
+                label: Text(o),
+                selected: o == cur,
+                onSelected: (_) => setState(() => c.text = o),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
   String? _opt(TextEditingController c) =>
       c.text.trim().isEmpty ? null : c.text.trim();
 
@@ -220,6 +249,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             controller: _institution,
             decoration: InputDecoration(labelText: s.t('institution')),
           ),
+          const SizedBox(height: 16),
+          _chips(s.t('stage_label'), _stage, const [
+            'pf_stage_primary',
+            'pf_stage_prep',
+            'pf_stage_secondary',
+            'pf_stage_university',
+            'pf_stage_postgrad',
+          ]),
+          const SizedBox(height: 16),
+          _chips(s.t('level_label'), _level, const [
+            'pf_level_undergrad',
+            'pf_level_master',
+            'pf_level_doctoral',
+            'pf_level_cert',
+          ]),
           const SizedBox(height: 16),
           TextField(
             controller: _specialization,
