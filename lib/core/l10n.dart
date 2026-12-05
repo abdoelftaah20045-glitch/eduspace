@@ -787,6 +787,7 @@ class S {
     'res_total': {'ar': 'عدد الأسئلة', 'en': 'Total questions', 'fr': 'Total des questions', 'es': 'Total de preguntas', 'de': 'Fragen gesamt'},
     'res_time_taken': {'ar': 'الوقت المستغرق', 'en': 'Time taken', 'fr': 'Temps écoulé', 'es': 'Tiempo empleado', 'de': 'Benötigte Zeit'},
     'res_per_q': {'ar': 'متوسط الوقت للسؤال', 'en': 'Time per question', 'fr': 'Temps par question', 'es': 'Tiempo por pregunta', 'de': 'Zeit pro Frage'},
+    'res_attempted': {'ar': 'تمت الإجابة', 'en': 'Attempted', 'fr': 'Répondues', 'es': 'Respondidas', 'de': 'Beantwortet'},
     'res_accuracy': {'ar': 'الدقة', 'en': 'Accuracy', 'fr': 'Précision', 'es': 'Precisión', 'de': 'Genauigkeit'},
     'res_review': {'ar': 'مراجعة الإجابات', 'en': 'Review answers', 'fr': 'Revoir les réponses', 'es': 'Revisar respuestas', 'de': 'Antworten ansehen'},
     'price': {'ar': 'السعر', 'en': 'Price', 'fr': 'Prix', 'es': 'Precio', 'de': 'Preis'},

@@ -189,6 +189,28 @@ class ExamResultScreen extends StatelessWidget {
                       Expanded(child: Container(height: 12, color: Colors.grey)),
                   ]),
                 ),
+                const SizedBox(height: 12),
+                Row(children: [
+                  for (final e in [
+                    (s.t('res_attempted'), '$attempted', theme.colorScheme.primary),
+                    (s.t('correct_count'), '$correct', const Color(0xFF2E9E5B)),
+                    (s.t('incorrect_count'), '$incorrect', const Color(0xFFE53935)),
+                  ])
+                    Expanded(
+                      child: Column(children: [
+                        Text(e.$2,
+                            style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 18,
+                                color: e.$3)),
+                        Text(e.$1,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                fontSize: 11,
+                                color: theme.colorScheme.onSurfaceVariant)),
+                      ]),
+                    ),
+                ]),
               ]),
             ),
           ),
