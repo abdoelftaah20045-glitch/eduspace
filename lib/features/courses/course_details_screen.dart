@@ -35,7 +35,8 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
   String? _error;
   bool _enrolling = false;
   bool _isFav = false;
-  int _tab = 0;
+  // -1 = automatic: Lessons for an enrolled student, Overview otherwise.
+  int _tab = -1;
   int _members = 0;
   List<String> _avatars = [];
   List<Map<String, dynamic>> _lives = [];
@@ -757,11 +758,53 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
     final ids = keys.where(RemoteUi.visible).toList()
       ..sort((a, b) => RemoteUi.order(a, keys.indexOf(a))
           .compareTo(RemoteUi.order(b, keys.indexOf(b))));
+    const tabParts = <List<String>>[
+      [
+        'course.progress', 'course.stats', 'course.learn', 'course.skills',
+        'course.about', 'course.instructor', 'course.details'
+      ],
+      ['course.syllabus', 'course.schedule'],
+      ['course.reviews'],
+    ];
+    final tab = _tab >= 0 ? _tab : (details.enrolled ? 1 : 0);
+    final tabLabels = [s.t('cd_overview'), s.t('cd_lessons'), s.t('cd_reviews')];
+    final tabBar = Container(
+      decoration: BoxDecoration(
+        border: Border(
+            bottom: BorderSide(color: scheme.outlineVariant.withValues(alpha: .6))),
+      ),
+      child: Row(children: [
+        for (var i = 0; i < tabLabels.length; i++)
+          Expanded(
+            child: InkWell(
+              onTap: () => setState(() => _tab = i),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  border: Border(
+                      bottom: BorderSide(
+                          width: 3,
+                          color: tab == i ? scheme.primary : Colors.transparent)),
+                ),
+                child: Text(tabLabels[i],
+                    style: TextStyle(
+                        fontWeight: tab == i ? FontWeight.w800 : FontWeight.w500,
+                        color: tab == i
+                            ? scheme.primary
+                            : scheme.onSurfaceVariant)),
+              ),
+            ),
+          ),
+      ]),
+    );
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
         ...head,
-        for (final id in ids) ...parts[id]!,
+        tabBar,
+        for (final id in ids)
+          if (tabParts[tab].contains(id)) ...parts[id]!,
       ],
     );
   }
