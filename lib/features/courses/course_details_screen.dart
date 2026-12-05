@@ -545,6 +545,13 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                 Text('$doneCount / ${allLessons.length} ${s.t('lessons')}',
                     style: theme.textTheme.bodySmall),
                 const SizedBox(height: 4),
+                if (details.progress.values.any((p) => p.completedAt != null))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(
+                        '${s.t('cd_last_done')}: ${details.progress.values.map((p) => p.completedAt).whereType<DateTime>().reduce((a, b) => a.isAfter(b) ? a : b).toLocal().toString().substring(0, 10)}',
+                        style: theme.textTheme.bodySmall),
+                  ),
                 Text(s.t('cd_progress_note'),
                     style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant, fontSize: 11)),

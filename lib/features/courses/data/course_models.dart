@@ -315,9 +315,11 @@ class LessonProgress {
     this.positionSeconds = 0,
     this.completed = false,
     this.lastViewedAt,
+    this.completedAt,
   });
 
   final String lessonId;
+  final DateTime? completedAt;
   final int positionSeconds;
   final bool completed;
   final DateTime? lastViewedAt;
@@ -329,6 +331,9 @@ class LessonProgress {
       completed: (m['completed'] as bool?) ?? false,
       lastViewedAt: m['last_viewed_at'] != null
           ? DateTime.tryParse(m['last_viewed_at'] as String)
+          : null,
+      completedAt: m['completed_at'] is String
+          ? DateTime.tryParse(m['completed_at'] as String)
           : null,
     );
   }
