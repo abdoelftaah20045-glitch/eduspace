@@ -218,7 +218,15 @@ class _LivesScreenState extends State<LivesScreen> {
                                         : () async {
                                             try {
                                               await LivesRepository.reserve(l.id);
-                                            } catch (_) {}
+                                            } catch (_) {
+                                              if (mounted) {
+                                                ScaffoldMessenger.of(context)
+                                                    .showSnackBar(SnackBar(
+                                                        content: Text(S
+                                                                .of(context)
+                                                            .t('generic_error'))));
+                                              }
+                                            }
                                             _load();
                                           },
                                 child: Text(canEnter
