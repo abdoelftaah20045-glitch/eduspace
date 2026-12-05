@@ -94,9 +94,10 @@ class _ExamReviewScreenState extends State<ExamReviewScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                       Card(
-                        color: passed
-                            ? const Color(0xFFE8F5E9)
-                            : const Color(0xFFFFEBEE),
+                        color: (passed
+                                ? const Color(0xFF2E9E5B)
+                                : const Color(0xFFE53935))
+                            .withValues(alpha: .14),
                         margin: const EdgeInsets.only(bottom: 14),
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8)),

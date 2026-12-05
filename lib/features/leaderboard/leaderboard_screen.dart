@@ -150,7 +150,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: mine
-                                  ? const Color(0xFFE8F0FF)
+                                  ? const Color(0xFFE8805A).withValues(alpha: .14)
                                   : Theme.of(context).colorScheme.surface,
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(

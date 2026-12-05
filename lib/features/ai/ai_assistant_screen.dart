@@ -182,7 +182,7 @@ class _AiChatPanelState extends State<AiChatPanel> {
       s.t('ai_chip4'),
     ];
     return Material(
-      color: const Color(0xFFF5F8FF),
+      color: Theme.of(context).scaffoldBackgroundColor,
       child: Column(children: [
         Expanded(
           child: _history.isEmpty
@@ -221,8 +221,8 @@ class _AiChatPanelState extends State<AiChatPanel> {
                         for (final c in chips)
                           ActionChip(
                             label: Text(c),
-                            backgroundColor: Colors.white,
-                            side: const BorderSide(color: Color(0xFFD5E0F7)),
+                            backgroundColor: Theme.of(context).colorScheme.surface,
+                            side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
                             onPressed: () => _send(c),
                           ),
                       ],
@@ -261,7 +261,7 @@ class _AiChatPanelState extends State<AiChatPanel> {
                                     Color(0xFF4F46E5)
                                   ])
                                 : null,
-                            color: mine ? null : Colors.white,
+                            color: mine ? null : Theme.of(context).colorScheme.surface,
                             borderRadius: BorderRadius.circular(18),
                             boxShadow: const [
                               BoxShadow(
@@ -304,7 +304,7 @@ class _AiChatPanelState extends State<AiChatPanel> {
                   decoration: InputDecoration(
                     hintText: s.t('ai_hint'),
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: Theme.of(context).colorScheme.surface,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(24),
                       borderSide: BorderSide.none,
@@ -358,7 +358,7 @@ class _TypingState extends State<_Typing> with SingleTickerProviderStateMixin {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-            color: Colors.white, borderRadius: BorderRadius.circular(18)),
+            color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(18)),
         child: AnimatedBuilder(
           animation: _a,
           builder: (_, __) => Row(mainAxisSize: MainAxisSize.min, children: [

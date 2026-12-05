@@ -255,7 +255,7 @@ class _ChapterCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF4D6),
+                color: const Color(0xFFF29900).withValues(alpha: .14),
                 border: Border.all(color: const Color(0xFFF2C94C)),
                 borderRadius: BorderRadius.circular(10),
               ),
