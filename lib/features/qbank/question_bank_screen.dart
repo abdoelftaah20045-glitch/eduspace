@@ -204,6 +204,11 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                       )
                     : ListView(
                         children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                            child: Text('${s.t('qb_total')}: ${shown.length}',
+                                style: theme.textTheme.bodySmall),
+                          ),
                           for (final e in byBank.entries)
                             ExpansionTile(
                               initiallyExpanded: true,

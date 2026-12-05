@@ -313,6 +313,7 @@ class S {
     'quiz_total': {'ar': 'الإجمالي', 'en': 'Total', 'fr': 'Total', 'es': 'Total', 'de': 'Gesamt'},
     'quiz_focus': {'ar': 'ركّز على هذا الباب لتحسين درجتك', 'en': 'Focus on this chapter to improve your score', 'fr': 'Concentrez-vous sur ce chapitre pour améliorer votre note', 'es': 'Concéntrate en este capítulo para mejorar tu nota', 'de': 'Konzentriere dich auf dieses Kapitel, um dein Ergebnis zu verbessern'},
     'qb_title': {'ar': 'بنك أسئلتي', 'en': 'My question bank', 'fr': 'Ma banque de questions', 'es': 'Mi banco de preguntas', 'de': 'Meine Fragensammlung'},
+    'qb_total': {'ar': 'إجمالي الأسئلة', 'en': 'Total questions', 'fr': 'Total des questions', 'es': 'Total de preguntas', 'de': 'Fragen insgesamt'},
     'qb_error': {'ar': 'أسئلة غلط', 'en': 'Error-prone', 'fr': 'Sujettes aux erreurs', 'es': 'Propensas a error', 'de': 'Fehleranfällig'},
     'qb_fav': {'ar': 'المفضلة', 'en': 'Favorites', 'fr': 'Favoris', 'es': 'Favoritos', 'de': 'Favoriten'},
     'qb_notes': {'ar': 'ملاحظات', 'en': 'Notes', 'fr': 'Notes', 'es': 'Notas', 'de': 'Notizen'},
