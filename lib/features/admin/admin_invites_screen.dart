@@ -136,7 +136,9 @@ class _AdminInvitesScreenState extends State<AdminInvitesScreen> {
         ],
       ),
       body: items == null
-          ? const SizedBox.shrink()
+          ? const Center(child: CircularProgressIndicator())
+          : items.isEmpty && !_missing
+              ? Center(child: Text(s.t('no_items')))
           : _missing
               ? Center(
                   child: Padding(
