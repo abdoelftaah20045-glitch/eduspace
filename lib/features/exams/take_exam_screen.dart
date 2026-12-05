@@ -839,14 +839,15 @@ class _ReviewSheet extends StatelessWidget {
                 ?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 10),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
             children: [
               Chip(
                 avatar: const Icon(Icons.check_circle,
                     size: 18, color: Color(0xFF2E9E5B)),
                 label: Text('$answered ${s.t('answered_label')}'),
               ),
-              const SizedBox(width: 8),
               Chip(
                 avatar: const Icon(Icons.radio_button_unchecked,
                     size: 18, color: Color(0xFFF29900)),

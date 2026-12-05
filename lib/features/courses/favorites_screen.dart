@@ -118,7 +118,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         key: ValueKey(c.id),
                         direction: DismissDirection.endToStart,
                         background: Container(
-                          alignment: Alignment.centerRight,
+                          alignment: AlignmentDirectional.centerEnd,
                           padding: const EdgeInsets.symmetric(horizontal: 24),
                           color: Colors.red.withValues(alpha: .15),
                           child: const Icon(Icons.favorite_border),

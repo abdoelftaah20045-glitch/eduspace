@@ -372,7 +372,7 @@ class _AdminAiQuizScreenState extends State<AdminAiQuizScreen> {
         if (courses == null)
           const Center(child: CircularProgressIndicator())
         else ...[
-          Row(children: [
+          Wrap(children: [
             TextButton(
                 onPressed: _running ? null : () => setState(() => _picked.addAll([for (final c in courses) '${c['id']}'])),
                 child: Text(_t('aq_select_all'))),

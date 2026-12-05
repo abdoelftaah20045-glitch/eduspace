@@ -135,11 +135,10 @@ class _ImportsScreenState extends State<ImportsScreen> {
                   else ...[
                     Text(S.of(context).t('im_books_count').replaceAll('{b}', '${_books!['books']}').replaceAll('{r}', '${_books!['review']}')),
                     const SizedBox(height: 8),
-                    Row(children: [
+                    Wrap(spacing: 8, runSpacing: 4, children: [
                       FilledButton(
                           onPressed: () => _bookAction('book_import_start'),
                           child: Text(S.of(context).t('im_all_sources'))),
-                      const SizedBox(width: 8),
                       OutlinedButton(
                           onPressed: () => _bookAction('book_import_pause'),
                           child: Text(s.t('bg_stop'))),

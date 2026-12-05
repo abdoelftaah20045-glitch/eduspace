@@ -109,9 +109,9 @@ class _QuizAnalysisState extends State<QuizAnalysis> {
                 Row(children: [
                   const Icon(Icons.bar_chart, color: Color(0xFFE8805A)),
                   const SizedBox(width: 8),
-                  Text(s.t('quiz_chapter_perf'),
+                  Expanded(child: Text(s.t('quiz_chapter_perf'),
                       style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.bold)),
+                          ?.copyWith(fontWeight: FontWeight.bold))),
                 ]),
                 const SizedBox(height: 14),
                 SizedBox(
@@ -175,9 +175,9 @@ class _QuizAnalysisState extends State<QuizAnalysis> {
         Row(children: [
           const Icon(Icons.list_alt, color: Color(0xFFE8805A)),
           const SizedBox(width: 8),
-          Text(s.t('quiz_detail'),
+          Expanded(child: Text(s.t('quiz_detail'),
               style: theme.textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.bold)),
+                  ?.copyWith(fontWeight: FontWeight.bold))),
         ]),
         const SizedBox(height: 8),
         for (final g in list) _ChapterCard(g: g),
