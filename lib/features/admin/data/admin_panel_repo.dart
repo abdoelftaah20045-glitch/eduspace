@@ -106,11 +106,31 @@ class AdminPanelRepository {
     return rows;
   }
 
+  /// Finds a user id by email so an admin can grant access to someone who is
+  /// not a member yet. Goes through a server helper that returns only the id
+  /// and name, because an admin no longer reads every profile on the platform.
+  /// Falls back to the direct read while the database update is not applied.
   static Future<String?> findUserIdByEmail(String email) async {
+    final target = email.trim();
+    if (target.isEmpty) return null;
+    try {
+      final rows =
+          await _c.rpc('lookup_user_by_email', params: {'p_email': target});
+      if (rows is List) {
+        if (rows.isEmpty) return null;
+        final first = rows.first;
+        if (first is Map && first['id'] != null) {
+          return first['id'].toString();
+        }
+        return null;
+      }
+    } catch (_) {
+      // Helper not deployed yet: use the old read.
+    }
     final row = await _c
         .from('profiles')
         .select('id')
-        .eq('email', email.trim())
+        .eq('email', target)
         .maybeSingle();
     return row?['id'] as String?;
   }
