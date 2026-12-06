@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import '../../core/scoped_cache.dart';
 import '../../core/cached_avatar.dart';
 import '../../core/maintenance.dart';
@@ -364,6 +365,16 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
         );
     final allLessons = [for (final sec in details.sections) ...sec.lessons];
     final doneCount = allLessons.where((l) => l.completed).length;
+    DateTime? lastDone;
+    for (final pr in details.progress.values) {
+      final c = pr.completedAt;
+      if (c != null && (lastDone == null || c.isAfter(lastDone!))) {
+        lastDone = c;
+      }
+    }
+    final String? lastDoneText = lastDone == null
+        ? null
+        : DateFormat('d MMM y', s.locale.languageCode).format(lastDone.toLocal());
     var learn = <String>[
       for (final g in (course.goals ?? '').split(RegExp(r'[\n\u2022;]')))
         if (g.trim().isNotEmpty) g.trim()
@@ -545,11 +556,10 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                 Text('$doneCount / ${allLessons.length} ${s.t('lessons')}',
                     style: theme.textTheme.bodySmall),
                 const SizedBox(height: 4),
-                if (details.progress.values.any((p) => p.completedAt != null))
+                if (lastDoneText != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 4),
-                    child: Text(
-                        '${s.t('cd_last_done')}: ${details.progress.values.map((p) => p.completedAt).whereType<DateTime>().reduce((a, b) => a.isAfter(b) ? a : b).toLocal().toString().substring(0, 10)}',
+                    child: Text('${s.t('cd_last_done')}: $lastDoneText',
                         style: theme.textTheme.bodySmall),
                   ),
                 Text(s.t('cd_progress_note'),

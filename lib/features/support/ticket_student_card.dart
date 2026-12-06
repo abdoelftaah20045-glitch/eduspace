@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -89,7 +90,12 @@ class _TicketStudentCardState extends State<TicketStudentCard> {
       final v = p[e.key];
       if (v == null || '$v'.trim().isEmpty) continue;
       var text = '$v';
-      if (e.key == 'created_at' && text.length >= 10) text = text.substring(0, 10);
+      if (e.key == 'created_at') {
+        final d = DateTime.tryParse(text);
+        if (d != null) {
+          text = DateFormat('d MMM y', s.locale.languageCode).format(d.toLocal());
+        }
+      }
       rows.add((s.t(e.value), text));
     }
     if (_role.isNotEmpty) rows.add((s.t('tk_role'), _role));

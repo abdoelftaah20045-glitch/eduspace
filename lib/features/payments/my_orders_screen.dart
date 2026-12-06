@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'dart:io';
 
 import '../../core/disk_cache.dart';
@@ -139,7 +140,11 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                       final r = rows[i];
                       final course = (r['courses'] is Map) ? '${r['courses']['title']}' : '';
                       final no = '${r['id']}'.substring(0, 8).toUpperCase();
-                      final date = '${r['created_at']}'.split('T').first;
+                      final placed = DateTime.tryParse('${r['created_at']}');
+                      final date = placed == null
+                          ? ''
+                          : DateFormat('d MMM y', S.of(context).locale.languageCode)
+                              .format(placed.toLocal());
                       final note = '${r['admin_note'] ?? ''}';
                       final coupon = '${r['coupon_code'] ?? ''}';
                       final st = _status(context, '${r['status']}');

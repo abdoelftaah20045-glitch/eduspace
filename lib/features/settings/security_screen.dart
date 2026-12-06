@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -40,6 +41,13 @@ class _SecurityScreenState extends State<SecurityScreen> {
     _password.dispose();
     _confirm.dispose();
     super.dispose();
+  }
+
+  /// Last-active time of a session, in the reader's language.
+  String _when(S s, Map<String, dynamic> x) {
+    final d = DateTime.tryParse('${x['updated_at'] ?? x['created_at'] ?? ''}');
+    if (d == null) return '';
+    return DateFormat('d MMM y, HH:mm', s.locale.languageCode).format(d.toLocal());
   }
 
   int get _strength {
@@ -182,7 +190,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
                     overflow: TextOverflow.ellipsis),
                 subtitle: Text(
                     '${x['is_current'] == true ? '${s.t('session_this_device')} · ' : ''}'
-                    '${'${x['updated_at'] ?? x['created_at'] ?? ''}'.split('T').first}'),
+                    '${_when(s, x)}'),
               ),
           ],
         ],
