@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/disk_cache.dart';
 import '../../core/l10n.dart';
+import '../../core/remote_ui.dart';
+import '../../core/scoped_cache.dart';
 import 'data/tenancy_repo.dart';
 
 /// Super admin: delete an organization's data, in guarded steps and three
@@ -304,6 +307,17 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
     try {
       final result =
           await TenancyRepository.wipe(widget.tenantId, _selected.toList());
+      // The wipe changed what every list would show, so drop the device and
+      // in-memory copies. Without this the admin panel keeps showing rows that
+      // no longer exist, which reads as a half-finished delete.
+      try {
+        ScopedCache.clearAll();
+        await DiskCache.clear();
+        await RemoteUi.load();
+      } catch (_) {
+        // The delete already happened; a cache that will not clear is not a
+        // failed delete and must not be reported as one.
+      }
       if (!mounted) return;
       setState(() {
         _busy = false;
