@@ -301,7 +301,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                     color: scheme.primary, fontWeight: FontWeight.w800)),
           ),
         ]),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         Row(children: [
           stat('$_members', s.t('cd_students')),
           stat(
@@ -312,7 +312,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
           stat('${details.totalLessons}', s.t('lessons')),
         ]),
         if (contents.isNotEmpty) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -388,7 +388,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
     Widget stat(IconData i, String top, String bottom) => Expanded(
           child: Column(children: [
             Icon(i, size: 22, color: scheme.primary),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(top,
                 textAlign: TextAlign.center,
                 maxLines: 1,
@@ -459,7 +459,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                       height: 1.2,
                       fontWeight: FontWeight.w800)),
               if ((course.instructorName ?? '').isNotEmpty) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 Row(children: [
                   CachedAvatar(
                     url: course.instructorPhotoUrl,
@@ -530,7 +530,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
         if (details.enrolled)
           Container(
             margin: const EdgeInsets.fromLTRB(4, 16, 4, 0),
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: scheme.outlineVariant),
@@ -552,7 +552,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                   child: LinearProgressIndicator(
                       value: details.percent / 100, minHeight: 8),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Text('$doneCount / ${allLessons.length} ${s.t('lessons')}',
                     style: theme.textTheme.bodySmall),
                 const SizedBox(height: 4),
@@ -604,7 +604,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
           h(s.t('cd_learn')),
           Container(
             margin: const EdgeInsets.symmetric(horizontal: 16),
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: scheme.outlineVariant),
@@ -744,7 +744,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
         Card(
           margin: const EdgeInsets.symmetric(horizontal: 16),
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

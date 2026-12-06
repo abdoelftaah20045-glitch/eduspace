@@ -335,7 +335,7 @@ class _AttemptReviewScreenState extends State<AttemptReviewScreen> {
                         if ((a['questions'] as Map?)?['explanation'] != null &&
                             ((a['questions'] as Map)['explanation'] as String)
                                 .isNotEmpty) ...[
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 8),
                           Text(
                             (a['questions'] as Map)['explanation'] as String,
                             style: Theme.of(context).textTheme.bodySmall,

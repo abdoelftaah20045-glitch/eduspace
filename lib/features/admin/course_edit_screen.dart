@@ -244,7 +244,7 @@ class _CourseEditScreenState extends State<CourseEditScreen> {
                 labelText: s.t('cover_url'),
                 suffixIcon: _uploadingCover
                     ? const Padding(
-                        padding: EdgeInsets.all(10),
+                        padding: EdgeInsets.all(12),
                         child: SizedBox(
                           width: 18,
                           height: 18,

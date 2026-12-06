@@ -514,7 +514,7 @@ class _QuestionCard extends StatelessWidget {
               question.body,
               style: Theme.of(context).textTheme.titleSmall,
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             if (question.type == 'mcq' || question.type == 'true_false')
               Column(
                 children: question.options
@@ -838,7 +838,7 @@ class _ReviewSheet extends StatelessWidget {
                 .titleLarge
                 ?.copyWith(fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 4,

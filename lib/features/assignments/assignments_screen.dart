@@ -321,7 +321,7 @@ class _AssignmentCardState extends State<_AssignmentCard> {
               const SizedBox(height: 8),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.primary.withValues(alpha: .06),
                   borderRadius: BorderRadius.circular(10),

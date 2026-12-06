@@ -73,9 +73,9 @@ class _AdminInsightsState extends State<AdminInsights> {
             Text(s.t('ins_top_courses'),
                 style: TextStyle(
                     fontSize: 17, fontWeight: FontWeight.w800, color: navy)),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Container(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(18),
@@ -125,13 +125,13 @@ class _AdminInsightsState extends State<AdminInsights> {
                   ),
               ]),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
           ],
           if (_recent.isNotEmpty) ...[
             Text(s.t('ins_recent'),
                 style: TextStyle(
                     fontSize: 17, fontWeight: FontWeight.w800, color: navy)),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             for (final r in _recent)
               Container(
                 margin: const EdgeInsets.only(bottom: 8),

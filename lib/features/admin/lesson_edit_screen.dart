@@ -203,7 +203,7 @@ class _LessonEditScreenState extends State<LessonEditScreen> {
                     ? null
                     : _uploading
                         ? const Padding(
-                            padding: EdgeInsets.all(10),
+                            padding: EdgeInsets.all(12),
                             child: SizedBox(
                               width: 18,
                               height: 18,

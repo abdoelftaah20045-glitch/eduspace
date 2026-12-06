@@ -442,12 +442,12 @@ class _YoutubeImportScreenState extends State<YoutubeImportScreen> {
           if (_lists.isNotEmpty) ...[
             if (_importing) ...[
               const LinearProgressIndicator(),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Text(_progress,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
             ],
             SizedBox(
               width: double.infinity,
@@ -472,7 +472,7 @@ class _YoutubeImportScreenState extends State<YoutubeImportScreen> {
               hintText: 'https://www.youtube.com/playlist?list=...',
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           TextField(
             controller: _field,
             decoration: InputDecoration(

@@ -81,7 +81,7 @@ class CategoryChips extends StatelessWidget {
                       : Icon(f == null ? Icons.apps : _fieldIcon(f),
                           color: on ? scheme.onPrimary : scheme.primary),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Text(f ?? s.t('all_label'),
                     maxLines: 2,
                     textAlign: TextAlign.center,
@@ -154,7 +154,7 @@ class FeaturedCourseCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                         fontSize: 12, color: scheme.onSurfaceVariant)),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Row(children: [
                 if ((c.ratingAvg ?? 0) > 0) ...[
                   const Icon(Icons.star_rounded,
@@ -233,7 +233,7 @@ class TopMentors extends StatelessWidget {
                         color: scheme.primary,
                         fontSize: 20)),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Text(e.key,
                   maxLines: 2,
                   textAlign: TextAlign.center,

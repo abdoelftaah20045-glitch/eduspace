@@ -228,7 +228,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
                               '${(rows.where((e) => e.passed).length / rows.length * 100).round()}%',
                               const Color(0xFFF29900)),
                         ]),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 16),
                         for (final r in rows)
                           Container(
                             margin: const EdgeInsets.only(bottom: 10),
@@ -257,7 +257,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
                                               ? const Color(0xFF16A34A)
                                               : const Color(0xFFDC2626))),
                                 ]),
-                                const SizedBox(height: 6),
+                                const SizedBox(height: 8),
                                 ClipRRect(
                                   borderRadius: BorderRadius.circular(6),
                                   child: LinearProgressIndicator(

@@ -144,7 +144,7 @@ class _AdminOnboardingScreenState extends State<AdminOnboardingScreen> {
             Card(
               margin: const EdgeInsets.only(bottom: 10),
               child: Padding(
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(12),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Text(S.of(context).t('ob_slide_n').replaceAll('{n}', '${i + 1}'),

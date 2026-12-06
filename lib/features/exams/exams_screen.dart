@@ -194,7 +194,7 @@ class _ExamCard extends StatelessWidget {
                       errorBuilder: (_, __, ___) => const SizedBox.shrink()),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
             ],
             Row(
               children: [

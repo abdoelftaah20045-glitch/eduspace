@@ -212,7 +212,7 @@ class _AiChatPanelState extends State<AiChatPanel> {
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
                             color: Theme.of(context).colorScheme.onSurface)),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 16),
                     Wrap(
                       alignment: WrapAlignment.center,
                       spacing: 8,

@@ -120,7 +120,7 @@ class _ReviewsSectionState extends State<ReviewsSection> {
                         ],
                       ),
                       if (r.body.isNotEmpty) ...[
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 8),
                         Text(r.body),
                       ],
                       Text(

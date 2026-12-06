@@ -132,12 +132,12 @@ class _AdminOrgSettingsScreenState extends State<AdminOrgSettingsScreen> {
                     ),
                   ),
                 ]),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 TextField(
                   controller: _name,
                   decoration: InputDecoration(labelText: s.t('org_display_name')),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 TextField(
                   controller: _welcome,
                   maxLines: 3,

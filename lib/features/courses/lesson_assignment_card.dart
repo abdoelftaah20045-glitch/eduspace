@@ -246,7 +246,7 @@ class _LessonAssignmentCardState extends State<LessonAssignmentCard> {
       }
       final qs = _questions;
       for (var i = 0; i < qs.length; i++) {
-        children.add(const SizedBox(height: 10));
+        children.add(const SizedBox(height: 12));
         children.add(Text('${i + 1}) ${qs[i]}', style: const TextStyle(fontWeight: FontWeight.w700)));
         children.add(const SizedBox(height: 4));
         children.add(TextField(
@@ -264,7 +264,7 @@ class _LessonAssignmentCardState extends State<LessonAssignmentCard> {
             style: const TextStyle(fontWeight: FontWeight.w700)));
         children.add(Text('${_sub?['text_answer']}', style: const TextStyle(fontSize: 12)));
       }
-      children.add(const SizedBox(height: 10));
+      children.add(const SizedBox(height: 12));
       children.add(FilledButton(
           onPressed: _busy ? null : _submit,
           child: Text(submitted ? s.t('asg_edit_submission') : s.t('asg_hand_in'))));
@@ -272,7 +272,7 @@ class _LessonAssignmentCardState extends State<LessonAssignmentCard> {
     return Card(
       margin: const EdgeInsets.only(top: 8),
       child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children)),
     );
   }

@@ -216,7 +216,7 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
                     ),
                   ]),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 if (_tasks.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(32),

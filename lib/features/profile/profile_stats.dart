@@ -65,7 +65,7 @@ class _ProfileStatsState extends State<ProfileStats> {
             ),
             child: Column(children: [
               Icon(i, color: col),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Text('$v',
                   style: theme.textTheme.titleLarge
                       ?.copyWith(fontWeight: FontWeight.bold)),

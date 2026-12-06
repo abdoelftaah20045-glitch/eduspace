@@ -123,7 +123,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
                   .textTheme
                   .titleMedium
                   ?.copyWith(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           TextField(
             controller: _password,
             obscureText: _hide,

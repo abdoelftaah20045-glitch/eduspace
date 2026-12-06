@@ -110,7 +110,7 @@ class _CoursesStripState extends State<CoursesStrip> {
                                         color: scheme.primaryContainer)),
                           ),
                           Padding(
-                            padding: const EdgeInsets.all(10),
+                            padding: const EdgeInsets.all(12),
                             child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [

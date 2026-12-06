@@ -142,7 +142,7 @@ class _LivesScreenState extends State<LivesScreen> {
                             .then((_) => _load()),
                         child: Container(
                           margin: const EdgeInsets.only(bottom: 10),
-                          padding: const EdgeInsets.all(10),
+                          padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: scheme.surface,
                             borderRadius: BorderRadius.circular(8),

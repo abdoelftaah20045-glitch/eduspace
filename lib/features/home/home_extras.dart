@@ -197,7 +197,7 @@ class _HomeSuggestedExamsState extends State<HomeSuggestedExams> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(Icons.quiz_outlined, color: scheme.primary),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 8),
                       Expanded(
                         child: Text(e.title,
                             maxLines: 3,

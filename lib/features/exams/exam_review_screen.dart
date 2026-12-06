@@ -148,7 +148,7 @@ class _ExamReviewScreenState extends State<ExamReviewScreen> {
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8)),
                       child: Padding(
-                        padding: const EdgeInsets.all(14),
+                        padding: const EdgeInsets.all(16),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -179,7 +179,7 @@ class _ExamReviewScreenState extends State<ExamReviewScreen> {
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 12),
                             Text(
                               '${s.t('your_answer')}: ${given.isEmpty ? s.t('not_answered') : given}',
                               style: TextStyle(color: statusColor),

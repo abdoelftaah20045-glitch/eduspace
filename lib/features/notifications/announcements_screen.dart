@@ -211,7 +211,7 @@ class _AnnDetail extends StatelessWidget {
                   .textTheme
                   .titleLarge
                   ?.copyWith(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(fmt.format(a.at), style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 16),
           SelectableText(a.body, style: Theme.of(context).textTheme.bodyLarge),

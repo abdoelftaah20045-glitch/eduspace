@@ -85,7 +85,7 @@ class _ExamInstructionsScreenState extends State<ExamInstructionsScreen> {
         child: Column(
           children: [
             Icon(icon, color: color),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(value,
                 style: TextStyle(
                     fontWeight: FontWeight.bold, fontSize: 16, color: color)),
@@ -131,7 +131,7 @@ class _ExamInstructionsScreenState extends State<ExamInstructionsScreen> {
                       errorBuilder: (_, __, ___) => const SizedBox.shrink()),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
             ],
             Text(
             exam.title,
@@ -141,11 +141,11 @@ class _ExamInstructionsScreenState extends State<ExamInstructionsScreen> {
                 ?.copyWith(fontWeight: FontWeight.bold),
           ),
           if (exam.description.isNotEmpty) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(exam.description,
                 style: Theme.of(context).textTheme.bodyMedium),
           ],
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           Row(
             children: [
               _stat(
@@ -182,7 +182,7 @@ class _ExamInstructionsScreenState extends State<ExamInstructionsScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           Text(
             s.t('instructions_title'),
             style: Theme.of(context)
@@ -190,7 +190,7 @@ class _ExamInstructionsScreenState extends State<ExamInstructionsScreen> {
                 .titleMedium
                 ?.copyWith(fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           _rule(s, 'rule_timer', Icons.alarm),
           _rule(s, 'rule_no_pause', Icons.pause_circle_outline),
           _rule(s, 'rule_attempts', Icons.replay_circle_filled_outlined),

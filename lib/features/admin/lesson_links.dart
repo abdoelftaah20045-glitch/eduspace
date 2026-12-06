@@ -325,10 +325,10 @@ class _AdminLessonLinksScreenState extends State<AdminLessonLinksScreen> {
           ),
         ]),
         if (_msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_msg)),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             child: Text(S.of(context).t('ll_help')),
           ),
         ),

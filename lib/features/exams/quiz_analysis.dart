@@ -113,7 +113,7 @@ class _QuizAnalysisState extends State<QuizAnalysis> {
                       style: theme.textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.bold))),
                 ]),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 SizedBox(
                   height: 170,
                   child: Row(
@@ -171,7 +171,7 @@ class _QuizAnalysisState extends State<QuizAnalysis> {
             ),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         Row(children: [
           const Icon(Icons.list_alt, color: Color(0xFFE8805A)),
           const SizedBox(width: 8),
@@ -181,7 +181,7 @@ class _QuizAnalysisState extends State<QuizAnalysis> {
         ]),
         const SizedBox(height: 8),
         for (final g in list) _ChapterCard(g: g),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
       ],
     );
   }
@@ -211,7 +211,7 @@ class _ChapterCard extends StatelessWidget {
         );
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: col.withValues(alpha: .07),
         border: Border.all(color: col.withValues(alpha: .35)),
@@ -235,7 +235,7 @@ class _ChapterCard extends StatelessWidget {
                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
             ),
           ]),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           ClipRRect(
             borderRadius: BorderRadius.circular(6),
             child: LinearProgressIndicator(
@@ -244,16 +244,16 @@ class _ChapterCard extends StatelessWidget {
                 color: col,
                 backgroundColor: col.withValues(alpha: .15)),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Row(children: [
             stat(Icons.check_circle, const Color(0xFF2E9E5B), g.correct, s.t('correct_count')),
             stat(Icons.cancel, const Color(0xFFE53935), g.wrong, s.t('incorrect_count')),
             stat(Icons.quiz_outlined, const Color(0xFFE8805A), g.total, s.t('quiz_total')),
           ]),
           if (g.pct < RemoteUi.limit('lvl_excellent', 80)) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Container(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: const Color(0xFFF29900).withValues(alpha: .14),
                 border: Border.all(color: const Color(0xFFF2C94C)),

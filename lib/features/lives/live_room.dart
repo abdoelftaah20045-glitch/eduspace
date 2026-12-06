@@ -139,7 +139,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
                   ? Center(child: Text(s.t('lv_chat_off')))
                   : ListView.builder(
                       controller: _scroll,
-                      padding: const EdgeInsets.all(14),
+                      padding: const EdgeInsets.all(16),
                       itemCount: _items.length,
                       itemBuilder: (_, i) {
                         final m = _items[i];

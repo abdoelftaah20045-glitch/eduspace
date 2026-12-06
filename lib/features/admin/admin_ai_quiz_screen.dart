@@ -100,7 +100,7 @@ class _AdminAiQuizScreenState extends State<AdminAiQuizScreen> {
   Widget _autoCard() {
     final cfg = _cfg;
     if (_autoErr != null) {
-      return Card(child: Padding(padding: const EdgeInsets.all(14), child: Text(_autoErr!)));
+      return Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(_autoErr!)));
     }
     if (cfg == null) return const SizedBox.shrink();
     final p = _prog;
@@ -354,7 +354,7 @@ class _AdminAiQuizScreenState extends State<AdminAiQuizScreen> {
         _autoCard(),
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             child: Text(
                 _t('aq_about')),
           ),

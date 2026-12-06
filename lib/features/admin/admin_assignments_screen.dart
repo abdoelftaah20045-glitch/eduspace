@@ -331,7 +331,7 @@ class _AssignmentSheetState extends State<_AssignmentSheet> {
                   labelText: s.t('attachment_url'),
                   suffixIcon: _uploading
                       ? const Padding(
-                          padding: EdgeInsets.all(10),
+                          padding: EdgeInsets.all(12),
                           child: SizedBox(
                             width: 18,
                             height: 18,

@@ -59,7 +59,7 @@ class _HelpScreenState extends State<HelpScreen> {
               hintText: s.t('help_search'),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           for (final e in items)
             Container(
               margin: const EdgeInsets.only(bottom: 10),

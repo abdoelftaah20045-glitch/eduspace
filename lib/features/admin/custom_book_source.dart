@@ -252,7 +252,7 @@ class _CustomSourceEditorState extends State<CustomSourceEditor> {
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
         children: [
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: Colors.orange.withOpacity(0.12),
               borderRadius: BorderRadius.circular(10),
@@ -271,7 +271,7 @@ class _CustomSourceEditorState extends State<CustomSourceEditor> {
                 decoration: InputDecoration(labelText: f.$2, isDense: true),
               ),
             ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Row(children: [
             OutlinedButton(
                 onPressed: _busy ? null : _runTest,

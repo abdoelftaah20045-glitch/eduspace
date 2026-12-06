@@ -274,7 +274,7 @@ class _BooksShelfScreenState extends State<BooksShelfScreen> {
                     end: Alignment.bottomRight,
                   ),
                 ),
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(16),
                 child: Row(children: [
                   SizedBox(
                       width: 92,
@@ -302,7 +302,7 @@ class _BooksShelfScreenState extends State<BooksShelfScreen> {
                                 fontWeight: FontWeight.w800,
                                 fontSize: 16,
                                 height: 1.25)),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 8),
                         if (b.author.isNotEmpty)
                           Text(b.author,
                               maxLines: 1,
@@ -472,7 +472,7 @@ class _BooksShelfScreenState extends State<BooksShelfScreen> {
                     )
                   else
                     SliverPadding(
-                      padding: const EdgeInsets.all(14),
+                      padding: const EdgeInsets.all(16),
                       sliver: SliverGrid(
                         gridDelegate:
                             const SliverGridDelegateWithMaxCrossAxisExtent(
@@ -522,7 +522,7 @@ class _BookTile extends StatelessWidget {
               child: BookCover(item: book),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(book.title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,

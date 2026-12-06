@@ -153,7 +153,7 @@ class _AdminLessonAssignmentsScreenState extends State<AdminLessonAssignmentsScr
       body: RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16), children: [
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(S.of(context).t('la_default_hours'),
                   style: TextStyle(fontWeight: FontWeight.w700)),
@@ -168,7 +168,7 @@ class _AdminLessonAssignmentsScreenState extends State<AdminLessonAssignmentsScr
                 const SizedBox(width: 12),
                 FilledButton(onPressed: _saveHours, child: Text(S.of(context).t('la_save'))),
               ]),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Text(S.of(context).t('la_override'),
                   style: TextStyle(fontSize: 12)),
             ]),

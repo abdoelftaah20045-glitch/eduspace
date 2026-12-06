@@ -223,7 +223,7 @@ class _HomeBlockState extends State<HomeBlock> {
             ]),
           ),
         ]),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         _coursesBlock(context, {
           'type': 'picked',
           'style': 'row',
@@ -328,7 +328,7 @@ class _HomeBlockState extends State<HomeBlock> {
                       ),
                       child: _tileIcon('${it['icon'] ?? ''}'),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     Text('${it['label'] ?? ''}',
                         maxLines: 2,
                         textAlign: TextAlign.center,

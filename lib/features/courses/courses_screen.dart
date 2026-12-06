@@ -497,7 +497,7 @@ class CourseCard extends StatelessWidget {
             );
           },
           child: Padding(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(12),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -574,7 +574,7 @@ class CourseCard extends StatelessWidget {
                         ].join(' \u00b7 '),
                         style: theme.textTheme.bodySmall,
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 8),
                       if (course.isEnrolled && course.progressPercent != null)
                         Row(children: [
                           Expanded(

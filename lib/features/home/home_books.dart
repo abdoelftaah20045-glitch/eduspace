@@ -193,7 +193,7 @@ class _BooksRowState extends State<_BooksRow> {
                             child: BookCover(item: it),
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 8),
                         Text(it.title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,

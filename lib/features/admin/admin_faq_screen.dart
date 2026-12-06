@@ -71,14 +71,14 @@ class _AdminFaqScreenState extends State<AdminFaqScreen> {
                     controller: q[l],
                     decoration: InputDecoration(
                         labelText: '${s.t('faq_question')} (${l.toUpperCase()})')),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 TextField(
                     controller: a[l],
                     minLines: 1,
                     maxLines: 5,
                     decoration: InputDecoration(
                         labelText: '${s.t('faq_answer')} (${l.toUpperCase()})')),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
               ],
             ]),
           ),

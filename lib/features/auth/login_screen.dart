@@ -95,8 +95,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Center(child: AppLockup(width: 260)),
-                  const SizedBox(height: 10),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   Text(
                     s.t('promo_subtitle'),
                     textAlign: TextAlign.center,

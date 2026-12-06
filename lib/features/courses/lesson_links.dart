@@ -50,13 +50,13 @@ class LessonDescription extends StatelessWidget {
       Text.rich(TextSpan(
           style: DefaultTextStyle.of(context).style, children: spans)),
       if (links.isNotEmpty) ...[
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         Text(S.of(context).t('lesson_video_links'),
             style: Theme.of(context)
                 .textTheme
                 .titleSmall
                 ?.copyWith(fontWeight: FontWeight.w800)),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         for (final u in links)
           InkWell(
             onTap: () => _open(context, u),

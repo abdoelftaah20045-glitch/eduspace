@@ -58,7 +58,7 @@ class _ColorEditorState extends State<_ColorEditor> {
     final hsl = HSLColor.fromColor(c ?? Colors.grey);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(
@@ -67,7 +67,7 @@ class _ColorEditorState extends State<_ColorEditor> {
             if (widget.optional && widget.controller.text.isNotEmpty)
               TextButton(onPressed: () => _set(''), child: Text(S.of(context).t('lk_default'))),
           ]),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final p in _presets)
               GestureDetector(
@@ -220,10 +220,10 @@ class _AdminLookScreenState extends State<AdminLookScreen> {
           _ColorEditor(label: s.t('lk_bg_dark'), controller: _bd, optional: true),
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(s.t('lk_font'), style: const TextStyle(fontWeight: FontWeight.bold)),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   initialValue: _fonts.contains(_font) ? _font : '',
                   isExpanded: true,

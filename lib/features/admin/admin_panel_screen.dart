@@ -428,7 +428,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                     .then((_) => _load()),
                 child: Container(
                   margin: const EdgeInsets.fromLTRB(4, 12, 4, 0),
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: const Color(0xFFFFF3E0),
                     borderRadius: BorderRadius.circular(14),
@@ -637,7 +637,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     return Pressable(
       radius: 18,
       shadowColor: color,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -682,7 +682,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
           ),
           child: Icon(icon, color: Colors.white),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Text(
           value == null ? '...' : '$value',
           style: const TextStyle(

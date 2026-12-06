@@ -294,7 +294,7 @@ class _BulkExamImportScreenState extends State<BulkExamImportScreen> {
         ],
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             child: Text(
                 _t('be_help')),
           ),

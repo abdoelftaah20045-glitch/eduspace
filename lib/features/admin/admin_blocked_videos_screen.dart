@@ -253,10 +253,10 @@ class _AdminBlockedVideosScreenState extends State<AdminBlockedVideosScreen> {
       appBar: AppBar(title: Text(S.of(context).t('bv_title'))),
       body: ListView(padding: const EdgeInsets.all(8), children: [
         FilledButton.tonal(onPressed: _dedupe, child: Text(S.of(context).t('bv_dedupe_all'))),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(S.of(context).t('bv_daily'),
                   style: TextStyle(fontWeight: FontWeight.bold)),

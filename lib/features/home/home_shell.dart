@@ -528,7 +528,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -583,7 +583,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
           child: Icon(icon,
               color: Theme.of(context).colorScheme.primary, size: 24),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Text(label,
             maxLines: 2,
             textAlign: TextAlign.center,
@@ -642,7 +642,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
                               fontSize: 11,
                               letterSpacing: .8,
                               fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 8),
                       Text(item.course.title,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -686,7 +686,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
                   ),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
             ],
       ],
       'home.banner': [
@@ -707,7 +707,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
                         color: Theme.of(context).colorScheme.onSurface)),
               ),
             ]),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
               SizedBox(
                 height: 168,
                 child: ListView.separated(
@@ -782,7 +782,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
                         color: Theme.of(context).colorScheme.onSurface)),
               ),
             ]),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
               CategoryChips(
                 fields: _fields.isNotEmpty
                     ? _fields
@@ -796,7 +796,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
                 selected: _discoverField,
                 onSelect: _pickField,
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               SizedBox(
                 height: 250,
                 child: ListView.separated(
@@ -814,7 +814,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
                       color: Theme.of(context).colorScheme.onSurface)),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               TopMentors(courses: _mentorPool.isNotEmpty ? _mentorPool : _trending),
               const SizedBox(height: 20),
             ],
@@ -926,7 +926,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
                     ),
                   ),
                 ]),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 InkWell(
                   borderRadius: BorderRadius.circular(28),
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(
@@ -958,7 +958,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
               ]),
             ),
             const SizedBox(height: 16),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             if (!_loaded)
               const Padding(
                 padding: EdgeInsets.all(32),
@@ -1112,7 +1112,7 @@ class _AnnouncementBannerState extends State<_AnnouncementBanner> {
                     right: 0,
                     bottom: 0,
                     child: Container(
-                      padding: const EdgeInsets.all(14),
+                      padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         gradient: hasImg
                             ? const LinearGradient(

@@ -197,7 +197,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                           height: 1.3),
                                 ),
                               ),
-                              const SizedBox(height: 14),
+                              const SizedBox(height: 16),
                               Transform.translate(
                                 offset: Offset(0, 36 * d),
                                 child: Text(

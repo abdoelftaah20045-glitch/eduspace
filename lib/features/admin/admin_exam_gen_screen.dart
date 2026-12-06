@@ -260,7 +260,7 @@ class _AdminExamGenScreenState extends State<AdminExamGenScreen> {
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${j['title']}  ·  ${j['mode'] == 'import' ? _t('eg_import') : _t('eg_generate')}', style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           LinearProgressIndicator(value: total > 0 ? (made / total).clamp(0, 1).toDouble() : null),
           const SizedBox(height: 4),
           Text('$made / $total  ·  $stLabel${paused ? _t('eg_paused') : ''}'),

@@ -302,7 +302,7 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(head, style: const TextStyle(fontWeight: FontWeight.w800)),
           ...rows,
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           OutlinedButton(
               onPressed: onClean,
               child: Text(_t('dp_clean_btn'))),

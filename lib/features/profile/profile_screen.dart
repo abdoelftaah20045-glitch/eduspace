@@ -159,7 +159,7 @@ class ProfileScreen extends StatelessWidget {
                         Text(s.t('cd_about'),
                             style: const TextStyle(
                                 fontWeight: FontWeight.w800, fontSize: 15)),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 8),
                         Text(profile!['bio'] as String),
                       ],
                     ),
