@@ -246,6 +246,7 @@ class S {
     'pay_send': {'ar': 'إرسال الطلب', 'en': 'Send request', 'fr': 'Envoyer la demande', 'es': 'Enviar solicitud', 'de': 'Anfrage senden'},
     'pay_need_receipt': {'ar': 'ارفع إيصال الدفع الأول', 'en': 'Attach the payment receipt first', 'fr': 'Joignez d abord le reçu', 'es': 'Adjunta primero el recibo', 'de': 'Bitte zuerst den Beleg anhängen'},
     'pay_sent': {'ar': 'تم إرسال الطلب. هيراجعه الأدمن.', 'en': 'Request sent. An admin will review it.', 'fr': 'Demande envoyée.', 'es': 'Solicitud enviada.', 'de': 'Anfrage gesendet.'},
+    'pay_still_pending': {'ar': 'الطلب لسه معلّق زي ما هو.', 'en': 'The request is still pending as it was.', 'fr': "La demande est toujours en attente, comme avant.", 'es': 'La solicitud sigue pendiente, como estaba.', 'de': 'Die Anfrage ist weiterhin offen wie zuvor.'},
     'pay_sql_needed': {'ar': 'تعذر الإرسال. تأكد من تشغيل SQL الجزء 12.', 'en': 'Could not send. Make sure SQL part 12 was run.', 'fr': 'Échec. Exécutez la partie SQL 12.', 'es': 'Error. Ejecuta la parte SQL 12.', 'de': 'Fehler. SQL Teil 12 ausführen.'},
     'pay_status_pending': {'ar': 'طلبك قيد المراجعة', 'en': 'Your request is under review', 'fr': 'Demande en cours', 'es': 'Solicitud en revisión', 'de': 'Anfrage wird geprüft'},
     'pay_status_approved': {'ar': 'تم قبول طلبك', 'en': 'Your request was approved', 'fr': 'Demande approuvée', 'es': 'Solicitud aprobada', 'de': 'Anfrage genehmigt'},

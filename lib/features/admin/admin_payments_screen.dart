@@ -6,6 +6,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/attachment_viewer.dart';
 import '../../core/l10n.dart';
 import '../../core/tenant.dart';
+import '../tenancy/data/tenancy_repo.dart';
+import '../tenancy/limit_messages.dart';
 import 'data/admin_cache.dart';
 
 SupabaseClient get _c => Supabase.instance.client;
@@ -154,9 +156,13 @@ class _RequestsTabState extends State<_RequestsTab> {
     } catch (e) {
       if (mounted) {
         final t = '$e'.replaceAll('\n', ' ');
+        final hitLimit = TenancyRepository.limitKind(e).isNotEmpty;
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(
-                '${s.t('generic_error')} ${t.length > 120 ? t.substring(0, 120) : t}')));
+            content: Text(hitLimit
+                // The approval rolled back with the enrollment, so the request
+                // is still pending. Say that instead of leaving it ambiguous.
+                ? '${limitOrGeneric(context, e)} ${s.t('pay_still_pending')}'
+                : '${s.t('generic_error')} ${t.length > 120 ? t.substring(0, 120) : t}')));
       }
     } finally {
       note.dispose();
