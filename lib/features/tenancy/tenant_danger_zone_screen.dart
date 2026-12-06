@@ -164,7 +164,7 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
   /// is super-admin only, so read policies cannot quietly drop rows, and the
   /// children the database deletes by cascade (answers, options, sections,
   /// lessons, submissions, ticket replies, attendance) are in the file too.
-  Future<void> _buildCsv() async {
+  Future<String> _buildCsv() async {
     // One server call per scope. A single call over everything can hit the
     // server's statement timeout, and then nothing is exported at all, so the
     // delete stays locked with no way forward. Per scope keeps each call
@@ -244,7 +244,7 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/deki_export_${widget.tenantId}.csv');
     await file.writeAsString(sb.toString());
-    await Share.shareXFiles([XFile(file.path)]);
+    return file.path;
   }
 
   /// Every row of one table, page by page when the database has part91b, so a
@@ -275,6 +275,18 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
     return rows;
   }
 
+  /// Fresh server counts, taken as the export starts. The comparison has to be
+  /// against this moment: rows keep being created while the export runs, and an
+  /// older count would make a complete export look short.
+  Future<void> _refreshCounts() async {
+    try {
+      final counts = await TenancyRepository.wipeCounts(widget.tenantId);
+      if (counts != null && mounted) setState(() => _counts = counts);
+    } catch (_) {
+      // A count that cannot be refreshed is not a reason to stop the export.
+    }
+  }
+
   Future<void> _export() async {
     final s = S.of(context);
     if (_selected.isEmpty) {
@@ -283,21 +295,25 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
     }
     setState(() => _busy = true);
     try {
-      await _buildCsv();
+      await _refreshCounts();
+      final path = await _buildCsv();
       if (!mounted) return;
-      if (_exportShortfall.isNotEmpty) {
-        setState(() {
-          _exported = false;
-          _busy = false;
-        });
-        _snack('${s.t('dz_export_incomplete')} ${_exportShortfall.join(', ')}');
-        return;
-      }
+      // The file is written, so the delete is unlocked from here on. Sharing is
+      // a separate step: a share sheet that hangs or fails must not leave the
+      // screen stuck in "exporting" with the delete locked.
+      final shortfall = _exportShortfall;
       setState(() {
-        _exported = true;
         _busy = false;
+        _exported = true;
       });
-      _snack(s.t('dz_exported'));
+      _snack(shortfall.isEmpty
+          ? s.t('dz_exported')
+          : '${s.t('dz_export_incomplete')} ${shortfall.join(', ')}');
+      try {
+        await Share.shareXFiles([XFile(path)]);
+      } catch (_) {
+        // Written and saved; a failed share does not undo the export.
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
