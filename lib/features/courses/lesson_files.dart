@@ -1,4 +1,6 @@
 import '../../core/upload_limit.dart';
+import '../tenancy/data/tenancy_repo.dart';
+import '../tenancy/limit_messages.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -48,7 +50,6 @@ class _LessonFilesState extends State<LessonFiles> {
   }
 
   Future<void> _add() async {
-    final s = S.of(context);
     final picked = await FilePicker.pickFiles();
     if (picked.isEmpty || !mounted) return;
     final f = picked.first;
@@ -63,17 +64,27 @@ class _LessonFilesState extends State<LessonFiles> {
       final path =
           '${TenantContext.id}/lesson-files/${DateTime.now().millisecondsSinceEpoch}_$safe';
       await _c.storage.from('course-media').uploadBinary(path, bytes);
-      await _c.from('lesson_files').insert({
-        'tenant_id': TenantContext.id,
-        'lesson_id': widget.lessonId,
-        'name': f.name,
-        'file_url': 'storage://course-media/$path',
-      });
+      Future<void> insertRow({required bool withSize}) =>
+          _c.from('lesson_files').insert({
+            'tenant_id': TenantContext.id,
+            'lesson_id': widget.lessonId,
+            'name': f.name,
+            'file_url': 'storage://course-media/$path',
+            // Counted against the organization's storage limit (part85). Until
+            // that column exists the row is still saved, just uncounted.
+            if (withSize) 'size_bytes': bytes.length,
+          });
+      try {
+        await insertRow(withSize: true);
+      } catch (e) {
+        if (!TenancyRepository.isMissingSchema(e)) rethrow;
+        await insertRow(withSize: false);
+      }
       await _load();
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(s.t('pay_sql_needed'))));
+            .showSnackBar(SnackBar(content: Text(limitOrGeneric(context, e))));
       }
     }
     if (mounted) setState(() => _busy = false);
