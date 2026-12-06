@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/l10n.dart';
 import 'data/tenancy_repo.dart';
+import 'all_users_screen.dart';
 import 'saas_billing_screen.dart';
 import 'tenant_danger_zone_screen.dart';
 import 'tenant_members_screen.dart';
@@ -120,6 +121,12 @@ class _SuperAdminScreenState extends State<SuperAdminScreen> {
       appBar: AppBar(
         title: Text(s.t('super_admin_panel')),
         actions: [
+          IconButton(
+            tooltip: s.t('all_users_label'),
+            icon: const Icon(Icons.people),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => const AllUsersScreen())),
+          ),
           TextButton(
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => const SaasBillingScreen())),

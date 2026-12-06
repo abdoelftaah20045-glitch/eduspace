@@ -304,4 +304,33 @@ class TenancyRepository {
         .eq('user_id', userId)
         .eq('role_id', roleId);
   }
+
+  /// Super admin: every profile on the platform, newest first.
+  static Future<List<Map<String, dynamic>>> fetchAllProfiles(
+      {String query = '', int limit = 200}) async {
+    var q = _c
+        .from('profiles')
+        .select('id, full_name, email, phone, status, country, created_at');
+    final term = query.trim().replaceAll(RegExp(r'[(),]'), ' ');
+    if (term.isNotEmpty) {
+      q = q.or('full_name.ilike.%$term%,email.ilike.%$term%');
+    }
+    return q.order('created_at', ascending: false).limit(limit);
+  }
+
+  /// Organizations each of these users belongs to, keyed by user id.
+  static Future<Map<String, List<Map<String, dynamic>>>> fetchMembershipsFor(
+      List<String> userIds) async {
+    if (userIds.isEmpty) return {};
+    final rows = await _c
+        .from('tenant_memberships')
+        .select('user_id, status, joined_at, tenants(name, slug)')
+        .inFilter('user_id', userIds);
+    final out = <String, List<Map<String, dynamic>>>{};
+    for (final r in rows) {
+      final m = Map<String, dynamic>.from(r);
+      (out[m['user_id'] as String] ??= []).add(m);
+    }
+    return out;
+  }
 }
