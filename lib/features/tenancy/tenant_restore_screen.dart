@@ -154,8 +154,10 @@ class _TenantRestoreScreenState extends State<TenantRestoreScreen> {
   }
 
   /// One table, a few hundred rows per call. The batch is bounded by bytes as
-  /// well as rows: a lesson body can be very long, and a chunk of long bodies
-  /// would hit the same request limit the export hit.
+  /// well as rows (300 rows or 600 KB, whichever comes first): a lesson body can
+  /// be very long, and a chunk of long bodies would hit the request limit the
+  /// export hit. If a chunk is still too big, it is halved and sent again rather
+  /// than lost.
   Future<Map<String, dynamic>> _importSection(
       String table, ExportSection sec) async {
     var restored = 0;
@@ -164,23 +166,45 @@ class _TenantRestoreScreenState extends State<TenantRestoreScreen> {
     var batch = <Map<String, dynamic>>[];
     var bytes = 0;
 
+    Future<void> send(List<Map<String, dynamic>> rows) async {
+      if (rows.isEmpty) return;
+      try {
+        final res = await TenancyRepository.restoreTable(
+            widget.tenantId, table, rows);
+        restored += (res['restored'] as num?)?.toInt() ?? 0;
+        skipped += (res['skipped'] as num?)?.toInt() ?? 0;
+        final errs = res['errors'];
+        if (errs is List) {
+          for (final e in errs) {
+            if (e is Map && reasons.length < 5) {
+              reasons.add('${e['row']}: ${e['error']}');
+            }
+          }
+        }
+      } catch (e) {
+        // A request that is too big for the gateway fails whole, not row by
+        // row. Halving it and sending the halves turns that into a few more
+        // calls instead of a table that cannot be restored at all. The server
+        // call is one transaction and the import is idempotent, so a half that
+        // was already written is only written again.
+        if (TenancyRepository.isMissingSchema(e)) rethrow;
+        if (rows.length <= 1) {
+          skipped += 1;
+          if (reasons.length < 5) reasons.add('$e');
+          return;
+        }
+        final mid = rows.length ~/ 2;
+        await send(rows.sublist(0, mid));
+        await send(rows.sublist(mid));
+      }
+    }
+
     Future<void> flush() async {
       if (batch.isEmpty) return;
       final sent = batch;
       batch = <Map<String, dynamic>>[];
       bytes = 0;
-      final res =
-          await TenancyRepository.restoreTable(widget.tenantId, table, sent);
-      restored += (res['restored'] as num?)?.toInt() ?? 0;
-      skipped += (res['skipped'] as num?)?.toInt() ?? 0;
-      final errs = res['errors'];
-      if (errs is List) {
-        for (final e in errs) {
-          if (e is Map && reasons.length < 5) {
-            reasons.add('${e['row']}: ${e['error']}');
-          }
-        }
-      }
+      await send(sent);
     }
 
     final lines = File(sec.path)
@@ -193,7 +217,7 @@ class _TenantRestoreScreenState extends State<TenantRestoreScreen> {
       if (obj is! Map) continue;
       batch.add(Map<String, dynamic>.from(obj));
       bytes += line.length + 1;
-      if (batch.length >= 300 || bytes >= 1200000) await flush();
+      if (batch.length >= 300 || bytes >= 600000) await flush();
       if (!mounted) break;
     }
     await flush();
