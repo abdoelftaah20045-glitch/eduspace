@@ -239,13 +239,43 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
       tables = null;
     }
     if (tables != null) {
-      for (final table in tables) {
-        try {
-          data[table] = await _exportTableRows(table);
-        } catch (e) {
-          _failedScope = table;
-          rethrow;
+      // Tables do not depend on each other, so they are fetched at the same
+      // time, each still walking its own pages in order. The export then waits
+      // for the biggest table instead of for every table added up, which is
+      // most of the wall time on a large organization. Four at a time keeps the
+      // database and the gateway well inside the limits the sequential version
+      // was already staying under, and the page size does not change.
+      const parallel = 4;
+      final queue = List<String>.from(tables);
+      final fetched = <String, dynamic>{};
+      Object? failure;
+      String? failedTable;
+      Future<void> worker() async {
+        while (queue.isNotEmpty && failure == null) {
+          final table = queue.removeAt(0);
+          try {
+            fetched[table] = await _exportTableRows(table);
+          } catch (e) {
+            if (failure == null) {
+              failure = e;
+              failedTable = table;
+            }
+            return;
+          }
         }
+      }
+
+      await Future.wait([for (var i = 0; i < parallel; i++) worker()]);
+      final Object? failed = failure;
+      if (failed != null) {
+        _failedScope = failedTable;
+        throw failed;
+      }
+      // Written in the server's table order, so the same data always produces
+      // the same file.
+      for (final table in tables) {
+        final rows = fetched[table];
+        if (rows != null) data[table] = rows;
       }
     } else {
       for (final scope in _selected.toList()) {
