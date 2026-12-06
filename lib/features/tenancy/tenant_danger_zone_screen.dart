@@ -64,6 +64,7 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
   Map<String, dynamic>? _counts;
   bool _loading = true;
   bool _notSetUp = false;
+  bool _failed = false;
   final Set<String> _selected = {};
   bool _exported = false;
   bool _busy = false;
@@ -75,14 +76,25 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
-    final counts = await TenancyRepository.wipeCounts(widget.tenantId);
-    if (!mounted) return;
     setState(() {
-      _counts = counts;
-      _notSetUp = counts == null;
-      _loading = false;
+      _loading = true;
+      _failed = false;
     });
+    try {
+      final counts = await TenancyRepository.wipeCounts(widget.tenantId);
+      if (!mounted) return;
+      setState(() {
+        _counts = counts;
+        _notSetUp = counts == null;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _failed = true;
+        _loading = false;
+      });
+    }
   }
 
   int _sum(List<String> keys) {
@@ -393,7 +405,22 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
       appBar: AppBar(title: Text(s.t('dz_title'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : _notSetUp
+          : _failed
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(s.t('generic_error'), textAlign: TextAlign.center),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                            onPressed: _load, child: Text(s.t('retry'))),
+                      ],
+                    ),
+                  ),
+                )
+              : _notSetUp
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/l10n.dart';
+import 'data/tenancy_repo.dart';
 
 /// Super admin: platform plans and SaaS invoices for organizations.
 /// Needs the part75 tables; until then it says "not set up yet".
@@ -18,6 +19,7 @@ class _SaasBillingScreenState extends State<SaasBillingScreen> {
   List<Map<String, dynamic>>? _invoices;
   List<Map<String, dynamic>> _tenants = const [];
   bool _missing = false;
+  bool _failed = false;
 
   @override
   void initState() {
@@ -40,15 +42,17 @@ class _SaasBillingScreenState extends State<SaasBillingScreen> {
         _invoices = List<Map<String, dynamic>>.from(i as List);
         _tenants = List<Map<String, dynamic>>.from(t as List);
         _missing = false;
+        _failed = false;
       });
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _plans ??= const [];
-          _invoices ??= const [];
-          _missing = true;
-        });
-      }
+    } catch (e) {
+      if (!mounted) return;
+      final missing = TenancyRepository.isMissingSchema(e);
+      setState(() {
+        _plans ??= const [];
+        _invoices ??= const [];
+        _missing = missing;
+        _failed = !missing;
+      });
     }
   }
 
@@ -203,6 +207,22 @@ class _SaasBillingScreenState extends State<SaasBillingScreen> {
         ),
         body: _plans == null
             ? const Center(child: CircularProgressIndicator())
+            : _failed
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(s.t('generic_error'),
+                              textAlign: TextAlign.center),
+                          const SizedBox(height: 12),
+                          FilledButton(
+                              onPressed: _load, child: Text(s.t('retry'))),
+                        ],
+                      ),
+                    ),
+                  )
             : _missing
                 ? Center(
                     child: Padding(

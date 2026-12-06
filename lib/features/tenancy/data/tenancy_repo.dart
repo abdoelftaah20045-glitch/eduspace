@@ -141,16 +141,32 @@ class TenancyRepository {
 
   // ---------- danger zone (part81) ----------
 
-  /// How much of each thing this tenant has. Null when part81 is not run yet
-  /// or the caller is not a platform super admin.
+  /// True when the server answered that the object does not exist, which is
+  /// what an un-run SQL file looks like. Anything else (network, permission) is
+  /// a real failure and must not be reported as "not set up yet".
+  static bool isMissingSchema(Object error) {
+    final t = error.toString();
+    return t.contains('PGRST202') ||
+        t.contains('PGRST205') ||
+        t.contains('42P01') ||
+        t.contains('42883') ||
+        t.contains('does not exist') ||
+        t.contains('schema cache') ||
+        t.contains('Could not find the function') ||
+        t.contains('Could not find the table');
+  }
+
+  /// How much of each thing this tenant has. Null only when part81 has not been
+  /// run yet; a real failure is thrown so the screen can offer a retry.
   static Future<Map<String, dynamic>?> wipeCounts(String tenantId) async {
     try {
       final result = await _c
           .rpc('tenant_wipe_counts', params: {'p_tenant': tenantId});
       if (result is Map) return Map<String, dynamic>.from(result);
       return null;
-    } catch (_) {
-      return null;
+    } catch (e) {
+      if (isMissingSchema(e)) return null;
+      rethrow;
     }
   }
 
