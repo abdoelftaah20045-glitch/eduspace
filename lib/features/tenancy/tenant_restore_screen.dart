@@ -125,6 +125,16 @@ class _TenantRestoreScreenState extends State<TenantRestoreScreen> {
       try {
         _results[table] = await _importSection(table, sec);
       } catch (e) {
+        if (TenancyRepository.isMissingSchema(e)) {
+          // The server function is not there yet. Say that, instead of
+          // reporting every table as a skipped failure.
+          if (!mounted) return;
+          setState(() {
+            _busy = false;
+            _error = s.t('dz_not_set_up');
+          });
+          return;
+        }
         _results[table] = <String, dynamic>{
           'restored': 0,
           'skipped': sec.parsed,
