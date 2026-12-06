@@ -264,7 +264,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
     DateTime? lastDone;
     for (final pr in details.progress.values) {
       final c = pr.completedAt;
-      if (c != null && (lastDone == null || c.isAfter(lastDone!))) {
+      if (c != null && (lastDone == null || c.isAfter(lastDone))) {
         lastDone = c;
       }
     }

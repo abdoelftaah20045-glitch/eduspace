@@ -360,7 +360,7 @@ class _AssignmentCardState extends State<_AssignmentCard> {
                       Text(_fileName!, style: theme.textTheme.bodySmall)
                     else if (sub?.filePath != null)
                       TextButton.icon(
-                        onPressed: () => _openFile(sub!.filePath!),
+                        onPressed: () => _openFile(sub.filePath!),
                         icon: const Icon(Icons.insert_drive_file_outlined,
                             size: 18),
                         label: Text(sub!.filePath!.split('/').last),

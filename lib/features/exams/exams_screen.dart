@@ -43,7 +43,7 @@ class _ExamsScreenState extends State<ExamsScreen> {
       for (final e in items)
         if (matchesSearch(_q, [e.title, e.description]) ||
             (cross.length > 1 &&
-                cross.any(normSearch('${e.title} ${e.description ?? ''}').contains)))
+                cross.any(normSearch('${e.title} ${e.description}').contains)))
           e
     ];
   }

@@ -223,10 +223,6 @@ class CoursesRepository {
     }).toList());
   }
 
-  static String? _adminFor;
-  static bool _adminVal = false;
-
-
   /// Merges favorites and rating stats into courses.
   static Future<List<Course>> _mergeSocial(List<Course> courses) async {
     if (courses.isEmpty) return courses;

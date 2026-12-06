@@ -140,8 +140,7 @@ class _TenantMembersScreenState extends State<TenantMembersScreen> {
         onRefresh: _load,
         child: members == null
             ? const Center(child: CircularProgressIndicator())
-            : true
-                ? ListView.builder(
+            : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(4, 16, 4, 90),
                     itemCount: members.length + (_inviteCode == null ? 0 : 1) + (members.isEmpty ? 1 : 0),
                     itemBuilder: (context, i) {
@@ -183,8 +182,7 @@ class _TenantMembersScreenState extends State<TenantMembersScreen> {
                       final m = members[mi];
                       return _memberCard(context, s, m);
                     },
-                  )
-                : const SizedBox.shrink(),
+                  ),
       ),
     );
   }

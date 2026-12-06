@@ -26,7 +26,6 @@ class _LessonAssignmentCardState extends State<LessonAssignmentCard> {
   Map<String, dynamic>? _sub;
   DateTime? _due;
   DateTime? _started;
-  int _hours = 24;
   bool _allowLate = false;
   bool _busy = false;
   List<TextEditingController> _ctrls = [];

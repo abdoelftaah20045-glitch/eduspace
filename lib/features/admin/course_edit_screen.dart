@@ -114,8 +114,6 @@ class _CourseEditScreenState extends State<CourseEditScreen> {
     'archived',
     'unavailable'
   ];
-  static const _currencies = ['EGP', 'USD', 'EUR', 'SAR'];
-
   @override
   void dispose() {
     _title.dispose();

@@ -256,7 +256,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
       if (cross.length <= 1) return false;
       // An Arabic subject word also finds the English one, and vice versa.
       final hay = normSearch('${c.title} ${c.instructorName ?? ''} '
-          '${c.field ?? ''} ${c.description ?? ''}');
+          '${c.field ?? ''} ${c.description}');
       return cross.any(hay.contains);
     }
 

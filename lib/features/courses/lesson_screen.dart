@@ -575,7 +575,6 @@ class _VideoLessonState extends State<_VideoLesson> {
   bool _ready = false;
   bool _failed = false;
   Timer? _saveTimer;
-  bool _reportedDone = false;
 
   @override
   void initState() {
