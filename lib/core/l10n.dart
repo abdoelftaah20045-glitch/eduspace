@@ -90,6 +90,8 @@ class S {
     'rule_no_pause': {'ar': 'لا يمكن إيقاف الامتحان مؤقتًا بعد البدء', 'en': 'The exam cannot be paused once started', 'fr': 'L\u2019examen ne peut pas \u00eatre mis en pause', 'es': 'El examen no se puede pausar una vez iniciado', 'de': 'Die Pr\u00fcfung kann nicht pausiert werden'},
     'rule_attempts': {'ar': 'كل محاولة تُحسب من رصيد محاولاتك', 'en': 'Every start counts toward your attempts', 'fr': 'Chaque d\u00e9part compte dans vos tentatives', 'es': 'Cada inicio cuenta como un intento', 'de': 'Jeder Start z\u00e4hlt als Versuch'},
     'agree_start': {'ar': 'فهمت، ابدأ الامتحان', 'en': 'Got it, start the exam', 'fr': 'Compris, commencer', 'es': 'Entendido, comenzar', 'de': 'Verstanden, starten'},
+    'qb_qs': {'ar': 'سؤال', 'en': 'questions', 'fr': 'questions', 'es': 'preguntas', 'de': 'Fragen'},
+    'about_update_no': {'ar': 'تحديث رقم', 'en': 'Update', 'fr': 'Mise à jour', 'es': 'Actualización', 'de': 'Update'},
     'questions_label': {'ar': 'الأسئلة', 'en': 'Questions', 'fr': 'Questions', 'es': 'Preguntas', 'de': 'Fragen'},
     'total_points': {'ar': 'إجمالي الدرجات', 'en': 'Total points', 'fr': 'Points totaux', 'es': 'Puntos totales', 'de': 'Gesamtpunkte'},
     'pass_mark': {'ar': 'درجة النجاح', 'en': 'Pass mark', 'fr': 'Note de r\u00e9ussite', 'es': 'Nota de aprobaci\u00f3n', 'de': 'Bestehensgrenze'},

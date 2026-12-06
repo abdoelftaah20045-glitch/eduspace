@@ -215,7 +215,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                               title: Text(e.key != null && _banks[e.key] != null
                                   ? _banks[e.key]!
                                   : s.t('quiz_general')),
-                              trailing: Text('${e.value.length}Qs',
+                              trailing: Text('${e.value.length} ${s.t('qb_qs')}',
                                   style: theme.textTheme.bodySmall),
                               children: [
                                 for (final q in e.value)
