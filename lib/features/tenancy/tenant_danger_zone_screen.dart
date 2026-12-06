@@ -11,6 +11,7 @@ import '../../core/l10n.dart';
 import '../../core/remote_ui.dart';
 import '../../core/scoped_cache.dart';
 import 'data/tenancy_repo.dart';
+import 'tenant_restore_screen.dart';
 
 /// Super admin: delete an organization's data, in guarded steps and three
 /// levels of blast radius.
@@ -490,6 +491,16 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
     }
   }
 
+  /// The other half of the danger zone: put an export file back.
+  void _openRestore() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => TenantRestoreScreen(
+        tenantId: widget.tenantId,
+        tenantName: widget.tenantName,
+      ),
+    ));
+  }
+
   String _tableLabel(String table) {
     switch (table) {
       case 'courses':
@@ -636,6 +647,12 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
                       onPressed: _busy ? null : _export,
                       icon: const Icon(Icons.download),
                       label: Text(s.t('dz_export')),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : _openRestore,
+                      icon: const Icon(Icons.upload_file),
+                      label: Text(s.t('dz_restore')),
                     ),
                     const SizedBox(height: 8),
                     Text(

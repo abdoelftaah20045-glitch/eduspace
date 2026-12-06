@@ -221,6 +221,21 @@ class TenancyRepository {
     return const [];
   }
 
+  /// Puts one chunk of one table back from an export file (part92). The server
+  /// decides what is safe: it checks super admin, refuses a table outside its
+  /// list, forces the tenant, keeps ids, and updates instead of duplicating.
+  /// Returns restored, skipped and the reasons for the skipped rows.
+  static Future<Map<String, dynamic>> restoreTable(
+      String tenantId, String table, List<Map<String, dynamic>> rows) async {
+    final result = await _c.rpc('tenant_restore', params: {
+      'p_tenant': tenantId,
+      'p_table': table,
+      'p_rows': rows,
+    });
+    if (result is Map) return Map<String, dynamic>.from(result);
+    return const {};
+  }
+
   /// Deletes the chosen scopes. Returns per-table deleted counts, or null when
   /// the call failed (the caller shows the error).
   static Future<Map<String, dynamic>?> wipe(
