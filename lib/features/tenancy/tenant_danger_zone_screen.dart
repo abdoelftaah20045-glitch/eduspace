@@ -150,6 +150,9 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
   /// Tables the export could not read in full, so the delete stays locked.
   List<String> _exportShortfall = const [];
 
+  /// The scope whose export call failed, so the message can name it.
+  String? _failedScope;
+
   /// Which count in the server's numbers belongs to one exported table.
   static const _countKeyForTable = <String, String>{
     'tenant_memberships': 'members',
@@ -162,8 +165,26 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
   /// children the database deletes by cascade (answers, options, sections,
   /// lessons, submissions, ticket replies, attendance) are in the file too.
   Future<void> _buildCsv() async {
-    final data =
-        await TenancyRepository.exportData(widget.tenantId, _selected.toList());
+    // One server call per scope. A single call over everything can hit the
+    // server's statement timeout, and then nothing is exported at all, so the
+    // delete stays locked with no way forward. Per scope keeps each call
+    // small and lets a failure name the part that failed.
+    final data = <String, dynamic>{};
+    _failedScope = null;
+    for (final scope in _selected.toList()) {
+      try {
+        final one =
+            await TenancyRepository.exportData(widget.tenantId, [scope]);
+        for (final e in one.entries) {
+          // First scope wins: two scopes can cover the same table (members and
+          // reset both include memberships), and appending would duplicate it.
+          data.putIfAbsent(e.key, () => e.value);
+        }
+      } catch (e) {
+        _failedScope = scope;
+        rethrow;
+      }
+    }
     final sb = StringBuffer();
     sb.writeln('# Deki export - ${widget.tenantName} (${widget.tenantId})');
     sb.writeln('# ${DateTime.now().toUtc().toIso8601String()}');
@@ -228,9 +249,13 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
+      final scope = _failedScope;
       _snack(TenancyRepository.isMissingSchema(e)
           ? s.t('dz_export_sql')
-          : '${s.t('dz_export_failed')} (${_short(e)})');
+          : scope == null
+              ? '${s.t('dz_export_failed')} (${_short(e)})'
+              : '${s.t('dz_export_failed')} '
+                  '(${s.t(_tableLabel(scope))}) ${_short(e)}');
     }
   }
 
@@ -366,6 +391,12 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
         return 'dz_certificates';
       case 'members':
         return 'dz_members';
+      case 'reset':
+        return 'dz_reset';
+      case 'factory':
+        return 'dz_factory';
+      case 'everything':
+        return 'dz_everything';
     }
     return table;
   }
