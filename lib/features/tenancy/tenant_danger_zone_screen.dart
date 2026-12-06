@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/l10n.dart';
 import 'data/tenancy_repo.dart';
@@ -31,8 +30,6 @@ class TenantDangerZoneScreen extends StatefulWidget {
 }
 
 class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
-  static SupabaseClient get _c => Supabase.instance.client;
-
   /// scope -> (label key, tables it counts and deletes)
   static const _contentScopes = <String, (String, List<String>)>{
     'courses': ('dz_courses', ['courses']),
@@ -147,28 +144,6 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
     return slug.isEmpty ? 'DELETE' : slug;
   }
 
-  /// Everything the export has to read for the current selection.
-  List<String> get _exportTables {
-    if (_isFactory) return [..._factoryTables, 'tenant_memberships'];
-    final tables = <String>[];
-    for (final scope in _selected) {
-      if (scope == 'reset') {
-        tables.addAll(['tenant_memberships', 'course_staff', 'invitations']);
-        continue;
-      }
-      final keys = _contentScopes[scope]?.$2;
-      if (keys == null) continue;
-      for (final k in keys) {
-        if (k == 'members') {
-          tables.add('tenant_memberships');
-        } else {
-          tables.add(k);
-        }
-      }
-    }
-    return tables.toSet().toList();
-  }
-
   /// Tables the export could not read in full, so the delete stays locked.
   List<String> _exportShortfall = const [];
 
@@ -177,27 +152,29 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
     'tenant_memberships': 'members',
   };
 
-  /// Writes the export and returns the row count per table.
+  /// Writes the export file and checks it against the server's counts.
   ///
-  /// It also compares each table against the counts the server reported. If a
-  /// table comes back with fewer rows than the server said it holds, the export
-  /// is incomplete (usually a read policy), and the caller refuses to unlock the
-  /// delete: a file that silently misses rows is worse than no file.
-  Future<Map<String, int>> _buildCsv() async {
+  /// The rows come from one server function (part84) that runs as its owner and
+  /// is super-admin only, so read policies cannot quietly drop rows, and the
+  /// children the database deletes by cascade (answers, options, sections,
+  /// lessons, submissions, ticket replies, attendance) are in the file too.
+  Future<void> _buildCsv() async {
+    final data =
+        await TenancyRepository.exportData(widget.tenantId, _selected.toList());
     final sb = StringBuffer();
-    final exported = <String, int>{};
     sb.writeln('# Deki export - ${widget.tenantName} (${widget.tenantId})');
     sb.writeln('# ${DateTime.now().toUtc().toIso8601String()}');
-    for (final table in _exportTables) {
-      final rows = table == 'tenant_memberships'
-          ? await _c
-              .from('tenant_memberships')
-              .select('id, user_id, status, joined_at')
-              .eq('tenant_id', widget.tenantId)
-          : await _c.from(table).select().eq('tenant_id', widget.tenantId);
-      exported[table] = rows.length;
+    final exported = <String, int>{};
+    for (final entry in data.entries) {
+      final rows = entry.value is List
+          ? [
+              for (final r in entry.value as List)
+                if (r is Map) Map<String, dynamic>.from(r)
+            ]
+          : <Map<String, dynamic>>[];
+      exported[entry.key] = rows.length;
       sb.writeln('');
-      sb.writeln('# $table (${rows.length})');
+      sb.writeln('# ${entry.key} (${rows.length})');
       if (rows.isEmpty) continue;
       final cols = rows.first.keys.toList();
       sb.writeln(cols.join(','));
@@ -220,7 +197,6 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
     final file = File('${dir.path}/deki_export_${widget.tenantId}.csv');
     await file.writeAsString(sb.toString());
     await Share.shareXFiles([XFile(file.path)]);
-    return exported;
   }
 
   Future<void> _export() async {
@@ -249,7 +225,9 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
-      _snack('${s.t('dz_export_failed')} (${_short(e)})');
+      _snack(TenancyRepository.isMissingSchema(e)
+          ? s.t('dz_export_sql')
+          : '${s.t('dz_export_failed')} (${_short(e)})');
     }
   }
 

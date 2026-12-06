@@ -170,6 +170,19 @@ class TenancyRepository {
     }
   }
 
+  /// Every row the chosen wipe would delete, children included, as
+  /// table name -> list of rows. Runs on the server (part84) so read policies
+  /// cannot truncate it.
+  static Future<Map<String, dynamic>> exportData(
+      String tenantId, List<String> scopes) async {
+    final result = await _c.rpc('tenant_export', params: {
+      'p_tenant': tenantId,
+      'p_scopes': scopes,
+    });
+    if (result is Map) return Map<String, dynamic>.from(result);
+    return const {};
+  }
+
   /// Deletes the chosen scopes. Returns per-table deleted counts, or null when
   /// the call failed (the caller shows the error).
   static Future<Map<String, dynamic>?> wipe(
