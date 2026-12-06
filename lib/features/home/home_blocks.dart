@@ -92,6 +92,12 @@ class HomeBlock extends StatefulWidget {
 /// them out and brings other courses forward.
 final Map<String, Set<String>> homeLastShown = {};
 
+/// Bumped by Home whenever its sections should draw new items (app open, pull
+/// to refresh, coming back to the tab). The custom blocks added in the admin
+/// builder carry it in their key, so they rotate with the built-in sections
+/// instead of keeping the pick they made the first time they were built.
+int homeRotateGen = 0;
+
 List<Course>? _allCourses;
 DateTime? _allCoursesAt;
 
@@ -689,7 +695,9 @@ List<Widget> mergeHomeBlocks(List<List<Widget>> sections) {
   final out = <Widget>[];
   for (var i = 0; i <= sections.length; i++) {
     for (final b in blocks.where((b) => at(b).clamp(0, sections.length) == i)) {
-      out.add(HomeBlock(key: ValueKey('hb_${b['id']}_${b.hashCode}'), block: b));
+      out.add(HomeBlock(
+          key: ValueKey('hb_${b['id']}_${homeRotateGen}_${b.hashCode}'),
+          block: b));
     }
     if (i < sections.length) out.addAll(sections[i]);
   }

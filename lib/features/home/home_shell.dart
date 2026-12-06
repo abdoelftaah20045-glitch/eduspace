@@ -230,6 +230,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
       _fieldCourses.clear();
       _vid++;
       _epoch++;
+      homeRotateGen++;
     });
   }
 
@@ -237,6 +238,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
     _dirty = true;
     _epoch++;
     _vid++;
+    homeRotateGen++;
     HomeVideos.pool = [];
     return _load();
   }
