@@ -20,6 +20,10 @@ const int kAppBuild = int.fromEnvironment('APP_BUILD', defaultValue: 0);
 /// Bump it by one before every patch.
 const int kPatchNumber = 184;
 
+/// Android versionCode of the base build this code runs on, baked in by CI.
+/// 0 on builds that did not set it, so About hides the line instead of lying.
+const int kAppVersionCode = int.fromEnvironment('APP_VERSION_CODE', defaultValue: 0);
+
 /// In-app self-update (Android). CI publishes version.json plus the arm64
 /// APK to a public release; the app compares builds on launch, downloads the
 /// APK inside the app and hands it to the system installer.

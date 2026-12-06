@@ -1651,6 +1651,7 @@ class S {
     'prefs_saved_note': {'ar': 'اتحفظت تفضيلاتك', 'en': 'Your preferences are saved', 'fr': 'Vos préférences sont enregistrées', 'es': 'Tus preferencias se han guardado', 'de': 'Deine Einstellungen wurden gespeichert'},
     'admin_panel': {'ar': 'لوحة الإدارة', 'en': 'Admin panel', 'fr': 'Panneau d\'administration', 'es': 'Panel de administración', 'de': 'Adminbereich'},
     'users_label': {'ar': 'المستخدمون', 'en': 'Users', 'fr': 'Utilisateurs', 'es': 'Usuarios', 'de': 'Nutzer'},
+    'about_base_version': {'ar': 'الإصدار الأساسي', 'en': 'Base version', 'fr': 'Version de base', 'es': 'Versión base', 'de': 'Basisversion'},
     'all_users_label': {'ar': 'كل المستخدمين', 'en': 'All users', 'fr': 'Tous les utilisateurs', 'es': 'Todos los usuarios', 'de': 'Alle Nutzer'},
     'user_details': {'ar': 'بيانات المستخدم', 'en': 'User details', 'fr': 'Détails de l\'utilisateur', 'es': 'Datos del usuario', 'de': 'Nutzerdaten'},
     'organizations_label': {'ar': 'المؤسسات', 'en': 'Organizations', 'fr': 'Organisations', 'es': 'Organizaciones', 'de': 'Organisationen'},

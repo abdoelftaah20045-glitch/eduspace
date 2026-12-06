@@ -207,6 +207,7 @@ jobs:
           --dart-define=FB_SENDER_ID=${{ secrets.FB_SENDER_ID }}
           --dart-define=FB_PROJECT_ID=${{ secrets.FB_PROJECT_ID }}
           --dart-define=APP_BUILD=${{ github.run_number }}
+          --dart-define=APP_VERSION_CODE=$((10000 + ${{ github.run_number }}))
 
       - name: Shorebird patch (Dart-only update, small download)
         if: ${{ inputs.shorebird_mode == 'patch' }}
@@ -242,7 +243,8 @@ jobs:
               --dart-define=FB_APP_ID=${{ secrets.FB_APP_ID }} \
               --dart-define=FB_SENDER_ID=${{ secrets.FB_SENDER_ID }} \
               --dart-define=FB_PROJECT_ID=${{ secrets.FB_PROJECT_ID }} \
-              --dart-define=APP_BUILD="$RB"; then
+              --dart-define=APP_BUILD="$RB" \
+              --dart-define=APP_VERSION_CODE=$((RB + 10000)); then
               ok=1
               break
             fi

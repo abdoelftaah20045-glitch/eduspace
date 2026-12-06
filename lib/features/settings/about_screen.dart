@@ -36,6 +36,10 @@ class AboutScreen extends StatelessWidget {
           Center(
               child: Text('${s.t('about_update_no')} #$kPatchNumber',
                   style: const TextStyle(fontWeight: FontWeight.w700))),
+          if (kAppVersionCode > 0)
+            Center(
+                child: Text(
+                    '${s.t('about_base_version')} $kAppVersionCode')),
           const SizedBox(height: 8),
           Center(child: Text(s.t('about_legalese'), textAlign: TextAlign.center)),
           const SizedBox(height: 20),
