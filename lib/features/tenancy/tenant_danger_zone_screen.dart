@@ -223,7 +223,6 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
     // server's statement timeout, and then nothing is exported at all, so the
     // delete stays locked with no way forward. Per scope keeps each call
     // small and lets a failure name the part that failed.
-    final data = <String, dynamic>{};
     _failedScope = null;
     List<String>? tables;
     try {
@@ -238,97 +237,140 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
       }
       tables = null;
     }
-    if (tables != null) {
-      // Tables do not depend on each other, so they are fetched at the same
-      // time, each still walking its own pages in order. The export then waits
-      // for the biggest table instead of for every table added up, which is
-      // most of the wall time on a large organization. Four at a time keeps the
-      // database and the gateway well inside the limits the sequential version
-      // was already staying under, and the page size does not change.
-      const parallel = 4;
-      final queue = List<String>.from(tables);
-      final fetched = <String, dynamic>{};
-      Object? failure;
-      String? failedTable;
-      Future<void> worker() async {
-        while (queue.isNotEmpty && failure == null) {
-          final table = queue.removeAt(0);
-          try {
-            fetched[table] = await _exportTableRows(table);
-          } catch (e) {
-            if (failure == null) {
-              failure = e;
-              failedTable = table;
-            }
-            return;
-          }
-        }
-      }
-
-      await Future.wait([for (var i = 0; i < parallel; i++) worker()]);
-      final Object? failed = failure;
-      if (failed != null) {
-        _failedScope = failedTable;
-        throw failed;
-      }
-      // Written in the server's table order, so the same data always produces
-      // the same file.
-      for (final table in tables) {
-        final rows = fetched[table];
-        if (rows != null) data[table] = rows;
-      }
-    } else {
-      for (final scope in _selected.toList()) {
-        try {
-          final one =
-              await TenancyRepository.exportData(widget.tenantId, [scope]);
-          for (final e in one.entries) {
-            // First scope wins: two scopes can cover the same table (members
-            // and reset both include memberships), so appending would double.
-            data.putIfAbsent(e.key, () => e.value);
-          }
-        } catch (e) {
-          _failedScope = scope;
-          rethrow;
-        }
-      }
-    }
-    final sb = StringBuffer();
-    sb.writeln('# Deki export - ${widget.tenantName} (${widget.tenantId})');
-    sb.writeln('# ${DateTime.now().toUtc().toIso8601String()}');
+    // Each table is written to its own part file the moment it has been
+    // fetched, and its rows are released. The parts are joined in the server's
+    // table order at the end, so the file is byte for byte what the old
+    // one-string writer produced, but the rows of every table are never in
+    // memory together and the whole CSV is never one string.
+    final dir = await getTemporaryDirectory();
+    final order = <String>[];
+    final partFiles = <String, File>{};
     final exported = <String, int>{};
-    for (final entry in data.entries) {
-      final rows = entry.value is List
+
+    Future<void> writePart(String name, dynamic raw) async {
+      final part = File('${dir.path}/deki_export_part_${order.length}.tmp');
+      final rows = raw is List
           ? [
-              for (final r in entry.value as List)
+              for (final r in raw)
                 if (r is Map) Map<String, dynamic>.from(r)
             ]
           : <Map<String, dynamic>>[];
-      exported[entry.key] = rows.length;
-      sb.writeln('');
-      sb.writeln('# ${entry.key} (${rows.length})');
-      if (rows.isEmpty) continue;
-      final cols = rows.first.keys.toList();
-      sb.writeln(cols.join(','));
-      for (final r in rows) {
-        sb.writeln(cols
-            .map((k) => '"${'${r[k] ?? ''}'.replaceAll('"', '""')}"')
-            .join(','));
+      final sink = part.openWrite();
+      try {
+        sink.writeln('');
+        sink.writeln('# $name (${rows.length})');
+        if (rows.isNotEmpty) {
+          final cols = rows.first.keys.toList();
+          sink.writeln(cols.join(','));
+          for (final r in rows) {
+            sink.writeln(cols
+                .map((k) => '"${'${r[k] ?? ''}'.replaceAll('"', '""')}"')
+                .join(','));
+          }
+        }
+      } finally {
+        await sink.close();
+      }
+      order.add(name);
+      partFiles[name] = part;
+      exported[name] = rows.length;
+    }
+
+    try {
+      if (tables != null) {
+        // Tables do not depend on each other, so they are fetched four at a
+        // time, each still walking its own pages in order.
+        const parallel = 4;
+        final queue = List<String>.from(tables);
+        Object? failure;
+        String? failedTable;
+        Future<void> worker() async {
+          while (queue.isNotEmpty && failure == null) {
+            final table = queue.removeAt(0);
+            try {
+              final rows = await _exportTableRows(table);
+              await _writePartLocked(table, rows, writePart);
+            } catch (e) {
+              if (failure == null) {
+                failure = e;
+                failedTable = table;
+              }
+              return;
+            }
+          }
+        }
+
+        await Future.wait([for (var i = 0; i < parallel; i++) worker()]);
+        final Object? failed = failure;
+        if (failed != null) {
+          _failedScope = failedTable;
+          throw failed;
+        }
+      } else {
+        final data = <String, dynamic>{};
+        for (final scope in _selected.toList()) {
+          try {
+            final one =
+                await TenancyRepository.exportData(widget.tenantId, [scope]);
+            for (final e in one.entries) {
+              // First scope wins: two scopes can cover the same table (members
+              // and reset both include memberships), so appending would double.
+              data.putIfAbsent(e.key, () => e.value);
+            }
+          } catch (e) {
+            _failedScope = scope;
+            rethrow;
+          }
+        }
+        for (final name in data.keys.toList()) {
+          await writePart(name, data[name]);
+          data[name] = null;
+        }
+      }
+
+      // Join in the server's table order (or the scope order on the fallback),
+      // so the same data always produces the same file.
+      final sequence = tables ?? List<String>.from(order);
+      final file = File('${dir.path}/deki_export_${widget.tenantId}.csv');
+      final out = file.openWrite();
+      try {
+        out.writeln('# Deki export - ${widget.tenantName} (${widget.tenantId})');
+        out.writeln('# ${DateTime.now().toUtc().toIso8601String()}');
+        for (final name in sequence) {
+          final part = partFiles[name];
+          if (part == null) continue;
+          await out.addStream(part.openRead());
+        }
+      } finally {
+        await out.close();
+      }
+      final shortfall = <String>[];
+      for (final entry in exported.entries) {
+        final key = _countKeyForTable[entry.key] ?? entry.key;
+        final expected = _counts?[key];
+        if (expected is num && entry.value < expected.toInt()) {
+          shortfall.add(entry.key);
+        }
+      }
+      _exportShortfall = shortfall;
+      return file.path;
+    } finally {
+      for (final part in partFiles.values) {
+        try {
+          await part.delete();
+        } catch (_) {}
       }
     }
-    final shortfall = <String>[];
-    for (final entry in exported.entries) {
-      final key = _countKeyForTable[entry.key] ?? entry.key;
-      final expected = _counts?[key];
-      if (expected is num && entry.value < expected.toInt()) {
-        shortfall.add(entry.key);
-      }
-    }
-    _exportShortfall = shortfall;
-    final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}/deki_export_${widget.tenantId}.csv');
-    await file.writeAsString(sb.toString());
-    return file.path;
+  }
+
+  /// Part files are numbered from the shared order list, so two workers must
+  /// not write at once. The fetch is the slow part and stays parallel.
+  Future<void> _partChain = Future<void>.value();
+  Future<void> _writePartLocked(String name, dynamic rows,
+      Future<void> Function(String, dynamic) write) {
+    final next = _partChain.then((_) => write(name, rows));
+    _partChain = next.catchError((_) {});
+    return next;
   }
 
   /// Every row of one table, page by page when the database has part91b, so a
