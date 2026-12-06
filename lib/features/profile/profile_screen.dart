@@ -87,28 +87,7 @@ class ProfileScreen extends StatelessWidget {
         }),
         builder: (context, snapshot) {
           if (!snapshot.hasData) {
-            // Waiting is fine; a finished load with nothing at all is not.
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.wifi_off_rounded, size: 40),
-                    const SizedBox(height: 12),
-                    Text(s.t('gate_unreachable'), textAlign: TextAlign.center),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: () => setState(() {}),
-                      child: Text(s.t('retry')),
-                    ),
-                  ],
-                ),
-              ),
-            );
+            return const Center(child: CircularProgressIndicator());
           }
           final profile = snapshot.data;
           final name = profile?['full_name'] as String? ?? '';

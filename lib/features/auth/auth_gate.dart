@@ -65,7 +65,13 @@ class _ProfileStatusLoader extends StatefulWidget {
 }
 
 class _ProfileStatusLoaderState extends State<_ProfileStatusLoader> {
-  late Future<Map<String, dynamic>?> _future = _loadProfile();
+  late Future<Map<String, dynamic>?> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _loadProfile();
+  }
 
   Future<Map<String, dynamic>?> _loadProfile() async {
     try {
