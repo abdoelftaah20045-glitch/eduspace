@@ -3,6 +3,7 @@ import '../../core/search_norm.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/l10n.dart';
+import '../tenancy/limit_messages.dart';
 import 'data/admin_panel_repo.dart';
 import 'data/admin_repo.dart';
 import 'data/admin_cache.dart';
@@ -97,10 +98,10 @@ class _AdminEnrollmentsScreenState extends State<AdminEnrollmentsScreen> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(s.t('granted'))));
       await _load();
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
+          .showSnackBar(SnackBar(content: Text(limitOrGeneric(context, e))));
     }
   }
 

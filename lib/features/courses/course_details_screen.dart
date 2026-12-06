@@ -12,6 +12,7 @@ import '../payments/payment_screen.dart';
 import '../discussion/discussion_screen.dart';
 import '../../core/in_app_player.dart';
 import '../../core/l10n.dart';
+import '../tenancy/limit_messages.dart';
 import '../../core/remote_ui.dart';
 import '../../core/paid_courses.dart';
 import '../assignments/assignments_screen.dart';
@@ -136,10 +137,10 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
         SnackBar(content: Text(S.of(context).t('enroll_success'))),
       );
       await _load();
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(S.of(context).t('generic_error'))),
+        SnackBar(content: Text(limitOrGeneric(context, e))),
       );
     } finally {
       if (mounted) setState(() => _enrolling = false);

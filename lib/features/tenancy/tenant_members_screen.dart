@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/l10n.dart';
 import '../../core/tenant.dart';
 import 'data/tenancy_repo.dart';
+import 'limit_messages.dart';
 
 /// Tenant admin: approve or reject join requests, see members, and assign
 /// per-tenant roles. Server enforces is_tenant_admin. Super admins open
@@ -283,14 +284,16 @@ class _TenantMembersScreenState extends State<TenantMembersScreen> {
       }
     } catch (e) {
       final t = '$e';
+      final limit = TenancyRepository.limitKind(e);
       final key = t.contains('user_not_found')
           ? 'user_not_found'
           : (t.contains('admin_add_member') || t.contains('PGRST202'))
               ? 'add_member_sql_missing'
               : 'generic_error';
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(s.t(key))));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(
+                limit.isEmpty ? s.t(key) : limitOrGeneric(context, e))));
       }
     }
   }

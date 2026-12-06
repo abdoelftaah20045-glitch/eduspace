@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/l10n.dart';
+import '../tenancy/data/tenancy_repo.dart';
+import '../tenancy/limit_messages.dart';
 import 'data/admin_panel_repo.dart';
 import 'data/admin_repo.dart';
 import 'data/admin_tools_repo.dart';
@@ -83,7 +85,9 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
     } catch (e) {
       final t = '$e';
       messenger.showSnackBar(SnackBar(
-          content: Text('${s.t('generic_error')}: ${t.length > 140 ? t.substring(0, 140) : t}')));
+          content: Text(TenancyRepository.limitKind(e).isEmpty
+              ? '${s.t('generic_error')}: ${t.length > 140 ? t.substring(0, 140) : t}'
+              : limitOrGeneric(context, e))));
     }
   }
 

@@ -1,0 +1,450 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../core/l10n.dart';
+import 'data/tenancy_repo.dart';
+
+/// Super admin: delete an organization's data, in guarded steps and three
+/// levels of blast radius.
+///
+/// The order here is the promise: see the counts, export them to a file, type a
+/// word by hand, then delete. The server repeats the super-admin check (part81),
+/// so this screen cannot be used by anyone else even if they call the API.
+class TenantDangerZoneScreen extends StatefulWidget {
+  const TenantDangerZoneScreen({
+    super.key,
+    required this.tenantId,
+    required this.tenantName,
+    required this.tenantSlug,
+  });
+
+  final String tenantId;
+  final String tenantName;
+  final String tenantSlug;
+
+  @override
+  State<TenantDangerZoneScreen> createState() => _TenantDangerZoneScreenState();
+}
+
+class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
+  static SupabaseClient get _c => Supabase.instance.client;
+
+  /// scope -> (label key, tables it counts and deletes)
+  static const _contentScopes = <String, (String, List<String>)>{
+    'courses': ('dz_courses', ['courses']),
+    'exams': ('dz_exams', ['exams', 'question_banks', 'questions']),
+    'library': ('dz_library', ['library_items', 'library_folders']),
+    'announcements': ('dz_announcements', ['announcements']),
+    'enrollments': ('dz_enrollments', ['enrollments']),
+    'certificates': ('dz_certificates', ['certificates']),
+    'members': ('dz_members', ['members']),
+  };
+
+  /// Tables exported for a factory reset.
+  static const _factoryTables = <String>[
+    'courses',
+    'exams',
+    'question_banks',
+    'questions',
+    'library_items',
+    'library_folders',
+    'announcements',
+    'enrollments',
+    'certificates',
+    'assignments',
+    'notifications',
+    'live_sessions',
+    'support_tickets',
+  ];
+
+  Map<String, dynamic>? _counts;
+  bool _loading = true;
+  bool _notSetUp = false;
+  final Set<String> _selected = {};
+  bool _exported = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _loading = true);
+    final counts = await TenancyRepository.wipeCounts(widget.tenantId);
+    if (!mounted) return;
+    setState(() {
+      _counts = counts;
+      _notSetUp = counts == null;
+      _loading = false;
+    });
+  }
+
+  int _sum(List<String> keys) {
+    var total = 0;
+    for (final k in keys) {
+      final v = _counts?[k];
+      if (v is num) total += v.toInt();
+    }
+    return total;
+  }
+
+  int _countOf(String scope) {
+    if (scope == 'reset') {
+      return _sum(['members', 'tenant_roles', 'course_staff', 'invitations']);
+    }
+    if (scope == 'factory') {
+      return _sum([
+        ..._factoryTables,
+        'members',
+        'tenant_roles',
+        'course_staff',
+        'invitations',
+      ]);
+    }
+    return _sum(_contentScopes[scope]!.$2);
+  }
+
+  bool get _isFactory => _selected.contains('factory');
+  bool get _isReset => _selected.contains('reset');
+
+  void _toggle(String scope) {
+    setState(() {
+      if (_isFactory) {
+        // Factory reset is the whole thing; picking it clears the rest.
+        _selected.clear();
+        if (scope == 'factory') {
+          _selected.add('factory');
+        }
+      } else if (!_selected.remove(scope)) {
+        _selected.add(scope);
+      }
+      _exported = false;
+    });
+  }
+
+  String get _confirmWord {
+    if (_isFactory) return 'FACTORY';
+    if (_isReset) return 'RESET';
+    final slug = widget.tenantSlug.trim();
+    return slug.isEmpty ? 'DELETE' : slug;
+  }
+
+  /// Everything the export has to read for the current selection.
+  List<String> get _exportTables {
+    if (_isFactory) return [..._factoryTables, 'tenant_memberships'];
+    final tables = <String>[];
+    for (final scope in _selected) {
+      if (scope == 'reset') {
+        tables.addAll(['tenant_memberships', 'course_staff', 'invitations']);
+        continue;
+      }
+      final keys = _contentScopes[scope]?.$2;
+      if (keys == null) continue;
+      for (final k in keys) {
+        if (k == 'members') {
+          tables.add('tenant_memberships');
+        } else {
+          tables.add(k);
+        }
+      }
+    }
+    return tables.toSet().toList();
+  }
+
+  Future<void> _buildCsv() async {
+    final sb = StringBuffer();
+    sb.writeln('# Deki export - ${widget.tenantName} (${widget.tenantId})');
+    sb.writeln('# ${DateTime.now().toUtc().toIso8601String()}');
+    for (final table in _exportTables) {
+      final rows = table == 'tenant_memberships'
+          ? await _c
+              .from('tenant_memberships')
+              .select('id, user_id, status, joined_at')
+              .eq('tenant_id', widget.tenantId)
+          : await _c.from(table).select().eq('tenant_id', widget.tenantId);
+      sb.writeln('');
+      sb.writeln('# $table (${rows.length})');
+      if (rows.isEmpty) continue;
+      final cols = rows.first.keys.toList();
+      sb.writeln(cols.join(','));
+      for (final r in rows) {
+        sb.writeln(cols
+            .map((k) => '"${'${r[k] ?? ''}'.replaceAll('"', '""')}"')
+            .join(','));
+      }
+    }
+    final dir = await getTemporaryDirectory();
+    final file = File('${dir.path}/deki_export_${widget.tenantId}.csv');
+    await file.writeAsString(sb.toString());
+    await Share.shareXFiles([XFile(file.path)]);
+  }
+
+  Future<void> _export() async {
+    final s = S.of(context);
+    if (_selected.isEmpty) {
+      _snack(s.t('dz_nothing_selected'));
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await _buildCsv();
+      if (!mounted) return;
+      setState(() {
+        _exported = true;
+        _busy = false;
+      });
+      _snack(s.t('dz_exported'));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _snack('${s.t('dz_export_failed')} (${_short(e)})');
+    }
+  }
+
+  Future<void> _confirmDelete() async {
+    final s = S.of(context);
+    if (_selected.isEmpty) {
+      _snack(s.t('dz_nothing_selected'));
+      return;
+    }
+    if (!_exported) {
+      _snack(s.t('dz_export_first'));
+      return;
+    }
+    final lines = [
+      for (final scope in _selected)
+        if (scope == 'reset')
+          '• ${s.t('dz_reset')}: ${_countOf(scope)}'
+        else if (scope == 'factory')
+          '• ${s.t('dz_factory')}'
+        else
+          '• ${s.t(_contentScopes[scope]!.$1)}: ${_countOf(scope)}',
+    ].join('\n');
+    final typed = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.t('dz_confirm_title')),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(widget.tenantName,
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Text(lines),
+              const SizedBox(height: 12),
+              Text(_isFactory ? s.t('dz_factory_warning') : s.t('dz_reset_warning')),
+              const SizedBox(height: 12),
+              Text(s.t('dz_confirm_hint')),
+              const SizedBox(height: 8),
+              Text(
+                _confirmWord,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              TextField(
+                controller: typed,
+                autofocus: true,
+                decoration: InputDecoration(labelText: s.t('dz_confirm_label')),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(s.t('cancel'))),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+            onPressed: () {
+              if (typed.text.trim() == _confirmWord) {
+                Navigator.pop(ctx, true);
+              } else {
+                _snack(s.t('dz_confirm_mismatch'));
+              }
+            },
+            child: Text(s.t('dz_delete')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    setState(() => _busy = true);
+    try {
+      final result =
+          await TenancyRepository.wipe(widget.tenantId, _selected.toList());
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _exported = false;
+        _selected.clear();
+      });
+      await _load();
+      if (!mounted) return;
+      final done = result ?? const <String, dynamic>{};
+      final parts = [
+        for (final e in done.entries)
+          if (e.value is num && (e.value as num) > 0 && e.key != 'reset' && e.key != 'factory')
+            '${s.t(_tableLabel('${e.key}'))}: ${e.value}',
+      ];
+      _snack(parts.isEmpty
+          ? s.t('dz_done_none')
+          : '${s.t('dz_done')} ${parts.join(' · ')}');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _snack('${s.t('dz_wipe_failed')} (${_short(e)})');
+    }
+  }
+
+  String _tableLabel(String table) {
+    switch (table) {
+      case 'courses':
+        return 'dz_courses';
+      case 'exams':
+        return 'dz_exams';
+      case 'questions':
+        return 'dz_questions';
+      case 'question_banks':
+        return 'dz_question_banks';
+      case 'exam_attempts':
+        return 'dz_attempts';
+      case 'library_items':
+        return 'dz_library';
+      case 'library_folders':
+        return 'dz_folders';
+      case 'announcements':
+        return 'dz_announcements';
+      case 'enrollments':
+        return 'dz_enrollments';
+      case 'certificates':
+        return 'dz_certificates';
+      case 'members':
+        return 'dz_members';
+    }
+    return table;
+  }
+
+  String _short(Object e) {
+    final text = e.toString();
+    return text.length > 120 ? text.substring(0, 120) : text;
+  }
+
+  void _snack(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Widget _scopeTile(String scope, String labelKey, {String? note}) {
+    return CheckboxListTile(
+      value: _selected.contains(scope),
+      onChanged: (_) => _toggle(scope),
+      title: Text(S.of(context).t(labelKey)),
+      subtitle: note == null ? Text('${_countOf(scope)}') : Text('${_countOf(scope)} · $note'),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('dz_title'))),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _notSetUp
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(s.t('dz_not_set_up'),
+                        textAlign: TextAlign.center),
+                  ),
+                )
+              : ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Text(widget.tenantName,
+                        style: Theme.of(context).textTheme.titleLarge),
+                    const SizedBox(height: 8),
+                    Text(s.t('dz_body')),
+                    const SizedBox(height: 16),
+                    Text(s.t('dz_level_content'),
+                        style: Theme.of(context).textTheme.titleMedium),
+                    CheckboxListTile(
+                      value: !_isFactory && !_isReset &&
+                          _selected.length == _contentScopes.length,
+                      onChanged: _isFactory || _isReset
+                          ? null
+                          : (v) => setState(() {
+                                _selected.clear();
+                                if (v == true) {
+                                  _selected.addAll(_contentScopes.keys);
+                                }
+                                _exported = false;
+                              }),
+                      title: Text(s.t('dz_everything')),
+                    ),
+                    for (final scope in _contentScopes.keys)
+                      IgnorePointer(
+                        ignoring: _isFactory || _isReset,
+                        child: Opacity(
+                          opacity: _isFactory || _isReset ? 0.4 : 1,
+                          child: _scopeTile(scope, _contentScopes[scope]!.$1),
+                        ),
+                      ),
+                    if (_selected.contains('courses'))
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(
+                          s.t('dz_courses_warning'),
+                          style: TextStyle(color: Colors.orange.shade800),
+                        ),
+                      ),
+                    if (_selected.contains('members'))
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(s.t('dz_members_note')),
+                      ),
+                    const Divider(height: 32),
+                    Text(s.t('dz_level_reset'),
+                        style: Theme.of(context).textTheme.titleMedium),
+                    _scopeTile('reset', 'dz_reset', note: s.t('dz_reset_note')),
+                    const Divider(height: 32),
+                    Text(s.t('dz_level_factory'),
+                        style: Theme.of(context).textTheme.titleMedium),
+                    _scopeTile('factory', 'dz_factory',
+                        note: s.t('dz_factory_note')),
+                    const SizedBox(height: 24),
+                    FilledButton.tonalIcon(
+                      onPressed: _busy ? null : _export,
+                      icon: const Icon(Icons.download),
+                      label: Text(s.t('dz_export')),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _exported ? s.t('dz_exported') : s.t('dz_export_first'),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                          backgroundColor: Colors.red.shade700),
+                      onPressed: _busy || !_exported ? null : _confirmDelete,
+                      icon: const Icon(Icons.delete_forever),
+                      label: Text(s.t('dz_delete')),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(s.t('dz_platform_note'),
+                        style: Theme.of(context).textTheme.bodySmall),
+                  ],
+                ),
+    );
+  }
+}

@@ -62,23 +62,37 @@ class _SaasBillingScreenState extends State<SaasBillingScreen> {
     final name = TextEditingController();
     final price = TextEditingController();
     final students = TextEditingController();
+    final staff = TextEditingController();
+    final storage = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(s.t('saas_new_plan')),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(
-              controller: name,
-              decoration: InputDecoration(labelText: s.t('saas_plan_name'))),
-          TextField(
-              controller: price,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: s.t('price'))),
-          TextField(
-              controller: students,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: s.t('saas_max_students'))),
-        ]),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+                controller: name,
+                decoration: InputDecoration(labelText: s.t('saas_plan_name'))),
+            TextField(
+                controller: price,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: s.t('price'))),
+            TextField(
+                controller: students,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                    labelText: s.t('saas_max_students'),
+                    helperText: s.t('saas_limit_hint'))),
+            TextField(
+                controller: staff,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: s.t('saas_max_staff'))),
+            TextField(
+                controller: storage,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: s.t('saas_max_storage'))),
+          ]),
+        ),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -95,6 +109,8 @@ class _SaasBillingScreenState extends State<SaasBillingScreen> {
         'name': name.text.trim(),
         'price': double.tryParse(price.text.trim()) ?? 0,
         'max_students': int.tryParse(students.text.trim()),
+        'max_staff': int.tryParse(staff.text.trim()),
+        'max_storage_gb': int.tryParse(storage.text.trim()),
       });
       await _load();
     } catch (_) {
@@ -200,9 +216,7 @@ class _SaasBillingScreenState extends State<SaasBillingScreen> {
                         for (final p in _plans!)
                           ListTile(
                             title: Text('${p['name']}'),
-                            subtitle: Text('${p['price']} ${p['currency']}'
-                                ' / ${p['billing_interval']}'
-                                '${p['max_students'] == null ? '' : ' · ${p['max_students']}'}'),
+                            subtitle: Text(_planLine(s, p)),
                           ),
                       ],
                     ),
@@ -237,8 +251,23 @@ class _SaasBillingScreenState extends State<SaasBillingScreen> {
     );
   }
 
-  Widget _list({required VoidCallback onAdd, required List<Widget> children}) {
-    return Scaffold(
+  String _planLine(S s, Map<String, dynamic> p) {
+    final parts = <String>[
+      '${p['price']} ${p['currency']} / ${p['billing_interval']}',
+    ];
+    if (p['max_students'] != null) {
+      parts.add('${s.t('dz_students')} ${p['max_students']}');
+    }
+    if (p['max_staff'] != null) {
+      parts.add('${s.t('dz_staff')} ${p['max_staff']}');
+    }
+    if (p['max_storage_gb'] != null) {
+      parts.add('${s.t('dz_storage')} ${p['max_storage_gb']} GB');
+    }
+    return parts.join(' · ');
+  }
+
+  Widget _list({required VoidCallback onAdd, required List<Widget> children}) {    return Scaffold(
       floatingActionButton:
           FloatingActionButton(onPressed: onAdd, child: const Icon(Icons.add)),
       body: RefreshIndicator(

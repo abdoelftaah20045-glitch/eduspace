@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/l10n.dart';
 import 'data/tenancy_repo.dart';
 import 'saas_billing_screen.dart';
+import 'tenant_danger_zone_screen.dart';
 import 'tenant_members_screen.dart';
 
 /// Platform super admin: create and manage every tenant (organization)
@@ -68,6 +69,49 @@ class _SuperAdminScreenState extends State<SuperAdminScreen> {
     }
   }
 
+  String _planLine(S s, Map<String, dynamic> t) {
+    final plan = t['platform_plans'];
+    if (plan is! Map) return '${s.t('plan_label')}: ${s.t('no_plan')}';
+    final parts = <String>[];
+    if (plan['max_students'] != null) {
+      parts.add('${s.t('dz_students')} ${plan['max_students']}');
+    }
+    if (plan['max_staff'] != null) {
+      parts.add('${s.t('dz_staff')} ${plan['max_staff']}');
+    }
+    if (plan['max_storage_gb'] != null) {
+      parts.add('${plan['max_storage_gb']} GB');
+    }
+    return '${s.t('plan_label')}: ${plan['name']}'
+        '${parts.isEmpty ? '' : ' · ${parts.join(' · ')}'}';
+  }
+
+  Future<void> _assignPlan(Map<String, dynamic> tenant) async {
+    final s = S.of(context);
+    final changed = await showDialog<bool>(
+      context: context,
+      builder: (_) => _PlanDialog(tenant: tenant),
+    );
+    if (changed == true) {
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(s.t('saved_ok'))));
+      }
+    }
+  }
+
+  Future<void> _openDanger(Map<String, dynamic> tenant) async {
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => TenantDangerZoneScreen(
+        tenantId: tenant['id'] as String,
+        tenantName: tenant['name'] as String? ?? '',
+        tenantSlug: tenant['slug'] as String? ?? '',
+      ),
+    ));
+    await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -110,8 +154,10 @@ class _SuperAdminScreenState extends State<SuperAdminScreen> {
                       title: Text(t['name'] as String? ?? ''),
                       subtitle: Text(
                         '${t['slug']} · ${s.t('invite_code_label')}: ${t['invite_code'] ?? '-'}'
-                        '${suspended ? ' · ${s.t('tenant_suspended')}' : ''}',
+                        '${suspended ? ' · ${s.t('tenant_suspended')}' : ''}\n'
+                        '${_planLine(s, t)}',
                       ),
+                      isThreeLine: true,
                       trailing: PopupMenuButton<String>(
                         onSelected: (v) {
                           if (v == 'edit') _edit(t);
@@ -124,6 +170,8 @@ class _SuperAdminScreenState extends State<SuperAdminScreen> {
                               ),
                             ));
                           }
+                          if (v == 'plan') _assignPlan(t);
+                          if (v == 'danger') _openDanger(t);
                         },
                         itemBuilder: (_) => [
                           PopupMenuItem(
@@ -137,6 +185,14 @@ class _SuperAdminScreenState extends State<SuperAdminScreen> {
                           PopupMenuItem(
                             value: 'members',
                             child: Text(s.t('tenant_members')),
+                          ),
+                          PopupMenuItem(
+                            value: 'plan',
+                            child: Text(s.t('plan_assign')),
+                          ),
+                          PopupMenuItem(
+                            value: 'danger',
+                            child: Text(s.t('dz_title')),
                           ),
                         ],
                       ),
@@ -259,5 +315,131 @@ class _TenantDialogState extends State<_TenantDialog> {
         ),
       ],
     );
+  }
+}
+
+/// Assign one plan to one organization, and show what it is using today.
+class _PlanDialog extends StatefulWidget {
+  const _PlanDialog({required this.tenant});
+
+  final Map<String, dynamic> tenant;
+
+  @override
+  State<_PlanDialog> createState() => _PlanDialogState();
+}
+
+class _PlanDialogState extends State<_PlanDialog> {
+  List<Map<String, dynamic>> _plans = const [];
+  Map<String, dynamic>? _usage;
+  String? _selected;
+  bool _loaded = false;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final id = widget.tenant['id'] as String;
+    final plans = await TenancyRepository.fetchPlans();
+    final usage = await TenancyRepository.fetchUsage(id);
+    if (!mounted) return;
+    setState(() {
+      _plans = plans;
+      _usage = usage;
+      _selected = widget.tenant['plan_id'] as String?;
+      _loaded = true;
+    });
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    try {
+      await TenancyRepository.assignPlan(
+          widget.tenant['id'] as String, _selected);
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.of(context).t('generic_error'))));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final usage = _usage;
+    return AlertDialog(
+      title: Text('${s.t('plan_assign')} · ${widget.tenant['name']}'),
+      content: !_loaded
+          ? const SizedBox(
+              height: 80, child: Center(child: CircularProgressIndicator()))
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (usage != null) ...[
+                  Text('${s.t('dz_students')}: ${usage['students']}'),
+                  Text('${s.t('dz_staff')}: ${usage['staff']}'),
+                  Text('${s.t('dz_storage')}: ${_gb(usage['storage_bytes'])} GB'),
+                  const SizedBox(height: 12),
+                ],
+                if (_plans.isEmpty)
+                  Text(s.t('plan_none_yet'))
+                else
+                  DropdownButtonFormField<String?>(
+                    initialValue: _selected,
+                    items: [
+                      DropdownMenuItem<String?>(
+                          value: null, child: Text(s.t('no_plan'))),
+                      for (final p in _plans)
+                        DropdownMenuItem<String?>(
+                            value: '${p['id']}',
+                            child: Text('${p['name']} · ${p['price']} '
+                                '${p['currency']}')),
+                    ],
+                    onChanged: (v) => setState(() => _selected = v),
+                  ),
+                if (_selected != null) ...[
+                  const SizedBox(height: 12),
+                  Text(_limitsLine(s), style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ],
+            ),
+      actions: [
+        TextButton(
+            onPressed: _saving ? null : () => Navigator.of(context).pop(false),
+            child: Text(s.t('cancel'))),
+        FilledButton(
+            onPressed: _saving || !_loaded ? null : _save,
+            child: Text(s.t('save'))),
+      ],
+    );
+  }
+
+  String _limitsLine(S s) {
+    final plan = _plans.where((p) => '${p['id']}' == _selected).toList();
+    if (plan.isEmpty) return '';
+    final p = plan.first;
+    final parts = <String>[];
+    if (p['max_students'] != null) {
+      parts.add('${s.t('dz_students')} ${p['max_students']}');
+    }
+    if (p['max_staff'] != null) {
+      parts.add('${s.t('dz_staff')} ${p['max_staff']}');
+    }
+    if (p['max_storage_gb'] != null) {
+      parts.add('${s.t('dz_storage')} ${p['max_storage_gb']} GB');
+    }
+    return parts.join(' · ');
+  }
+
+  String _gb(Object? bytes) {
+    final n = bytes is num ? bytes.toDouble() : 0;
+    final gb = n / (1024 * 1024 * 1024);
+    return gb.toStringAsFixed(gb >= 10 ? 0 : 1);
   }
 }

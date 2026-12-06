@@ -64,10 +64,106 @@ class TenancyRepository {
   // ---------- super admin: manage tenants ----------
 
   /// Every tenant on the platform (super admin only, enforced by RLS).
+  /// Carries the plan when part75 and part80 are run; falls back to the plain
+  /// row when they are not, so the list never breaks.
   static Future<List<Map<String, dynamic>>> fetchAllTenants() async {
-    final rows =
-        await _c.from('tenants').select().order('created_at', ascending: true);
-    return rows;
+    try {
+      final rows = await _c
+          .from('tenants')
+          .select('*, platform_plans(name, max_students, max_staff, max_storage_gb)')
+          .order('created_at', ascending: true);
+      return List<Map<String, dynamic>>.from(rows);
+    } catch (_) {
+      final rows =
+          await _c.from('tenants').select().order('created_at', ascending: true);
+      return List<Map<String, dynamic>>.from(rows);
+    }
+  }
+
+  // ---------- plans and limits (part80) ----------
+
+  /// Active plans for the assign dialog. Empty when part75 is not run yet.
+  static Future<List<Map<String, dynamic>>> fetchPlans() async {
+    try {
+      final rows = await _c
+          .from('platform_plans')
+          .select('id, name, price, currency, billing_interval, '
+              'max_students, max_staff, max_storage_gb')
+          .eq('active', true)
+          .order('price');
+      return List<Map<String, dynamic>>.from(rows);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<void> assignPlan(String tenantId, String? planId) async {
+    await _c.from('tenants').update({'plan_id': planId}).eq('id', tenantId);
+  }
+
+  /// Plan name and limits for one tenant. Null when part80 is not run yet.
+  static Future<Map<String, dynamic>?> fetchLimits(String tenantId) async {
+    try {
+      final rows =
+          await _c.rpc('tenant_limits', params: {'p_tenant': tenantId});
+      final list = rows is List ? rows : const [];
+      if (list.isEmpty) return null;
+      return Map<String, dynamic>.from(list.first as Map);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Students, staff and library bytes in use. Null when part80 is not run yet.
+  static Future<Map<String, dynamic>?> fetchUsage(String tenantId) async {
+    try {
+      final rows =
+          await _c.rpc('tenant_usage', params: {'p_tenant': tenantId});
+      final list = rows is List ? rows : const [];
+      if (list.isEmpty) return null;
+      return Map<String, dynamic>.from(list.first as Map);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Which plan limit the server refused on: 'students', 'staff', 'storage',
+  /// or '' when it was a different error.
+  static String limitKind(Object error) {
+    final text = error.toString();
+    const marker = 'DEKI_LIMIT:';
+    final at = text.indexOf(marker);
+    if (at < 0) return '';
+    final rest = text.substring(at + marker.length);
+    final kind = rest.split(RegExp('[^a-z]')).first;
+    return kind;
+  }
+
+  // ---------- danger zone (part81) ----------
+
+  /// How much of each thing this tenant has. Null when part81 is not run yet
+  /// or the caller is not a platform super admin.
+  static Future<Map<String, dynamic>?> wipeCounts(String tenantId) async {
+    try {
+      final result = await _c
+          .rpc('tenant_wipe_counts', params: {'p_tenant': tenantId});
+      if (result is Map) return Map<String, dynamic>.from(result);
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Deletes the chosen scopes. Returns per-table deleted counts, or null when
+  /// the call failed (the caller shows the error).
+  static Future<Map<String, dynamic>?> wipe(
+      String tenantId, List<String> scopes) async {
+    final result = await _c.rpc('tenant_wipe', params: {
+      'p_tenant': tenantId,
+      'p_scopes': scopes,
+    });
+    if (result is Map) return Map<String, dynamic>.from(result);
+    return null;
   }
 
   static Future<void> createTenant({
