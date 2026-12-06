@@ -161,6 +161,10 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
 
   int _countOf(String scope) {
     if (scope == 'reset') {
+      // The server counts the people the reset would remove (part93). The old
+      // sum is only for a database that does not have that count yet.
+      final staff = _counts?['staff_members'];
+      if (staff is num) return staff.toInt();
       return _sum(['members', 'tenant_roles', 'course_staff', 'invitations']);
     }
     if (scope == 'factory') {
@@ -203,6 +207,10 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
 
   /// Tables the export could not read in full, so the delete stays locked.
   List<String> _exportShortfall = const [];
+
+  /// Rows written per table by the last export, sent to the server so it can
+  /// check the file against its own counts before it deletes anything.
+  Map<String, int> _exportedCounts = const {};
 
   /// The scope whose export call failed, so the message can name it.
   String? _failedScope;
@@ -353,6 +361,7 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
         }
       }
       _exportShortfall = shortfall;
+      _exportedCounts = Map<String, int>.from(exported);
       return file.path;
     } finally {
       for (final part in partFiles.values) {
@@ -424,18 +433,35 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
       await _refreshCounts();
       final path = await _buildCsv();
       if (!mounted) return;
-      // The file is written, so the delete is unlocked from here on. Sharing is
-      // a separate step: a share sheet that hangs or fails must not leave the
-      // screen stuck in "exporting" with the delete locked.
       final shortfall = _exportShortfall;
+      // The file is on the phone, but the server deletes nothing for this
+      // organization without a record of the export (part93). So the delete
+      // only unlocks once the record lands. The file is still shared either
+      // way: a written copy is worth having even when it could not be
+      // registered.
+      Object? recordError;
+      try {
+        await TenancyRepository.recordExport(
+            widget.tenantId, _selected.toList(), _exportedCounts);
+      } catch (e) {
+        recordError = e;
+      }
+      if (!mounted) return;
       setState(() {
         _busy = false;
-        _exported = true;
+        _exported = recordError == null;
       });
-      await _saveExportStamp();
-      _snack(shortfall.isEmpty
-          ? s.t('dz_exported')
-          : '${s.t('dz_export_incomplete')} ${shortfall.join(', ')}');
+      if (recordError == null) await _saveExportStamp();
+      final Object? failedRecord = recordError;
+      if (failedRecord != null) {
+        _snack(TenancyRepository.isMissingSchema(failedRecord)
+            ? s.t('dz_record_sql')
+            : '${s.t('dz_record_failed')} (${_short(failedRecord)})');
+      } else {
+        _snack(shortfall.isEmpty
+            ? s.t('dz_exported')
+            : '${s.t('dz_export_incomplete')} ${shortfall.join(', ')}');
+      }
       try {
         await Share.shareXFiles([XFile(path)]);
       } catch (_) {
@@ -525,8 +551,10 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
     if (ok != true) return;
     setState(() => _busy = true);
     try {
-      final result =
-          await TenancyRepository.wipe(widget.tenantId, _selected.toList());
+      // The typed word goes with the call: the server checks it itself, and
+      // also checks that an export for these scopes is on record.
+      final result = await TenancyRepository.wipe(
+          widget.tenantId, _selected.toList(), _confirmWord);
       // The wipe changed what every list would show, so drop the device and
       // in-memory copies. Without this the admin panel keeps showing rows that
       // no longer exist, which reads as a half-finished delete.
@@ -559,8 +587,31 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
-      _snack('${s.t('dz_wipe_failed')} (${_short(e)})');
+      _snack(_wipeError(s, e));
     }
+  }
+
+  /// A refused wipe has to say which gate refused it, not just "failed".
+  String _wipeError(S s, Object e) {
+    final text = e.toString();
+    if (TenancyRepository.isMissingSchema(e)) return s.t('dz_wipe_sql');
+    if (text.contains('DEKI_WIPE:confirmation_mismatch')) {
+      return s.t('dz_err_confirm');
+    }
+    const marker = 'DEKI_WIPE:no_backup:';
+    final at = text.indexOf(marker);
+    if (at >= 0) {
+      var reason = text.substring(at + marker.length);
+      for (final stop in ['"', ', code', ', details', ')']) {
+        final cut = reason.indexOf(stop);
+        if (cut >= 0) reason = reason.substring(0, cut);
+      }
+      reason = reason.trim();
+      return reason.isEmpty
+          ? s.t('dz_err_no_backup')
+          : '${s.t('dz_err_no_backup')} ($reason)';
+    }
+    return '${s.t('dz_wipe_failed')} (${_short(e)})';
   }
 
   /// The other half of the danger zone: put an export file back.

@@ -236,13 +236,31 @@ class TenancyRepository {
     return const {};
   }
 
+  /// Tells the server the export file is written, with the row count of every
+  /// table in it (part93). The server will not delete anything for this
+  /// organization until one of these is recorded, so the caller must not treat
+  /// the delete as unlocked when this throws.
+  static Future<void> recordExport(String tenantId, List<String> scopes,
+      Map<String, int> exported) async {
+    await _c.rpc('tenant_record_export', params: {
+      'p_tenant': tenantId,
+      'p_scopes': scopes,
+      'p_exported': exported,
+    });
+  }
+
   /// Deletes the chosen scopes. Returns per-table deleted counts, or null when
   /// the call failed (the caller shows the error).
+  ///
+  /// The typed word goes to the server too (part93): the server checks it and
+  /// the recorded export itself, so a caller that skips this screen skips
+  /// neither. There is no older two-argument call to fall back to, by design.
   static Future<Map<String, dynamic>?> wipe(
-      String tenantId, List<String> scopes) async {
+      String tenantId, List<String> scopes, String confirm) async {
     final result = await _c.rpc('tenant_wipe', params: {
       'p_tenant': tenantId,
       'p_scopes': scopes,
+      'p_confirm': confirm,
     });
     if (result is Map) return Map<String, dynamic>.from(result);
     return null;
