@@ -187,8 +187,7 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
     if (tables != null) {
       for (final table in tables) {
         try {
-          data[table] =
-              await TenancyRepository.exportTable(widget.tenantId, table);
+          data[table] = await _exportTableRows(table);
         } catch (e) {
           _failedScope = table;
           rethrow;
@@ -246,6 +245,32 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
     final file = File('${dir.path}/deki_export_${widget.tenantId}.csv');
     await file.writeAsString(sb.toString());
     await Share.shareXFiles([XFile(file.path)]);
+  }
+
+  /// Every row of one table, page by page when the database has part91b, so a
+  /// single request is never big enough to hit a statement or gateway limit.
+  /// Falls back to one whole-table call on a database without the paged helper.
+  Future<List<dynamic>> _exportTableRows(String table) async {
+    const pageSize = 400;
+    final rows = <dynamic>[];
+    var offset = 0;
+    var more = true;
+    while (more) {
+      List<dynamic> part;
+      try {
+        part = await TenancyRepository.exportTablePage(
+            widget.tenantId, table, offset, pageSize);
+      } catch (e) {
+        if (offset == 0 && TenancyRepository.isMissingSchema(e)) {
+          return TenancyRepository.exportTable(widget.tenantId, table);
+        }
+        rethrow;
+      }
+      rows.addAll(part);
+      offset += part.length;
+      more = part.length >= pageSize;
+    }
+    return rows;
   }
 
   Future<void> _export() async {

@@ -207,6 +207,20 @@ class TenancyRepository {
     return const [];
   }
 
+  /// One page of one table's rows for an export (part91b). Paging keeps every
+  /// call small enough that no statement or gateway limit can be reached.
+  static Future<List<dynamic>> exportTablePage(
+      String tenantId, String table, int offset, int limit) async {
+    final result = await _c.rpc('tenant_export_table_page', params: {
+      'p_tenant': tenantId,
+      'p_table': table,
+      'p_offset': offset,
+      'p_limit': limit,
+    });
+    if (result is List) return result;
+    return const [];
+  }
+
   /// Deletes the chosen scopes. Returns per-table deleted counts, or null when
   /// the call failed (the caller shows the error).
   static Future<Map<String, dynamic>?> wipe(
