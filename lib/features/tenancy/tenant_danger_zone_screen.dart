@@ -157,8 +157,23 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
     return tables.toSet().toList();
   }
 
-  Future<void> _buildCsv() async {
+  /// Tables the export could not read in full, so the delete stays locked.
+  List<String> _exportShortfall = const [];
+
+  /// Which count in the server's numbers belongs to one exported table.
+  static const _countKeyForTable = <String, String>{
+    'tenant_memberships': 'members',
+  };
+
+  /// Writes the export and returns the row count per table.
+  ///
+  /// It also compares each table against the counts the server reported. If a
+  /// table comes back with fewer rows than the server said it holds, the export
+  /// is incomplete (usually a read policy), and the caller refuses to unlock the
+  /// delete: a file that silently misses rows is worse than no file.
+  Future<Map<String, int>> _buildCsv() async {
     final sb = StringBuffer();
+    final exported = <String, int>{};
     sb.writeln('# Deki export - ${widget.tenantName} (${widget.tenantId})');
     sb.writeln('# ${DateTime.now().toUtc().toIso8601String()}');
     for (final table in _exportTables) {
@@ -168,6 +183,7 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
               .select('id, user_id, status, joined_at')
               .eq('tenant_id', widget.tenantId)
           : await _c.from(table).select().eq('tenant_id', widget.tenantId);
+      exported[table] = rows.length;
       sb.writeln('');
       sb.writeln('# $table (${rows.length})');
       if (rows.isEmpty) continue;
@@ -179,10 +195,20 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
             .join(','));
       }
     }
+    final shortfall = <String>[];
+    for (final entry in exported.entries) {
+      final key = _countKeyForTable[entry.key] ?? entry.key;
+      final expected = _counts?[key];
+      if (expected is num && entry.value < expected.toInt()) {
+        shortfall.add(entry.key);
+      }
+    }
+    _exportShortfall = shortfall;
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/deki_export_${widget.tenantId}.csv');
     await file.writeAsString(sb.toString());
     await Share.shareXFiles([XFile(file.path)]);
+    return exported;
   }
 
   Future<void> _export() async {
@@ -195,6 +221,14 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
     try {
       await _buildCsv();
       if (!mounted) return;
+      if (_exportShortfall.isNotEmpty) {
+        setState(() {
+          _exported = false;
+          _busy = false;
+        });
+        _snack('${s.t('dz_export_incomplete')} ${_exportShortfall.join(', ')}');
+        return;
+      }
       setState(() {
         _exported = true;
         _busy = false;
