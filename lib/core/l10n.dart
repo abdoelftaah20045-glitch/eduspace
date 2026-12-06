@@ -1493,6 +1493,7 @@ class S {
     'ce_asg_hours': {'ar': 'ساعات تسليم تكليفات الكورس (فاضي = الافتراضي)', 'en': 'Course assignment submission hours (empty = default)', 'fr': 'Heures de remise des devoirs du cours (vide = par défaut)', 'es': 'Horas de entrega de tareas del curso (vacío = predeterminado)', 'de': 'Abgabestunden für Kursaufgaben (leer = Standard)'},
     'cc_del_video': {'ar': 'حذف الفيديو', 'en': 'Delete video', 'fr': 'Supprimer la vidéo', 'es': 'Eliminar video', 'de': 'Video löschen'},
     'cc_del_lesson': {'ar': 'حذف الدرس / الفيديو؟', 'en': 'Delete the lesson / video?', 'fr': 'Supprimer la leçon / vidéo ?', 'es': '¿Eliminar la lección / video?', 'de': 'Lektion / Video löschen?'},
+    'cc_has_quiz': {'ar': 'الدرس ده عنده اختبار بالفعل', 'en': 'This lesson already has a quiz', 'fr': 'Cette leçon a déjà un quiz', 'es': 'Esta lección ya tiene un cuestionario', 'de': 'Diese Lektion hat bereits ein Quiz'},
     'stud_revoke_q': {'ar': 'إلغاء اشتراك الطالب في الكورس؟', 'en': 'Remove the student from the course?', 'fr': 'Retirer l\'étudiant du cours ?', 'es': '¿Quitar al estudiante del curso?', 'de': 'Schüler aus dem Kurs entfernen?'},
     'stud_revoke': {'ar': 'إلغاء الاشتراك', 'en': 'Remove from course', 'fr': 'Retirer du cours', 'es': 'Quitar del curso', 'de': 'Aus Kurs entfernen'},
     'stud_revoked': {'ar': 'تم إلغاء الاشتراك', 'en': 'Removed from the course', 'fr': 'Retiré du cours', 'es': 'Quitado del curso', 'de': 'Aus dem Kurs entfernt'},

@@ -25,6 +25,9 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
   List<Map<String, dynamic>>? _sections;
   String _sq = '';
 
+  /// Lessons that already have an exam, so the list can mark them.
+  Set<String> _examLessons = const {};
+
   @override
   void initState() {
     super.initState();
@@ -34,8 +37,17 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
   Future<void> _load() async {
     try {
       final rows = await AdminRepository.fetchSections(widget.courseId);
+      final ids = <String>[
+        for (final s in rows)
+          for (final l in ((s['lessons'] as List?) ?? const []))
+            if (l is Map && l['id'] != null) '${l['id']}'
+      ];
+      final withExam = await AdminRepository.examLessonIds(ids);
       if (!mounted) return;
-      setState(() => _sections = rows);
+      setState(() {
+        _sections = rows;
+        _examLessons = withExam;
+      });
     } catch (_) {
       if (!mounted) return;
       setState(() => _sections = const []);
@@ -133,6 +145,7 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
                     onMove: (delta) => _moveSection(vis[k], delta),
                     onDelete: () => _deleteSection(sections[vis[k]]),
                     courseId: widget.courseId,
+                    examLessons: _examLessons,
                   ),
                 ))),
       ]),
@@ -149,6 +162,7 @@ class _SectionCard extends StatelessWidget {
     required this.onMove,
     required this.onDelete,
     required this.courseId,
+    required this.examLessons,
   });
 
   final Map<String, dynamic> section;
@@ -158,6 +172,7 @@ class _SectionCard extends StatelessWidget {
   final void Function(int delta) onMove;
   final VoidCallback onDelete;
   final String courseId;
+  final Set<String> examLessons;
 
   @override
   Widget build(BuildContext context) {
@@ -192,7 +207,21 @@ class _SectionCard extends StatelessWidget {
         children: [
           ...lessons.map((l) => ListTile(
                 dense: true,
-                leading: const Icon(Icons.play_lesson, size: 20),
+                leading: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.play_lesson, size: 20),
+                    if (examLessons.contains('${l['id']}'))
+                      Tooltip(
+                        message: s.t('cc_has_quiz'),
+                        child: const Padding(
+                          padding: EdgeInsets.only(left: 6),
+                          child: Icon(Icons.quiz_outlined,
+                              size: 18, color: Color(0xFF2E7D32)),
+                        ),
+                      ),
+                  ],
+                ),
                 title: Text(l['title'] as String? ?? ''),
                 subtitle: Text(s.t('type_${l['type'] ?? 'text'}')),
                 trailing: IconButton(

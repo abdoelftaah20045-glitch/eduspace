@@ -266,6 +266,25 @@ class AdminRepository {
     }).eq('id', id);
   }
 
+  /// Lesson ids among these that already have an exam, so the admin can see
+  /// which videos still need one without opening each lesson.
+  static Future<Set<String>> examLessonIds(List<String> lessonIds) async {
+    if (lessonIds.isEmpty) return <String>{};
+    try {
+      final rows = await _c
+          .from('exams')
+          .select('lesson_id')
+          .inFilter('lesson_id', lessonIds);
+      return {
+        for (final r in rows)
+          if (r['lesson_id'] != null) '${r['lesson_id']}'
+      };
+    } catch (_) {
+      // The list still works without the marker.
+      return <String>{};
+    }
+  }
+
   static Future<void> deleteLesson(String id) async {
     await _c.from('lessons').delete().eq('id', id);
   }
