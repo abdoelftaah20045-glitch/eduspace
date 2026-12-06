@@ -49,7 +49,15 @@ class _ExamQuestionsScreenState extends State<ExamQuestionsScreen> {
     if (newId == null) return;
     try {
       await AdminExamsRepository.attachQuestion(widget.examId, newId);
-    } catch (_) {}
+    } catch (e) {
+      // The question was created but not attached, which used to read as
+      // "added" because the list simply reloaded without it.
+      if (!mounted) return;
+      final t = '$e';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(t.length > 160 ? t.substring(0, 160) : t),
+      ));
+    }
     await _load();
   }
 
@@ -70,7 +78,13 @@ class _ExamQuestionsScreenState extends State<ExamQuestionsScreen> {
     if (picked == null) return;
     try {
       await AdminExamsRepository.attachQuestion(widget.examId, picked.id);
-    } catch (_) {}
+    } catch (e) {
+      if (!mounted) return;
+      final t = '$e';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(t.length > 160 ? t.substring(0, 160) : t),
+      ));
+    }
     await _load();
   }
 

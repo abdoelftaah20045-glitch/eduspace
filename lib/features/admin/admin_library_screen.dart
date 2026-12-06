@@ -10,6 +10,7 @@ import '../../core/l10n.dart';
 import '../tenancy/limit_messages.dart';
 import '../library/data/library_repo.dart';
 import 'admin_books_screen.dart';
+import 'admin_library_folders_screen.dart';
 import 'data/admin_repo.dart';
 
 const _fileTypes = [
@@ -101,7 +102,15 @@ class _AdminLibraryScreenState extends State<AdminLibraryScreen> {
       try {
         await LibraryRepository.delete(item.id);
         await _load();
-      } catch (_) {}
+      } catch (e) {
+        // A refused delete used to look exactly like a successful one: the list
+        // reloaded unchanged and said nothing. Name the reason instead.
+        if (!mounted) return;
+        final t = '$e';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(t.length > 160 ? t.substring(0, 160) : t),
+        ));
+      }
     }
   }
 
@@ -110,6 +119,12 @@ class _AdminLibraryScreenState extends State<AdminLibraryScreen> {
     final s = S.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(s.t('library_label')), actions: [
+        IconButton(
+          tooltip: s.t('lib_folders'),
+          icon: const Icon(Icons.folder_open),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => const AdminLibraryFoldersScreen())),
+        ),
         IconButton(
           tooltip: s.t('books_label'),
           icon: const Icon(Icons.menu_book_rounded),

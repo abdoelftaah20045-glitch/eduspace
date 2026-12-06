@@ -105,6 +105,19 @@ class LibraryRepository {
     });
   }
 
+  /// Renames a folder. RLS limits it to the organization's admins.
+  static Future<void> renameFolder(String id, String name) async {
+    await _c
+        .from('library_folders')
+        .update({'name': name.trim()}).eq('id', id);
+  }
+
+  /// Deletes a folder. Its subfolders go with it; files inside are kept and
+  /// become "no folder" (the database sets their folder to null).
+  static Future<void> deleteFolder(String id) async {
+    await _c.from('library_folders').delete().eq('id', id);
+  }
+
   /// "Parent / Child" label for a folder, so subfolders read clearly in a flat
   /// list. Stops on a missing parent or a loop.
   static String folderLabel(

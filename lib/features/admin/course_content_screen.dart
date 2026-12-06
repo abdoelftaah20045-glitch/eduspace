@@ -79,7 +79,15 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
     try {
       await AdminRepository.deleteSection(section['id'] as String);
       _load();
-    } catch (_) {}
+    } catch (e) {
+      // A section the server refuses to delete (lessons still inside it, say)
+      // must not look like it was deleted.
+      if (!mounted) return;
+      final t = '$e';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(t.length > 160 ? t.substring(0, 160) : t),
+      ));
+    }
   }
 
   Future<void> _moveSection(int index, int delta) async {
