@@ -251,7 +251,9 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
   /// single request is never big enough to hit a statement or gateway limit.
   /// Falls back to one whole-table call on a database without the paged helper.
   Future<List<dynamic>> _exportTableRows(String table) async {
-    const pageSize = 400;
+    // 1000 rows a page: a page stays a few megabytes at most, and the number
+    // of round trips drops about four fold against 400.
+    const pageSize = 1000;
     final rows = <dynamic>[];
     var offset = 0;
     var more = true;
