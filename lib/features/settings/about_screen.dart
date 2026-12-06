@@ -5,8 +5,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/l10n.dart';
 import '../../core/updater.dart';
 
-/// About (spec S50): version, terms, privacy, licenses, contact.
-int _taps = 0;
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});

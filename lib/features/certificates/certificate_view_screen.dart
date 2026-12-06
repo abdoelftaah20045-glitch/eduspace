@@ -16,14 +16,7 @@ import '../../core/l10n.dart';
 import 'certificate_card.dart';
 import 'data/certificates_repo.dart';
 
-const _kGold = Color(0xFFC9A227);
 
-/// Deepen the theme accent for headings and the frame, keeping contrast
-/// without going near-black.
-Color _deepen(Color c, [double factor = 0.62]) {
-  final hsl = HSLColor.fromColor(c);
-  return hsl.withLightness((hsl.lightness * factor).clamp(0.0, 1.0)).toColor();
-}
 
 /// Full certificate view. The share button captures the certificate as a PNG
 /// (so Arabic text renders correctly, no PDF font issues) and shares it.
@@ -56,7 +49,6 @@ class _CertificateViewScreenState extends State<CertificateViewScreen> {
     });
   }
 
-  String get _lang => _cert.lang;
 
   List<Certificate> get _variants {
     final l = widget.siblings.isEmpty ? [widget.cert] : [...widget.siblings];

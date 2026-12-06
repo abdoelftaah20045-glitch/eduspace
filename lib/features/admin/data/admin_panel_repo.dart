@@ -58,15 +58,6 @@ class AdminPanelRepository {
     return rows.length;
   }
 
-  static Future<int> _countWhere(
-      String table, String column, String value) async {
-    final rows = await _c
-        .from(table)
-        .select('id')
-        .eq(column, value)
-        .eq('tenant_id', TenantContext.id);
-    return rows.length;
-  }
 
   /// Member-scoped profile counts (profiles have no tenant_id).
   static Future<int> _countMembers({String? status}) async {

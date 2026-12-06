@@ -227,15 +227,6 @@ class CoursesRepository {
   static String? _adminFor;
   static bool _adminVal = false;
 
-  static Future<bool> _adminCached() async {
-    final uid = _c.auth.currentUser?.id;
-    if (uid == null) return false;
-    if (_adminFor != uid) {
-      _adminVal = await AdminRepository.isAdmin();
-      _adminFor = uid;
-    }
-    return _adminVal;
-  }
 
   /// Merges favorites and rating stats into courses.
   static Future<List<Course>> _mergeSocial(List<Course> courses) async {

@@ -474,24 +474,6 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
     } catch (_) {}
   }
 
-  Widget _sqBtn(BuildContext context, IconData icon, VoidCallback onTap,
-      {int badge = 0}) {
-    return SizedBox(
-      width: 46,
-      height: 46,
-      child: Pressable(
-        radius: 14,
-        onTap: onTap,
-        child: Center(
-          child: Badge(
-            label: Text('$badge'),
-            isLabelVisible: badge > 0,
-            child: Icon(icon, color: Theme.of(context).colorScheme.onSurface),
-          ),
-        ),
-      ),
-    );
-  }
 
   Widget _courseCard(BuildContext context, Course c, int i, String sub) {
     final pal = _coursePalette[i % _coursePalette.length];

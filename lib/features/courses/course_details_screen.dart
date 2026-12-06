@@ -242,111 +242,6 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
     );
   }
 
-  Widget _introCard(BuildContext context, S s, CourseDetails details) {
-    final course = details.course;
-    final scheme = Theme.of(context).colorScheme;
-    final price = course.isFree || !PaidCourses.enabled.value
-        ? s.t('free')
-        : '${course.effectivePrice.toStringAsFixed(0)} ${course.currency}${course.hasDiscount ? '  (-${course.discountPercent!.toStringAsFixed(0)}%)' : ''}';
-    final contents = <String>[
-      for (final sec in details.sections)
-        for (final l in sec.lessons) l.title,
-    ].take(4).toList();
-    Widget stat(String v, String label) => Expanded(
-          child: Column(children: [
-            Text(v,
-                style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800)),
-            Text(label,
-                style: const TextStyle(color: Colors.white70, fontSize: 11)),
-          ]),
-        );
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              scheme.primary,
-              Color.lerp(scheme.primary, const Color(0xFF6C5CE7), .55)!
-            ]),
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-              color: scheme.primary.withValues(alpha: .3),
-              blurRadius: 16,
-              offset: const Offset(0, 8))
-        ],
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(
-            child: Text(course.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800)),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-                color: Colors.white, borderRadius: BorderRadius.circular(12)),
-            child: Text(price,
-                style: TextStyle(
-                    color: scheme.primary, fontWeight: FontWeight.w800)),
-          ),
-        ]),
-        const SizedBox(height: 16),
-        Row(children: [
-          stat('$_members', s.t('cd_students')),
-          stat(
-              course.ratingCount > 0
-                  ? course.ratingAvg!.toStringAsFixed(1)
-                  : '-',
-              s.t('cd_reviews')),
-          stat('${details.totalLessons}', s.t('lessons')),
-        ]),
-        if (contents.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: .16),
-                borderRadius: BorderRadius.circular(16)),
-            child: Column(children: [
-              for (var i = 0; i < contents.length; i++)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(children: [
-                    CircleAvatar(
-                        radius: 11,
-                        backgroundColor: Colors.white,
-                        child: Text('${i + 1}',
-                            style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                color: scheme.primary))),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(contents[i],
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              color: Colors.white, fontSize: 13)),
-                    ),
-                  ]),
-                ),
-            ]),
-          ),
-        ],
-      ]),
-    );
-  }
 
   Widget _buildContent(BuildContext context, S s, CourseDetails details) {
     final course = details.course;
@@ -912,24 +807,6 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
   }
 }
 
-class _Meta extends StatelessWidget {
-  const _Meta({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 16),
-        const SizedBox(width: 4),
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
-      ],
-    );
-  }
-}
 
 class _SectionTile extends StatelessWidget {
   const _SectionTile(
@@ -1025,19 +902,6 @@ class _SectionTile extends StatelessWidget {
     );
   }
 
-  static String _roman(int n) {
-    const m = [
-      (10, 'X'), (9, 'IX'), (5, 'V'), (4, 'IV'), (1, 'I')
-    ];
-    var r = '';
-    for (final e in m) {
-      while (n >= e.$1) {
-        r += e.$2;
-        n -= e.$1;
-      }
-    }
-    return r;
-  }
 
   static IconData _iconFor(String type) {
     return switch (type) {

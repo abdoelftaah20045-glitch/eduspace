@@ -20,7 +20,6 @@ class _AdminInstructorsScreenState extends State<AdminInstructorsScreen> {
   Map<String, int> _counts = {};
   bool _missing = false;
 
-  bool get _ar => S.of(context).locale.languageCode == 'ar';
 
   @override
   void initState() {

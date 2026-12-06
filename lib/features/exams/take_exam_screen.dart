@@ -633,83 +633,6 @@ class _TimerPill extends StatelessWidget {
   }
 }
 
-/// Accent score box with band colors (excellent/good/average/weak) like the
-/// result-screen reference.
-class _ScoreBox extends StatelessWidget {
-  const _ScoreBox({required this.score, required this.maxScore});
-
-  final double score;
-  final double maxScore;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    final accent = Theme.of(context).colorScheme.primary;
-    final pct = maxScore > 0 ? score / maxScore * 100 : 0.0;
-    final (band, bandColor) = pct >= 80
-        ? (s.t('band_excellent'), const Color(0xFF2E9E5B))
-        : pct >= 60
-            ? (s.t('band_good'), const Color(0xFF1E88E5))
-            : pct >= 40
-                ? (s.t('band_average'), const Color(0xFFF29900))
-                : (s.t('band_weak'), const Color(0xFFE53935));
-    final hero = pct >= 60 ? const Color(0xFF16A34A) : const Color(0xFFDC2626);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
-      decoration: BoxDecoration(
-        color: hero,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        children: [
-          SizedBox(
-            width: 130,
-            height: 130,
-            child: Stack(alignment: Alignment.center, children: [
-              SizedBox(
-                width: 130,
-                height: 130,
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: (pct / 100).clamp(0.0, 1.0)),
-                  duration: const Duration(milliseconds: 900),
-                  curve: Curves.easeOutCubic,
-                  builder: (_, v, __) => CircularProgressIndicator(
-                    value: v,
-                    strokeWidth: 11,
-                    strokeCap: StrokeCap.round,
-                    backgroundColor: Colors.white24,
-                    valueColor: const AlwaysStoppedAnimation(Colors.white),
-                  ),
-                ),
-              ),
-              Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('${pct.toStringAsFixed(0)}%',
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 32,
-                        fontWeight: FontWeight.w800)),
-                Text('${score.toStringAsFixed(1)} / ${maxScore.toStringAsFixed(1)}',
-                    style: const TextStyle(color: Colors.white70, fontSize: 12)),
-              ]),
-            ]),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(band,
-                style: TextStyle(
-                    color: hero, fontWeight: FontWeight.w800, fontSize: 14)),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 /// Big colored number + label for the result dialog (reference: results
 /// screen's correct/incorrect/unanswered row).
@@ -775,37 +698,6 @@ class _OptionButton extends StatelessWidget {
   }
 }
 
-/// Big colored number + label for the result dialog (reference: results
-/// screen's correct/incorrect/unanswered row).
-class _ResultCount extends StatelessWidget {
-  const _ResultCount({
-    required this.value,
-    required this.label,
-    required this.color,
-  });
-
-  final int value;
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(
-          '$value',
-          style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-            color: color,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
-      ],
-    );
-  }
-}
 
 /// Review-before-submit sheet (spec S33).
 class _ReviewSheet extends StatelessWidget {

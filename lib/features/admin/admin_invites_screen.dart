@@ -20,7 +20,6 @@ class _AdminInvitesScreenState extends State<AdminInvitesScreen> {
   List<Map<String, dynamic>>? _items;
   bool _missing = false;
 
-  bool get _ar => S.of(context).locale.languageCode == 'ar';
 
   @override
   void initState() {

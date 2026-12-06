@@ -436,29 +436,6 @@ class _HomeVideosState extends State<HomeVideos> {
     if (mounted) setState(_pick);
   }
 
-  Future<void> _fetchOld() async {
-    final db = Supabase.instance.client;
-    Future<List<Map<String, dynamic>>> slice(int off) async {
-      final r = await db
-          .from('lessons')
-          .select('id,title,course_id,media_url,courses(title)')
-          .not('media_url', 'is', null)
-          .range(off, off + 79);
-      return List<Map<String, dynamic>>.from(r as List)
-          .where((x) => _yt('${x['media_url']}') != null)
-          .toList();
-    }
-
-    try {
-      var r = <Map<String, dynamic>>[];
-      try {
-        r = await slice(math.Random().nextInt(1500));
-      } catch (_) {}
-      if (r.length < 6) r = await slice(0);
-      HomeVideos.pool = r;
-      if (mounted) setState(_pick);
-    } catch (_) {}
-  }
 
   @override
   Widget build(BuildContext context) {

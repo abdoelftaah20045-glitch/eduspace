@@ -150,7 +150,6 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
   Future<List<_Fix>> _plan() async {
     final out = <_Fix>[];
     final all = [for (final g in _items) ...(g['f'] as List<Map<String, dynamic>>)];
-    List<int> ids(Iterable<Map<String, dynamic>> l) => [for (final x in l) (x['id'] as num).toInt()];
     Iterable<Map<String, dynamic>> with_(String code) => all.where((x) => x['code'] == code);
 
     switch (widget.kind) {
