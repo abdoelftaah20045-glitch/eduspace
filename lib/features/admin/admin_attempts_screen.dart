@@ -268,7 +268,6 @@ class _AttemptReviewScreenState extends State<AttemptReviewScreen> {
                 final type = q is Map ? q['type'] as String? ?? '' : '';
                 final maxPoints =
                     q is Map ? (q['points'] as num?)?.toDouble() ?? 0 : 0.0;
-                final isCorrect = a['is_correct'] as bool?;
                 return Card(
                   child: Padding(
                     padding: const EdgeInsets.all(12),

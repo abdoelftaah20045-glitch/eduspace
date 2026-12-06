@@ -1,6 +1,5 @@
 import '../../core/app_state.dart';
 import '../../core/app_lockup.dart';
-import '../../core/app_logo.dart';
 import '../../core/password_field.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';

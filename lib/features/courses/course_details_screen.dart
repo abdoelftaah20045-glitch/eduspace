@@ -412,7 +412,20 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                         style: TextStyle(color: onNavy, fontSize: 13)),
                   ]),
                 Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.groups_outlined, size: 18, color: onNavy),
+                  if (_avatars.isEmpty)
+                    Icon(Icons.groups_outlined, size: 18, color: onNavy)
+                  else
+                    for (final u in _avatars.take(3))
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 2),
+                        child: CachedAvatar(
+                          url: u,
+                          radius: 9,
+                          backgroundColor: onNavy,
+                          fallback: Icon(Icons.person,
+                              size: 12, color: scheme.primary),
+                        ),
+                      ),
                   const SizedBox(width: 4),
                   Text('$_members ${s.t('cd_students')}',
                       style: TextStyle(color: onNavy, fontSize: 13)),
@@ -742,7 +755,6 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
   }
 
   Widget _actionButton(BuildContext context, S s, CourseDetails details) {
-    final theme = Theme.of(context);
     if (details.enrolled) {
       final next = details.continueLesson;
       return Column(

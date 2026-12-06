@@ -11,7 +11,6 @@ import '../../core/l10n.dart';
 import 'import_job.dart';
 import 'import_review_screen.dart';
 import 'playlist_review_screen.dart';
-import 'youtube_import_screen.dart';
 
 const kImportTemplate =
     'category,playlist_url,title,language,level\n'

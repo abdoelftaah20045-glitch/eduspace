@@ -11,7 +11,6 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../admin/data/admin_repo.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'lesson_links.dart';
 
 import '../../core/storage_urls.dart';

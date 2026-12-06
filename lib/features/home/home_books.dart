@@ -80,7 +80,6 @@ class _HomeBooksState extends State<HomeBooks> {
     final b = _books;
     final continueList = b.where((x) => _recent.containsKey(x.id)).toList()
       ..sort((x, y) => _recent[y.id]!.compareTo(_recent[x.id]!));
-    final newest = [...b]..sort((x, y) => y.createdAt.compareTo(x.createdAt));
     final popular = [...b]..sort((x, y) => y.downloads.compareTo(x.downloads));
     final pdfs = b.where((x) => x.fileType.toLowerCase() == 'pdf').toList();
     final mix = [...b]..shuffle(math.Random(_seed));

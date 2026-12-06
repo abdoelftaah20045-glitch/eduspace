@@ -9,7 +9,6 @@ import 'core/config.dart';
 import 'core/l10n.dart';
 import 'core/theme.dart';
 import 'features/ai/ai_fab.dart';
-import 'features/auth/auth_gate.dart';
 import 'features/home/home_shell.dart';
 import 'features/splash/splash_screen.dart';
 

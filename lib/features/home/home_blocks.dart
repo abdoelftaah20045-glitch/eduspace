@@ -1,7 +1,5 @@
 import '../../core/net_stats.dart';
 import 'package:flutter/material.dart';
-import '../../core/tenant.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/cached_avatar.dart';
 import '../../core/in_app_player.dart';
@@ -19,7 +17,6 @@ import '../qbank/question_bank_screen.dart';
 import '../schedule/schedule_screen.dart';
 import '../support/support_screen.dart';
 import 'hero_banner.dart';
-import 'home_extras.dart';
 import 'dart:math' as math;
 
 /// Where a block or tile can lead. Stored as text so admins can set it.
@@ -596,7 +593,7 @@ class _HomeBlockState extends State<HomeBlock> {
       final cnt = <String, int>{};
       for (final m in fr as List) {
         final f = '${(m as Map)['field'] ?? ''}'.trim();
-        if (f.isNotEmpty) cnt[f] = (cnt[f] ?? 0) + (((m as Map)['n'] as num?)?.toInt() ?? 1);
+        if (f.isNotEmpty) cnt[f] = (cnt[f] ?? 0) + ((m['n'] as num?)?.toInt() ?? 1);
       }
       _chipNames = cnt.keys.toList()..sort((a, c) => cnt[c]!.compareTo(cnt[a]!));
       if (mounted) setState(() {});
@@ -635,7 +632,6 @@ class _HomeBlockState extends State<HomeBlock> {
   Widget _numbered(BuildContext context, Map<String, dynamic> b, String title) {
     final list = _pick({...b, 'rows': b['rows'] ?? 10});
     if (list.isEmpty) return const SizedBox.shrink();
-    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

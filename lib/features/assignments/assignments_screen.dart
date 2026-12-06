@@ -169,7 +169,7 @@ class _AssignmentCardState extends State<_AssignmentCard> {
     final picked = await FilePicker.pickFiles();
     if (picked.isEmpty || !mounted) return;
     final f = picked.first;
-    if ((((await f.length()) as int?) ?? 0) > UploadLimit.maxBytes) {
+    if ((await f.length() ?? 0) > UploadLimit.maxBytes) {
       if (mounted) UploadLimit.warn(context);
       return;
     }

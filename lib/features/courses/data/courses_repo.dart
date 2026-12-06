@@ -4,7 +4,6 @@ import '../../../core/disk_cache.dart';
 import '../../../core/search_norm.dart';
 import '../../../core/scoped_cache.dart';
 import '../../../core/tenant.dart';
-import '../../admin/data/admin_repo.dart';
 
 import 'course_models.dart';
 

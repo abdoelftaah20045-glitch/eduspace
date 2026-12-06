@@ -12,11 +12,9 @@ import '../../core/pressable.dart';
 import '../../core/image_carousel.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/l10n.dart';
 import '../../core/paid_courses.dart';
-import '../../core/tenant.dart';
 import 'global_search_screen.dart';
 import '../../core/widgets.dart';
 import 'home_blocks.dart';

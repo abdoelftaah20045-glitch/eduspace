@@ -180,6 +180,15 @@ class _ExamInstructionsScreenState extends State<ExamInstructionsScreen> {
                 Icons.replay,
                 const Color(0xFFF29900),
               ),
+              _stat(
+                s.t('total_points'),
+                _totalPoints == null
+                    ? '...'
+                    : _totalPoints!.toStringAsFixed(
+                        _totalPoints! == _totalPoints!.roundToDouble() ? 0 : 1),
+                Icons.stars_outlined,
+                const Color(0xFF7C3AED),
+              ),
             ],
           ),
           const SizedBox(height: 16),

@@ -763,7 +763,6 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
   }
 
   Future<void> _goTo() async {
-    final ar = _ar(context);
     final c = TextEditingController(text: '${_page + 1}');
     final v = await showDialog<int>(
       context: context,

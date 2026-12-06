@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../features/admin/data/admin_repo.dart';
-import 'tenant.dart';
 import 'tenant_settings_cache.dart';
 
 /// Screen protection (Android FLAG_SECURE: blocks screenshots, screen

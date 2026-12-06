@@ -81,7 +81,6 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
     String pt(String x) => '%${x.replaceAll(RegExp(r'[اهيى]'), '_').replaceAll(' ', '%')}%';
     final alts = crossLangQueries(q);
     final inner = alts.first.replaceAll(RegExp(r'[اهيى]'), '_').replaceAll(' ', '%');
-    final pat = '%$inner%';
     final pats = [for (final a in alts) pt(a)];
     String orOf(List<String> cols) =>
         [for (final p in pats) for (final c in cols) '$c.ilike.$p'].join(',');
