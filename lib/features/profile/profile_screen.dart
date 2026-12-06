@@ -30,6 +30,10 @@ class ProfileScreen extends StatelessWidget {
 
   static Future<Map<String, dynamic>?>? _busy;
 
+  /// Bumped to rebuild the page after a failed load: the tab is stateless,
+  /// so it has no setState of its own.
+  static final ValueNotifier<int> _retryTick = ValueNotifier<int>(0);
+
   /// One request at a time: the tab rebuilds often, and every rebuild used to
   /// fire the profile and admin lookups again.
   Future<Map<String, dynamic>?> _load() {
@@ -79,7 +83,9 @@ class ProfileScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: FutureBuilder<Map<String, dynamic>?>(
+      body: ValueListenableBuilder<int>(
+        valueListenable: _retryTick,
+        builder: (context, _, __) => FutureBuilder<Map<String, dynamic>?>(
         initialData: _cached ?? ProfileCache.cached,
         future: _load().then((v) {
           _cached = v;
@@ -87,7 +93,28 @@ class ProfileScreen extends StatelessWidget {
         }),
         builder: (context, snapshot) {
           if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            // Loaded with nothing at all: say so, and let them try again.
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.wifi_off_rounded, size: 40),
+                    const SizedBox(height: 12),
+                    Text(s.t('gate_unreachable'), textAlign: TextAlign.center),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: () => _retryTick.value++,
+                      child: Text(s.t('retry')),
+                    ),
+                  ],
+                ),
+              ),
+            );
           }
           final profile = snapshot.data;
           final name = profile?['full_name'] as String? ?? '';
@@ -298,6 +325,7 @@ class ProfileScreen extends StatelessWidget {
             ],
           );
         },
+        ),
       ),
     );
   }
