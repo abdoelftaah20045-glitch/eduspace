@@ -7,6 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/l10n.dart';
+import '../tenancy/limit_messages.dart';
 import '../library/data/library_repo.dart';
 import 'admin_books_screen.dart';
 import 'data/admin_repo.dart';
@@ -329,14 +330,17 @@ class _LibrarySheetState extends State<_LibrarySheet> {
             : _category.text.trim(),
         'course_id': _courseId,
         if (_folderId != null) 'folder_id': _folderId,
+        // The organization's storage limit is counted from this column, so a
+        // file uploaded here has to carry its size or the limit cannot apply.
+        if (bytes != null) 'size_bytes': bytes.length,
       });
       if (!mounted) return;
       Navigator.of(context).pop(true);
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
+          .showSnackBar(SnackBar(content: Text(limitOrGeneric(context, e))));
     }
   }
 

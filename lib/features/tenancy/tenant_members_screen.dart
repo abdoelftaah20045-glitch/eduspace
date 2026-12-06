@@ -69,10 +69,10 @@ class _TenantMembersScreenState extends State<TenantMembersScreen> {
                 ? 'membership_approved'
                 : 'membership_rejected'))));
       }
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
+            .showSnackBar(SnackBar(content: Text(limitOrGeneric(context, e))));
       }
     }
   }
