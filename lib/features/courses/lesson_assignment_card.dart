@@ -101,7 +101,6 @@ class _LessonAssignmentCardState extends State<LessonAssignmentCard> {
     setState(() {
       _started = DateTime.tryParse('${r['started_at']}')?.toLocal();
       _due = DateTime.tryParse('${r['due_at']}')?.toLocal();
-      _hours = (r['hours'] as num?)?.toInt() ?? 24;
       _allowLate = r['allow_late'] == true;
     });
     _tick?.cancel();
