@@ -57,11 +57,17 @@ class _UnauthenticatedFlow extends StatelessWidget {
   }
 }
 
-class _ProfileStatusLoader extends StatelessWidget {
+class _ProfileStatusLoader extends StatefulWidget {
   const _ProfileStatusLoader();
 
+  @override
+  State<_ProfileStatusLoader> createState() => _ProfileStatusLoaderState();
+}
+
+class _ProfileStatusLoaderState extends State<_ProfileStatusLoader> {
+  late Future<Map<String, dynamic>?> _future = _loadProfile();
+
   Future<Map<String, dynamic>?> _loadProfile() async {
-    final uid = Supabase.instance.client.auth.currentUser!.id;
     try {
       return await ProfileCache.get();
     } catch (_) {
@@ -72,11 +78,39 @@ class _ProfileStatusLoader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<Map<String, dynamic>?>(
-      future: _loadProfile(),
+      future: _future,
       builder: (context, snapshot) {
-        if (!snapshot.hasData) {
+        final waiting =
+            snapshot.connectionState != ConnectionState.done && !snapshot.hasData;
+        if (waiting) {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        // The profile could not be read at all (no network and nothing saved).
+        // Never leave the app on a spinner: say so and offer a retry.
+        if (!snapshot.hasData) {
+          final s = S.of(context);
+          return Scaffold(
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.wifi_off_rounded, size: 44),
+                    const SizedBox(height: 12),
+                    Text(s.t('gate_unreachable'), textAlign: TextAlign.center),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: () =>
+                          setState(() => _future = _loadProfile()),
+                      child: Text(s.t('retry')),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           );
         }
         final status = snapshot.data?['status'] as String? ?? 'active';
