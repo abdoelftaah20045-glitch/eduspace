@@ -56,6 +56,8 @@ class _TenantRestoreScreenState extends State<TenantRestoreScreen> {
       final picked = await FilePicker.pickFiles();
       if (picked.isEmpty) return;
       final f = picked.first;
+      final path = f.path;
+      if (path == null) return;
       if (!mounted) return;
       setState(() {
         _busy = true;
@@ -65,7 +67,7 @@ class _TenantRestoreScreenState extends State<TenantRestoreScreen> {
       final dir = await getTemporaryDirectory();
       final out = Directory('${dir.path}/deki_import_${widget.tenantId}');
       if (await out.exists()) await out.delete(recursive: true);
-      final parsed = await ExportFile.split(File(f.path), out);
+      final parsed = await ExportFile.split(File(path), out);
       if (!mounted) return;
       setState(() {
         _busy = false;
