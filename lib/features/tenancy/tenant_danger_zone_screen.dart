@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/disk_cache.dart';
 import '../../core/l10n.dart';
@@ -73,6 +75,56 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
   void initState() {
     super.initState();
     _load();
+    _restoreExportStamp();
+  }
+
+  /// Remembers that this organization was exported, so the unlock survives the
+  /// screen being rebuilt. Android can recreate the activity while the share
+  /// sheet is open, and an in-memory flag alone then comes back as "not
+  /// exported" even though the file is on the phone.
+  String get _stampKey => 'dz_export_${widget.tenantId}';
+
+  Future<void> _restoreExportStamp() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final raw = p.getString(_stampKey);
+      if (raw == null) return;
+      final m = jsonDecode(raw) as Map<String, dynamic>;
+      final scopes = [for (final v in (m['scopes'] as List? ?? const [])) '$v'];
+      final at = DateTime.tryParse('${m['at'] ?? ''}');
+      if (scopes.isEmpty || at == null) return;
+      if (DateTime.now().difference(at).inHours >= 12) return;
+      if (!mounted) return;
+      setState(() {
+        _selected
+          ..clear()
+          ..addAll(scopes);
+        _exported = true;
+      });
+    } catch (_) {
+      // An unreadable stamp just means the export has to run again.
+    }
+  }
+
+  Future<void> _saveExportStamp() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString(
+          _stampKey,
+          jsonEncode({
+            'scopes': _selected.toList(),
+            'at': DateTime.now().toIso8601String(),
+          }));
+    } catch (_) {
+      // Not fatal: the screen still unlocks for this visit.
+    }
+  }
+
+  Future<void> _clearExportStamp() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.remove(_stampKey);
+    } catch (_) {}
   }
 
   Future<void> _load() async {
@@ -138,6 +190,7 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
       }
       _exported = false;
     });
+    _clearExportStamp();
   }
 
   String get _confirmWord {
@@ -306,6 +359,7 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
         _busy = false;
         _exported = true;
       });
+      await _saveExportStamp();
       _snack(shortfall.isEmpty
           ? s.t('dz_exported')
           : '${s.t('dz_export_incomplete')} ${shortfall.join(', ')}');
@@ -417,6 +471,7 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
         _exported = false;
         _selected.clear();
       });
+      await _clearExportStamp();
       await _load();
       if (!mounted) return;
       final done = result ?? const <String, dynamic>{};
@@ -534,13 +589,16 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
                           _selected.length == _contentScopes.length,
                       onChanged: _isFactory || _isReset
                           ? null
-                          : (v) => setState(() {
+                          : (v) {
+                              setState(() {
                                 _selected.clear();
                                 if (v == true) {
                                   _selected.addAll(_contentScopes.keys);
                                 }
                                 _exported = false;
-                              }),
+                              });
+                              _clearExportStamp();
+                            },
                       title: Text(s.t('dz_everything')),
                     ),
                     for (final scope in _contentScopes.keys)
