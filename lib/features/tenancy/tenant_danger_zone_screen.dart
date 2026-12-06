@@ -405,7 +405,7 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
       final parts = [
         for (final e in done.entries)
           if (e.value is num && (e.value as num) > 0 && e.key != 'reset' && e.key != 'factory')
-            '${s.t(_tableLabel('${e.key}'))}: ${e.value}',
+            '${s.t(_tableLabel(e.key))}: ${e.value}',
       ];
       _snack(parts.isEmpty
           ? s.t('dz_done_none')

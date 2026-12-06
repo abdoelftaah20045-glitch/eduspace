@@ -309,7 +309,6 @@ class _LibrarySheetState extends State<_LibrarySheet> {
   }
 
   Future<void> _save() async {
-    final s = S.of(context);
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
