@@ -171,18 +171,43 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
     // small and lets a failure name the part that failed.
     final data = <String, dynamic>{};
     _failedScope = null;
-    for (final scope in _selected.toList()) {
-      try {
-        final one =
-            await TenancyRepository.exportData(widget.tenantId, [scope]);
-        for (final e in one.entries) {
-          // First scope wins: two scopes can cover the same table (members and
-          // reset both include memberships), and appending would duplicate it.
-          data.putIfAbsent(e.key, () => e.value);
-        }
-      } catch (e) {
-        _failedScope = scope;
+    List<String>? tables;
+    try {
+      tables = await TenancyRepository.exportTables(
+          widget.tenantId, _selected.toList());
+    } catch (e) {
+      // A database without part90 answers with a missing function; fall back
+      // to one call per scope so the screen still works there.
+      if (!TenancyRepository.isMissingSchema(e)) {
+        _failedScope = _selected.isEmpty ? null : _selected.first;
         rethrow;
+      }
+      tables = null;
+    }
+    if (tables != null) {
+      for (final table in tables) {
+        try {
+          data[table] =
+              await TenancyRepository.exportTable(widget.tenantId, table);
+        } catch (e) {
+          _failedScope = table;
+          rethrow;
+        }
+      }
+    } else {
+      for (final scope in _selected.toList()) {
+        try {
+          final one =
+              await TenancyRepository.exportData(widget.tenantId, [scope]);
+          for (final e in one.entries) {
+            // First scope wins: two scopes can cover the same table (members
+            // and reset both include memberships), so appending would double.
+            data.putIfAbsent(e.key, () => e.value);
+          }
+        } catch (e) {
+          _failedScope = scope;
+          rethrow;
+        }
       }
     }
     final sb = StringBuffer();

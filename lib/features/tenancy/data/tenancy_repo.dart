@@ -183,6 +183,30 @@ class TenancyRepository {
     return const {};
   }
 
+  /// Table names an export of these scopes covers (part90). Throws when the
+  /// database does not have the helper yet, so the caller can fall back to the
+  /// single-call export.
+  static Future<List<String>> exportTables(
+      String tenantId, List<String> scopes) async {
+    final result = await _c.rpc('tenant_export_tables', params: {
+      'p_tenant': tenantId,
+      'p_scopes': scopes,
+    });
+    if (result is List) return [for (final t in result) '$t'];
+    return const [];
+  }
+
+  /// One table's rows for an export (part90). One small call per table keeps a
+  /// big export under both the statement and the request limits.
+  static Future<List<dynamic>> exportTable(String tenantId, String table) async {
+    final result = await _c.rpc('tenant_export_table', params: {
+      'p_tenant': tenantId,
+      'p_table': table,
+    });
+    if (result is List) return result;
+    return const [];
+  }
+
   /// Deletes the chosen scopes. Returns per-table deleted counts, or null when
   /// the call failed (the caller shows the error).
   static Future<Map<String, dynamic>?> wipe(
