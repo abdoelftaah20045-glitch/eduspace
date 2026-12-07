@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/l10n.dart';
 import '../../core/tenant.dart';
+import '../certificates/data/certificates_repo.dart';
 import 'data/admin_repo.dart';
 
 SupabaseClient get _c => Supabase.instance.client;
@@ -29,6 +30,8 @@ class _CertificateSettingsScreenState extends State<CertificateSettingsScreen> {
   String _position = 'center';
   final _minExam = TextEditingController(text: '0');
   final _email = TextEditingController();
+  /// The organization's own logo, drawn on every certificate beside ours.
+  String _orgLogo = '';
   bool _busy = false;
 
   @override
@@ -65,7 +68,57 @@ class _CertificateSettingsScreenState extends State<CertificateSettingsScreen> {
       _position = (r?['text_position'] ?? 'center').toString();
       _minExam.text = '${r?['min_exam_percent'] ?? 0}';
     } catch (_) {}
+    await _loadOrgLogo();
     if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _loadOrgLogo() async {
+    try {
+      final rows = await _c
+          .from('tenants')
+          .select('logo_key')
+          .eq('id', TenantContext.id)
+          .limit(1);
+      final v = rows.isEmpty ? null : (rows.first['logo_key'] as String?);
+      if (mounted) setState(() => _orgLogo = v ?? '');
+    } catch (_) {
+      // No logo yet, or the row is not readable: the certificate just shows
+      // ours alone.
+    }
+  }
+
+  Future<void> _pickOrgLogo() async {
+    final picked = await FilePicker.pickFiles();
+    if (picked.isEmpty || !mounted) return;
+    final f = picked.first;
+    setState(() => _busy = true);
+    try {
+      final url = await AdminRepository.uploadCourseCover(
+          fileName: f.name, bytes: await f.readAsBytes());
+      await _c
+          .from('tenants')
+          .update({'logo_key': url}).eq('id', TenantContext.id);
+      CertificatesRepository.forgetOrgLogo();
+      if (mounted) setState(() => _orgLogo = url);
+      _toast('saved_ok');
+    } catch (_) {
+      _toast('generic_error');
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _removeOrgLogo() async {
+    setState(() => _busy = true);
+    try {
+      await _c
+          .from('tenants')
+          .update({'logo_key': null}).eq('id', TenantContext.id);
+      CertificatesRepository.forgetOrgLogo();
+      if (mounted) setState(() => _orgLogo = '');
+    } catch (_) {
+      _toast('generic_error');
+    }
+    if (mounted) setState(() => _busy = false);
   }
 
   void _toast(String key) {
@@ -201,6 +254,35 @@ class _CertificateSettingsScreenState extends State<CertificateSettingsScreen> {
                 TextButton(
                     onPressed: () => setState(() => _template = ''),
                     child: Text(s.t('cert_use_default'))),
+            ]),
+            const SizedBox(height: 16),
+            Text(s.t('cert_org_logo'),
+                style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Text(s.t('cert_org_logo_hint'),
+                style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 8),
+            if (_orgLogo.isNotEmpty)
+              SizedBox(
+                height: 64,
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: CachedImage(_orgLogo,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) =>
+                          const Icon(Icons.broken_image)),
+                ),
+              ),
+            Wrap(spacing: 8, children: [
+              OutlinedButton.icon(
+                onPressed: _busy ? null : _pickOrgLogo,
+                icon: const Icon(Icons.upload),
+                label: Text(s.t('cert_org_logo_upload')),
+              ),
+              if (_orgLogo.isNotEmpty)
+                TextButton(
+                    onPressed: _busy ? null : _removeOrgLogo,
+                    child: Text(s.t('cert_org_logo_remove'))),
             ]),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(

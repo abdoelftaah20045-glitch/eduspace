@@ -93,6 +93,30 @@ class CertificateCard extends StatelessWidget {
       children.addAll(_body(_navy, _grey, offset: 0, decorated: true));
     }
     children.addAll(_footer(tpl.isEmpty));
+    // The app logo goes on every certificate, built-in design or uploaded
+    // template, and the organization's own logo sits beside it. An
+    // organization designs its certificate; these two marks do not change.
+    if (RemoteUi.visible('cert.logo')) {
+      children.add(Positioned(
+        left: (tpl.isEmpty ? 1020 - 80 : 60) * k,
+        top: (tpl.isEmpty ? 70 : 60) * k,
+        width: (tpl.isEmpty ? 160 : 180) * k,
+        height: (tpl.isEmpty ? 160 : 180) * k,
+        child: Image.asset('assets/brand/logo_t.png', fit: BoxFit.contain),
+      ));
+    }
+    final orgLogo = (settings?['org_logo_url'] as String?) ?? '';
+    if (orgLogo.isNotEmpty) {
+      children.add(Positioned(
+        left: (2000 - 60 - 180) * k,
+        top: (tpl.isEmpty ? 70 : 60) * k,
+        width: (tpl.isEmpty ? 160 : 180) * k,
+        height: (tpl.isEmpty ? 160 : 180) * k,
+        child: CachedImage(orgLogo,
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+      ));
+    }
     return Directionality(
       textDirection: _ar ? TextDirection.rtl : TextDirection.ltr,
       child: SizedBox(
@@ -107,15 +131,6 @@ class CertificateCard extends StatelessWidget {
       {required double offset, required bool decorated}) {
     final fam = _ar ? 'NotoNaskhArabic' : 'serif';
     final out = <Widget>[];
-    if (decorated && RemoteUi.visible('cert.logo')) {
-      out.add(Positioned(
-        left: (1020 - 80) * k,
-        top: 70 * k,
-        width: 160 * k,
-        height: 160 * k,
-        child: Image.asset('assets/brand/logo_t.png', fit: BoxFit.contain),
-      ));
-    }
     final o = offset;
     if (_ar) {
       out.addAll([

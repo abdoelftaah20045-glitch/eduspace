@@ -169,24 +169,60 @@ class CertificatesRepository {
     return Certificate.fromMap(inserted);
   }
 
+  /// The organization's logo, read once per app run. It lives on the tenant
+  /// row (logo_key holds the uploaded image's public URL).
+  static String? _orgLogo;
+  static bool _orgLogoLoaded = false;
+
+  static Future<String?> orgLogoUrl() async {
+    if (_orgLogoLoaded) return _orgLogo;
+    try {
+      final rows = await _c
+          .from('tenants')
+          .select('logo_key')
+          .eq('id', TenantContext.id)
+          .limit(1);
+      _orgLogo = rows.isEmpty ? null : (rows.first['logo_key'] as String?);
+    } catch (_) {
+      _orgLogo = null;
+    }
+    _orgLogoLoaded = true;
+    return _orgLogo;
+  }
+
+  /// Called after the admin uploads or removes the organization logo, so the
+  /// next certificate drawn uses it without waiting for a restart.
+  static void forgetOrgLogo() {
+    _orgLogo = null;
+    _orgLogoLoaded = false;
+  }
+
   /// Template and look for a course's certificate (course row wins over the
-  /// global row). Null when nothing is configured.
+  /// global row), plus the organization's logo. Null when nothing is
+  /// configured for this course and there is no organization logo.
   static Future<Map<String, dynamic>?> settingsFor(String courseId) async {
     if (courseId.isEmpty) return null;
+    Map<String, dynamic>? out;
     try {
       final rows = await _c
           .from('certificate_settings')
           .select()
           .eq('tenant_id', TenantContext.id)
           .or('course_id.eq.$courseId,course_id.is.null');
-      if (rows.isEmpty) return null;
-      final list = [for (final r in rows) Map<String, dynamic>.from(r)];
-      list.sort((a, b) =>
-          (a['course_id'] == null ? 1 : 0) - (b['course_id'] == null ? 1 : 0));
-      return list.first;
+      if (rows.isNotEmpty) {
+        final list = [for (final r in rows) Map<String, dynamic>.from(r)];
+        list.sort((a, b) =>
+            (a['course_id'] == null ? 1 : 0) - (b['course_id'] == null ? 1 : 0));
+        out = list.first;
+      }
     } catch (_) {
-      return null;
+      out = null;
     }
+    final logo = await orgLogoUrl();
+    if (logo == null || logo.isEmpty) return out;
+    // The organization's logo is drawn on every certificate, so it rides
+    // along even when nothing else is configured for this course.
+    return {...?out, 'org_logo_url': logo};
   }
 
   /// Issues the certificate of a passed exam (server checks the rules).
