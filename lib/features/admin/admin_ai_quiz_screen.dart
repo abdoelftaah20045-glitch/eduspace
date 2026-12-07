@@ -226,7 +226,7 @@ class _AdminAiQuizScreenState extends State<AdminAiQuizScreen> {
             }
           } else if (d is Map && d['skipped'] != null) {
             _skipped++;
-            _log.add(_t('aq_skip_log', {'t': '${l['title']}', 'r': '${d['skipped']}'}));
+            _log.add(_t('aq_skip_log', {'t': '${l['title']}', 'r': _skipReason('${d['skipped']}')}));
           } else if (d is Map && d['error'] == 'no_key') {
             setState(() => _error = _t('aq_no_key'));
             break;
@@ -260,6 +260,29 @@ class _AdminAiQuizScreenState extends State<AdminAiQuizScreen> {
     var v = S.of(context).t(k);
     a?.forEach((x, y) => v = v.replaceAll('{$x}', y));
     return v;
+  }
+
+  /// Why a lesson got no quiz, in plain words instead of the server's code.
+  /// A code we do not know is shown as it is, so a new reason is never hidden.
+  String _skipReason(String code) {
+    switch (code) {
+      case 'channel_not_connected':
+        return _t('aq_r_channel_not_connected');
+      case 'captions_not_configured':
+        return _t('aq_r_captions_not_configured');
+      case 'video_not_ours':
+        return _t('aq_r_video_not_ours');
+      case 'no_caption_track':
+        return _t('aq_r_no_caption_track');
+      case 'captions_unreadable':
+        return _t('aq_r_captions_unreadable');
+      case 'transcript_failed':
+        return _t('aq_r_transcript_failed');
+      case 'video_unavailable':
+        return _t('aq_r_video_unavailable');
+      default:
+        return code;
+    }
   }
 
   Future<void> _diag() async {
