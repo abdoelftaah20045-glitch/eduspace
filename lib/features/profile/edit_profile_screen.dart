@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/l10n.dart';
+import '../../core/profile_required.dart';
 import '../../core/tenant_settings_cache.dart';
 
 /// All profile fields from doc section 8. Everything except the name is
@@ -29,6 +30,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final _bio = TextEditingController();
   final _interests = TextEditingController();
   DateTime? _birthDate;
+  /// Required fields the last save found empty, so the form can point at them.
+  Set<String> _missing = const {};
   bool _busy = false;
 
   SupabaseClient get _c => Supabase.instance.client;
@@ -117,24 +120,29 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   Future<void> _save() async {
     final sm = ScaffoldMessenger.of(context);
-    final msg = S.of(context).t('profile_required_missing');
     try {
-      final v = await TenantSettingsCache.value('profile_required');
-      final fields = <String>{
-        for (final x in ((v as Map?)?['fields'] as List?) ?? const []) '$x'
-      };
-      final filled = <String, bool>{
-        'phone': _phone.text.trim().isNotEmpty,
-        'birth_date': _birthDate != null,
-        'country': _country.text.trim().isNotEmpty,
-        'governorate': _governorate.text.trim().isNotEmpty,
-        'institution': _institution.text.trim().isNotEmpty,
-        'specialization': _specialization.text.trim().isNotEmpty,
-      };
-      if (fields.any((f) => filled[f] == false)) {
-        sm.showSnackBar(SnackBar(content: Text(msg)));
+      final required = await ProfileRequired.required();
+      final missing = ProfileRequired.missing(required, {
+        'phone': _phone.text,
+        'birth_date': _birthDate == null ? '' : 'set',
+        'country': _country.text,
+        'governorate': _governorate.text,
+        'institution': _institution.text,
+        'specialization': _specialization.text,
+      });
+      if (missing.isNotEmpty) {
+        // Name the fields: a bare "fill the required fields" leaves the user
+        // guessing on a form this long.
+        final s = S.of(context);
+        final names = [
+          for (final f in missing) s.t(ProfileRequired.labelKey(f))
+        ].join(', ');
+        if (mounted) setState(() => _missing = missing.toSet());
+        sm.showSnackBar(SnackBar(
+            content: Text('${s.t('profile_required_missing')}: $names')));
         return;
       }
+      if (_missing.isNotEmpty && mounted) setState(() => _missing = const {});
     } catch (_) {}
     setState(() => _busy = true);
     ProfileCache.clear();
@@ -201,7 +209,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           TextField(
             controller: _phone,
             keyboardType: TextInputType.phone,
-            decoration: InputDecoration(labelText: s.t('phone_label')),
+            decoration: InputDecoration(
+              labelText: s.t('phone_label'),
+              errorText: _missing.contains('phone')
+                  ? s.t('field_required')
+                  : null,
+            ),
           ),
           const SizedBox(height: 16),
           InkWell(
@@ -219,6 +232,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             child: InputDecorator(
               decoration: InputDecoration(
                 labelText: s.t('birth_date'),
+                errorText: _missing.contains('birth_date')
+                    ? s.t('field_required')
+                    : null,
                 suffixIcon: _birthDate != null
                     ? IconButton(
                         icon: const Icon(Icons.close),
@@ -237,17 +253,32 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           const SizedBox(height: 16),
           TextField(
             controller: _country,
-            decoration: InputDecoration(labelText: s.t('country')),
+            decoration: InputDecoration(
+              labelText: s.t('country'),
+              errorText: _missing.contains('country')
+                  ? s.t('field_required')
+                  : null,
+            ),
           ),
           const SizedBox(height: 16),
           TextField(
             controller: _governorate,
-            decoration: InputDecoration(labelText: s.t('governorate')),
+            decoration: InputDecoration(
+              labelText: s.t('governorate'),
+              errorText: _missing.contains('governorate')
+                  ? s.t('field_required')
+                  : null,
+            ),
           ),
           const SizedBox(height: 16),
           TextField(
             controller: _institution,
-            decoration: InputDecoration(labelText: s.t('institution')),
+            decoration: InputDecoration(
+              labelText: s.t('institution'),
+              errorText: _missing.contains('institution')
+                  ? s.t('field_required')
+                  : null,
+            ),
           ),
           const SizedBox(height: 16),
           _chips(s.t('stage_label'), _stage, const [
@@ -267,7 +298,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           const SizedBox(height: 16),
           TextField(
             controller: _specialization,
-            decoration: InputDecoration(labelText: s.t('specialization')),
+            decoration: InputDecoration(
+              labelText: s.t('specialization'),
+              errorText: _missing.contains('specialization')
+                  ? s.t('field_required')
+                  : null,
+            ),
           ),
           const SizedBox(height: 16),
           TextField(

@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/l10n.dart';
+import '../../core/profile_required.dart';
 import '../../core/recovery.dart';
-import '../../core/tenant_settings_cache.dart';
 import '../profile/edit_profile_screen.dart';
 import '../home/home_shell.dart';
 import 'account_status_screen.dart';
@@ -149,11 +149,8 @@ class _RequiredProfileGateState extends State<_RequiredProfileGate> {
   Future<bool> _check() async {
     if (_RequiredProfileGate._offered) return false;
     try {
-      final v = await TenantSettingsCache.value('profile_required');
-      final fields = <String>{
-        for (final x in ((v as Map?)?['fields'] as List?) ?? const []) '$x'
-      };
-      if (fields.isEmpty) return false;
+      final required = await ProfileRequired.required();
+      if (required.isEmpty) return false;
       final c = Supabase.instance.client;
       final r = await c
           .from('profiles')
@@ -161,12 +158,10 @@ class _RequiredProfileGateState extends State<_RequiredProfileGate> {
           .eq('id', c.auth.currentUser!.id)
           .maybeSingle();
       if (r == null) return false;
-      final missing = fields.any((f) {
-        if (!r.containsKey(f)) return false;
-        final x = r[f];
-        return x == null || '$x'.trim().isEmpty;
-      });
-      return missing;
+      final values = {
+        for (final f in ProfileRequired.fields) f: r[f] == null ? '' : '${r[f]}'
+      };
+      return ProfileRequired.missing(required, values).isNotEmpty;
     } catch (_) {
       return false;
     }
