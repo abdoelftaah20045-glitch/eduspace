@@ -100,7 +100,7 @@ class LessonLinks {
   /// Adds links for the given courses' lessons that were not handled before.
   /// Returns (lessons scanned, links added, lessons that failed and stay
   /// unmarked so a later run tries them again).
-  static Future<(int, int)> pull(List<String> courseIds,
+  static Future<(int, int, int)> pull(List<String> courseIds,
       {void Function(int done, int total)? onProgress}) async {
     final done = await _done();
     final lessons = <Map<String, dynamic>>[];
