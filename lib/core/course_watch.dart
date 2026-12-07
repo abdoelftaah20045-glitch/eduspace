@@ -11,6 +11,7 @@ import 'config.dart';
 import 'l10n.dart';
 
 const _taskName = 'deki_course_watch';
+const _kickTask = 'deki_import_kick';
 const _lastKey = 'course_watch_last_ts';
 const _pushLive = bool.fromEnvironment('PUSH_LIVE');
 
@@ -19,7 +20,11 @@ const _pushLive = bool.fromEnvironment('PUSH_LIVE');
 void courseWatchDispatcher() {
   Workmanager().executeTask((task, input) async {
     try {
-      await CourseWatch.check();
+      if (task == _kickTask) {
+        await CourseWatch.kickImports();
+      } else {
+        await CourseWatch.check();
+      }
     } catch (_) {}
     return true;
   });
@@ -33,6 +38,8 @@ void courseWatchDispatcher() {
 class CourseWatch {
   CourseWatch._();
 
+  static bool _inited = false;
+
   static Future<void> register() async {
     if (!Platform.isAndroid || _pushLive) return;
     try {
@@ -41,6 +48,7 @@ class CourseWatch {
         await FlutterForegroundTask.requestNotificationPermission();
       }
       await Workmanager().initialize(courseWatchDispatcher);
+      _inited = true;
       await Workmanager().registerPeriodicTask(
         _taskName,
         _taskName,
@@ -48,6 +56,56 @@ class CourseWatch {
         existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
         constraints: Constraints(networkType: NetworkType.connected),
       );
+    } catch (_) {}
+  }
+
+  /// Keeps a server import moving while the app is closed. Import jobs are
+  /// rows the database works through, but nothing on the server advances them
+  /// on a schedule, so without this a job waits until the admin opens the app
+  /// again. Registered separately from the notification watcher above, which
+  /// switches itself off when real push is on.
+  static Future<void> registerKick() async {
+    if (!Platform.isAndroid) return;
+    try {
+      if (!_inited) {
+        await Workmanager().initialize(courseWatchDispatcher);
+        _inited = true;
+      }
+      await Workmanager().registerPeriodicTask(
+        _kickTask,
+        _kickTask,
+        frequency: const Duration(minutes: 15),
+        existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
+        constraints: Constraints(networkType: NetworkType.connected),
+      );
+    } catch (_) {}
+  }
+
+  /// Advances a queued or running import job. One small select first, so a
+  /// device with nothing pending (and every student device) makes no call.
+  static Future<void> kickImports() async {
+    if (!AppConfig.isConfigured) return;
+    try {
+      Supabase.instance;
+    } catch (_) {
+      await Supabase.initialize(
+        url: AppConfig.supabaseUrl,
+        anonKey: AppConfig.supabaseAnonKey,
+      );
+    }
+    final db = Supabase.instance.client;
+    if (db.auth.currentUser == null) return;
+    try {
+      final rows = await db
+          .from('import_jobs')
+          .select('id')
+          .inFilter('status', ['queued', 'running'])
+          .limit(1);
+      if ((rows as List).isEmpty) return;
+      for (var i = 0; i < 40; i++) {
+        final n = await db.rpc('kick_import_jobs');
+        if (n is int && n == 0) break;
+      }
     } catch (_) {}
   }
 

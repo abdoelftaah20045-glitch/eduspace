@@ -69,6 +69,8 @@ Future<void> main() async {
   // Firebase config files (exec guide section 17, Push).
   await PushService.init();
   CourseWatch.register();
+  // An import job the server has not finished yet keeps moving with the app closed.
+  CourseWatch.registerKick();
   // Crash monitoring: only when the owner's Sentry DSN is supplied at
   // build time (exec guide section 17, Monitoring).
   if (Integrations.monitoringEnabled) {
