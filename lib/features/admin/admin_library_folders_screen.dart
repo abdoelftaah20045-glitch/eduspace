@@ -99,6 +99,65 @@ class _AdminLibraryFoldersScreenState extends State<AdminLibraryFoldersScreen> {
     }
   }
 
+  /// Moves a folder under another one, or back to the top level. The list of
+  /// possible parents leaves out the folder itself and everything below it.
+  Future<void> _move(Map<String, dynamic> f) async {
+    final s = S.of(context);
+    final all = _folders ?? const <Map<String, dynamic>>[];
+    final blocked = LibraryRepository.folderWithChildren(all, '${f['id']}');
+    final options = [
+      for (final x in all)
+        if (!blocked.contains('${x['id']}')) x
+    ];
+    final current = f['parent_id'] == null ? null : '${f['parent_id']}';
+    var picked = current;
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSt) => AlertDialog(
+          title: Text(s.t('lib_move_folder')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(s.t('lib_parent_folder')),
+              DropdownButton<String?>(
+                value: picked,
+                isExpanded: true,
+                items: [
+                  DropdownMenuItem<String?>(
+                      value: null, child: Text(s.t('lib_top_level'))),
+                  for (final x in options)
+                    DropdownMenuItem<String?>(
+                      value: '${x['id']}',
+                      child: Text(LibraryRepository.folderLabel(all, x),
+                          maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: (v) => setSt(() => picked = v),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(s.t('cancel'))),
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(s.t('save'))),
+          ],
+        ),
+      ),
+    );
+    if (go != true || picked == current) return;
+    try {
+      await LibraryRepository.moveFolder('${f['id']}', picked);
+      await _load();
+    } catch (e) {
+      _snack(_err(e));
+    }
+  }
+
   Future<void> _delete(Map<String, dynamic> f) async {
     final s = S.of(context);
     final below = LibraryRepository.folderWithChildren(
@@ -169,6 +228,11 @@ class _AdminLibraryFoldersScreenState extends State<AdminLibraryFoldersScreen> {
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              IconButton(
+                                icon: const Icon(Icons.folder_open),
+                                tooltip: s.t('lib_move_folder'),
+                                onPressed: () => _move(f),
+                              ),
                               IconButton(
                                 icon: const Icon(Icons.edit_outlined),
                                 onPressed: () => _rename(f),

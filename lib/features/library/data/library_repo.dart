@@ -112,6 +112,21 @@ class LibraryRepository {
         .update({'name': name.trim()}).eq('id', id);
   }
 
+  /// Moves a folder under another folder, or to the top level when [parentId]
+  /// is null. Refuses to put a folder inside itself or inside one of its own
+  /// subfolders, which would cut that branch off the tree.
+  static Future<void> moveFolder(String id, String? parentId) async {
+    if (parentId != null) {
+      final all = await fetchFolders();
+      if (folderWithChildren(all, id).contains(parentId)) {
+        throw Exception('a folder cannot be moved inside itself');
+      }
+    }
+    await _c
+        .from('library_folders')
+        .update({'parent_id': parentId}).eq('id', id);
+  }
+
   /// Deletes a folder. Its subfolders go with it; files inside are kept and
   /// become "no folder" (the database sets their folder to null).
   static Future<void> deleteFolder(String id) async {

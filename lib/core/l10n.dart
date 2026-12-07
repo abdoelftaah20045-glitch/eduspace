@@ -859,6 +859,8 @@ class S {
     'lib_all_folders': {'ar': 'كل المجلدات', 'en': 'All folders', 'fr': 'Tous les dossiers', 'es': 'Todas las carpetas', 'de': 'Alle Ordner'},
     'lib_folder': {'ar': 'المجلد', 'en': 'Folder', 'fr': 'Dossier', 'es': 'Carpeta', 'de': 'Ordner'},
     'lib_no_folder': {'ar': 'بدون مجلد', 'en': 'No folder', 'fr': 'Aucun dossier', 'es': 'Sin carpeta', 'de': 'Kein Ordner'},
+    'lib_move_folder': {'ar': 'نقل المجلد', 'en': 'Move folder', 'fr': 'Déplacer le dossier', 'es': 'Mover carpeta', 'de': 'Ordner verschieben'},
+    'lib_top_level': {'ar': 'بدون مجلد أب (المستوى الأول)', 'en': 'Top level (no parent folder)', 'fr': 'Niveau supérieur (aucun dossier parent)', 'es': 'Nivel superior (sin carpeta padre)', 'de': 'Oberste Ebene (kein Elternordner)'},
     'lib_new_folder': {'ar': 'مجلد جديد', 'en': 'New folder', 'fr': 'Nouveau dossier', 'es': 'Nueva carpeta', 'de': 'Neuer Ordner'},
     'lib_folders': {'ar': 'المجلدات', 'en': 'Folders', 'fr': 'Dossiers', 'es': 'Carpetas', 'de': 'Ordner'},
     'lib_rename_folder': {'ar': 'تغيير اسم المجلد', 'en': 'Rename folder', 'fr': 'Renommer le dossier', 'es': 'Renombrar carpeta', 'de': 'Ordner umbenennen'},
