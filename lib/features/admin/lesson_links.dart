@@ -98,7 +98,8 @@ class LessonLinks {
   }
 
   /// Adds links for the given courses' lessons that were not handled before.
-  /// Returns (lessons scanned, links added).
+  /// Returns (lessons scanned, links added, lessons that failed and stay
+  /// unmarked so a later run tries them again).
   static Future<(int, int)> pull(List<String> courseIds,
       {void Function(int done, int total)? onProgress}) async {
     final done = await _done();
@@ -115,6 +116,7 @@ class LessonLinks {
     final todo = [for (final l in lessons) if (!done.contains('${l['id']}')) l];
     var added = 0;
     var n = 0;
+    var failed = 0;
     for (final l in todo) {
       final links = extract('${l['content'] ?? ''}');
       if (links.isNotEmpty) {
@@ -130,7 +132,14 @@ class LessonLinks {
             await _c.from('lesson_files').insert(rows);
             added += rows.length;
           }
-        } catch (_) {}
+        } catch (_) {
+          // A failed write must not mark the lesson as checked: the done list is
+          // saved below, so marking it would lose this lesson's links for good.
+          failed++;
+          n++;
+          onProgress?.call(n, todo.length);
+          continue;
+        }
       }
       done.add('${l['id']}');
       n++;
@@ -141,7 +150,7 @@ class LessonLinks {
         await _saveDone(done);
       } catch (_) {}
     }
-    return (todo.length, added);
+    return (todo.length, added, failed);
   }
 }
 
@@ -293,10 +302,17 @@ class _AdminLessonLinksScreenState extends State<AdminLessonLinksScreen> {
     try {
       final r = await LessonLinks.pull(_picked.toList(),
           onProgress: (d, t) => mounted ? setState(() => _msg = '$d / $t') : null);
-      if (mounted) setState(() => _msg = S.of(context)
-          .t('ll_run_done')
-          .replaceAll('{a}', '${r.$1}')
-          .replaceAll('{k}', '${r.$2}'));
+      if (mounted) {
+        var msg = S.of(context)
+            .t('ll_run_done')
+            .replaceAll('{a}', '${r.$1}')
+            .replaceAll('{k}', '${r.$2}');
+        if (r.$3 > 0) {
+          msg = '$msg\n'
+              '${S.of(context).t('ll_run_failed').replaceAll('{f}', '${r.$3}')}';
+        }
+        setState(() => _msg = msg);
+      }
     } catch (e) {
       if (mounted) setState(() => _msg = S.of(context).t('ll_err').replaceAll('{e}', '$e'));
     }
