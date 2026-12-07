@@ -42,6 +42,8 @@ import '../support/support_screen.dart';
 import '../../core/remote_ui.dart';
 import '../courses/my_courses_screen.dart';
 import '../admin/import_job.dart';
+import '../admin/import_watcher.dart';
+import '../admin/data/admin_repo.dart';
 import 'app_drawer.dart';
 import 'home_widgets.dart';
 
@@ -79,6 +81,14 @@ class _HomeShellState extends State<HomeShell> {
   final Map<String, DateTime> _left = {};
   final Map<String, int> _gen = {};
 
+  /// Admins only: starts the import watcher. A plain read decides it, so a
+  /// student never pays for the polling.
+  Future<void> _watchImports() async {
+    try {
+      if (await AdminRepository.isAdmin() && mounted) ImportWatcher.start();
+    } catch (_) {}
+  }
+
   @override
   void initState() {
     super.initState();
@@ -91,6 +101,9 @@ class _HomeShellState extends State<HomeShell> {
     RemoteUi.load().then((_) {
       if (mounted) setState(() {});
     });
+    // Admins: keep a running import moving and say when it finishes, even when
+    // the imports screen is not the page on screen.
+    _watchImports();
   }
 
   @override
