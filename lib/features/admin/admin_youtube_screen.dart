@@ -225,6 +225,23 @@ class _AdminYoutubeScreenState extends State<AdminYoutubeScreen> {
                       ]),
                       const SizedBox(height: 8),
                       Text(s.t('yt_help')),
+                      if (!_connected) ...[
+                        const SizedBox(height: 10),
+                        // Said before the code appears, so the choice is his
+                        // and it is visible at the moment it matters.
+                        Row(crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(Icons.info_outline,
+                                  size: 16, color: scheme.onSurfaceVariant),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(s.t('yt_unlisted_note'),
+                                    style: TextStyle(
+                                        fontSize: 13,
+                                        color: scheme.onSurfaceVariant)),
+                              ),
+                            ]),
+                      ],
                       if (_error != null) ...[
                         const SizedBox(height: 10),
                         Text(_error!,
