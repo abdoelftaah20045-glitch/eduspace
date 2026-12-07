@@ -80,7 +80,13 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> {
       await _c.from('live_chat').insert(
           {'live_id': widget.session.id, 'user_id': uid, 'body': text});
     } catch (_) {
-      if (mounted) setState(() => _chatOff = true);
+      // One failed send is not "chat is off": put the words back and say so,
+      // otherwise the message disappears and looks sent.
+      if (!mounted) return;
+      if (_msg.text.trim().isEmpty) _msg.text = text;
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.of(context).t('pay_send_failed'))));
     }
   }
 
