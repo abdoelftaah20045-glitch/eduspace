@@ -23,6 +23,7 @@ class _AdminLimitsScreenState extends State<AdminLimitsScreen> {
     ('home_exams_count', 'lim_home_exams', 8),
     ('home_books_count', 'lim_home_books', 14),
     ('home_mentors_count', 'lim_home_mentors', 10),
+    ('home_banner_seconds', 'lim_banner_seconds', 4),
     ('lvl_excellent', 'lim_lvl_excellent', 80),
     ('lvl_good', 'lim_lvl_good', 60),
     ('lvl_average', 'lim_lvl_average', 40),

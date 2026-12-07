@@ -21,10 +21,14 @@ class HeroSlide {
 /// videos. Pauses while the user touches it. Wide screens (tablets) get a
 /// narrower, 16:9 slide centred in the page.
 class HeroBanner extends StatefulWidget {
-  const HeroBanner({super.key, required this.fixed, required this.more, this.batch = 5});
+  const HeroBanner({super.key, required this.fixed, required this.more, this.batch = 5, this.seconds = 4});
   final List<HeroSlide> fixed;
   final List<HeroSlide> Function(int n) more;
   final int batch;
+
+  /// How long one slide stays before the next one, set by the admin in the
+  /// limits screen and defaulting to the four seconds it always used.
+  final int seconds;
 
   @override
   State<HeroBanner> createState() => _HeroBannerState();
@@ -45,7 +49,7 @@ class _HeroBannerState extends State<HeroBanner> {
     _slides = [...widget.fixed, ...widget.more(widget.batch)];
     _cycle = _slides.length;
     ImgCache.prefetch(_slides.map((x) => x.image), max: 12);
-    _timer = Timer.periodic(const Duration(seconds: 4), (_) {
+    _timer = Timer.periodic(Duration(seconds: widget.seconds < 2 ? 2 : widget.seconds), (_) {
       if (_touching || !mounted || !_page.hasClients || _slides.length < 2) return;
       if (_index + 2 >= _slides.length) {
         final extra = widget.more(widget.batch);

@@ -794,6 +794,11 @@ class _HeroVideosState extends State<_HeroVideos> {
   @override
   Widget build(BuildContext context) {
     if (_order.isEmpty && widget.fixed.isEmpty) return const SizedBox.shrink();
-    return HeroBanner(key: ValueKey('${_order.length}'), fixed: widget.fixed, more: _more);
+    final secs = RemoteUi.limit('home_banner_seconds', 4).toInt();
+    return HeroBanner(
+        key: ValueKey('${_order.length}'),
+        fixed: widget.fixed,
+        more: _more,
+        seconds: secs < 2 ? 2 : (secs > 30 ? 30 : secs));
   }
 }
