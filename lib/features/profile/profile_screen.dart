@@ -259,8 +259,17 @@ class ProfileScreen extends StatelessWidget {
                       builder: (_) => const MyCertificatesScreen()),
                 ),
               ),
-              if (isAdmin)
-                Padding(
+              // The drawer already offers the panel to staff who hold a scope,
+              // and the panel itself shows them only their own tiles. Asking the
+              // same question here keeps the two doors agreeing instead of
+              // hiding the panel from staff who are allowed in.
+              FutureBuilder<bool>(
+                future: AdminRepository.hasAdminAccess(),
+                builder: (context, access) {
+                  if (!isAdmin && access.data != true) {
+                    return const SizedBox.shrink();
+                  }
+                  return Padding(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: Card(
@@ -287,7 +296,9 @@ class ProfileScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                ),
+                  );
+                },
+              ),
               if (RemoteUi.visible('profile.library')) ListTile(
                 leading: const Icon(Icons.folder_open),
                 title: Text(s.t('library_label')),
