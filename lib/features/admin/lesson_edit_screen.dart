@@ -10,6 +10,9 @@ import 'package:flutter/material.dart';
 
 import '../../core/l10n.dart';
 import 'data/admin_repo.dart';
+import '../../core/youtube_channel.dart';
+import '../../core/youtube_upload.dart';
+import 'admin_youtube_screen.dart';
 
 /// Admin: create or edit one lesson.
 class LessonEditScreen extends StatefulWidget {
@@ -110,6 +113,107 @@ class _LessonEditScreenState extends State<LessonEditScreen> {
     } finally {
       if (mounted) setState(() => _uploading = false);
     }
+  }
+
+  /// Uploads the lesson video to the organization's own YouTube channel and
+  /// puts the returned link in the media field, so the existing player plays it
+  /// exactly like a pasted link. The pasted-link path stays where it is.
+  Future<void> _uploadVideoToYoutube() async {
+    final s = S.of(context);
+    var connected = false;
+    try {
+      final st = await YoutubeChannel.status();
+      connected = st['connected'] == true;
+    } catch (_) {
+      connected = false;
+    }
+    if (!mounted) return;
+    if (!connected) {
+      // No channel, no upload: say where to connect it instead of failing later.
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (_) => AlertDialog(
+          title: Text(s.t('yt_admin_title')),
+          content: Text(s.t('yt_up_need_channel')),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(s.t('cancel'))),
+            FilledButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(s.t('yt_up_open_channel'))),
+          ],
+        ),
+      );
+      if (go == true && mounted) {
+        await Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => const AdminYoutubeScreen()));
+      }
+      return;
+    }
+    final picked = await FilePicker.pickFiles(type: FileType.video);
+    if (picked.isEmpty || !mounted) return;
+    final f = picked.first;
+    final diskPath = f.path;
+    final size = await f.length() ?? 0;
+    if (diskPath == null || size <= 0) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
+      }
+      return;
+    }
+    setState(() => _uploading = true);
+    try {
+      final progress = ValueNotifier<UploadProgress>(UploadProgress(0, size));
+      final title = _title.text.trim();
+      final task = YoutubeUpload(
+        file: File(diskPath),
+        title: title.isEmpty ? f.name : title,
+        description: _content.text.trim(),
+        onProgress: (p) => progress.value = p,
+      );
+      final ok = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _UploadDialog(task: task, progress: progress),
+      );
+      if (!mounted) return;
+      final url = task.watchUrl;
+      if (ok == true && url != null) {
+        setState(() => _mediaUrl.text = url);
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(s.t('yt_up_done'))));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
+      }
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  /// The button beside the media field. A video goes to the organization's
+  /// YouTube channel; every other kind goes to our own storage, as before.
+  Widget _uploadButton(S s) {
+    if (_uploading) {
+      return const Padding(
+        padding: EdgeInsets.all(12),
+        child: SizedBox(
+          width: 18,
+          height: 18,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
+    final video = _type == 'video';
+    return IconButton(
+      tooltip: s.t(video ? 'yt_up_upload' : 'upload_file'),
+      icon: const Icon(Icons.upload_outlined),
+      onPressed: video ? _uploadVideoToYoutube : _pickMedia,
+    );
   }
 
   static const _types = [
@@ -223,25 +327,9 @@ class _LessonEditScreenState extends State<LessonEditScreen> {
               decoration: InputDecoration(
                 labelText: s.t('media_url'),
                 helperText: _type == 'video'
-                    ? s.t('video_link_hint')
+                    ? s.t('video_upload_hint')
                     : s.t('media_url_hint'),
-                suffixIcon: (!_uploadableType || _type == 'video')
-                    ? null
-                    : _uploading
-                        ? const Padding(
-                            padding: EdgeInsets.all(12),
-                            child: SizedBox(
-                              width: 18,
-                              height: 18,
-                              child:
-                                  CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          )
-                        : IconButton(
-                            tooltip: s.t('upload_file'),
-                            icon: const Icon(Icons.upload_outlined),
-                            onPressed: _pickMedia,
-                          ),
+                suffixIcon: _uploadableType ? _uploadButton(s) : null,
               ),
               keyboardType: TextInputType.url,
             ),
@@ -346,7 +434,7 @@ class _LessonEditScreenState extends State<LessonEditScreen> {
 class _UploadDialog extends StatefulWidget {
   const _UploadDialog({required this.task, required this.progress});
 
-  final ChunkedUpload task;
+  final ResumableTransfer task;
   final ValueNotifier<UploadProgress> progress;
 
   @override
@@ -373,6 +461,12 @@ class _UploadDialogState extends State<_UploadDialog> {
       if (mounted) Navigator.of(context).pop(true);
     } on UploadCancelled {
       if (mounted) Navigator.of(context).pop(false);
+    } on YoutubeUploadError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = _explain(e);
+      });
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -380,6 +474,22 @@ class _UploadDialogState extends State<_UploadDialog> {
         _error = '$e';
       });
     }
+  }
+
+  /// Names the real cause in the admin's language: the daily upload limit, a
+  /// channel that has to be connected again, or a video YouTube refused.
+  String _explain(YoutubeUploadError e) {
+    final s = S.of(context);
+    if (e.code == 'quota') return s.t('yt_up_quota');
+    if (e.code == 'invalid_grant' || e.code == 'not_connected') {
+      return s.t('yt_up_reconnect');
+    }
+    if (e.code == 'not_admin') return s.t('yt_not_admin');
+    if (e.code == 'not_configured') return s.t('yt_not_set_up');
+    if (e.code == 'rejected') {
+      return '${s.t('yt_up_rejected')} ${e.detail}'.trim();
+    }
+    return '${s.t('yt_failed')} ${e.detail}'.trim();
   }
 
   Future<void> _cancel() async {

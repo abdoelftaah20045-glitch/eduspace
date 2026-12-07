@@ -17,6 +17,15 @@ class UploadProgress {
   int get percent => (fraction * 100).floor();
 }
 
+/// What the upload dialog drives. Slices to our own storage and a resumable
+/// upload to YouTube look the same from the screen: it shows real progress,
+/// cancels, and retries by resuming either one.
+abstract class ResumableTransfer {
+  Future<void> start();
+  Future<void> resume();
+  Future<void> cancel();
+}
+
 /// Raised when the user cancels, so callers can tell it apart from a failure.
 class UploadCancelled implements Exception {
   const UploadCancelled();
@@ -34,7 +43,7 @@ class UploadCancelled implements Exception {
 /// - a dropped connection continues from the offset the server reports instead
 ///   of starting the whole file again;
 /// - cancel deletes the session, so nothing half-written is left behind.
-class ChunkedUpload {
+class ChunkedUpload implements ResumableTransfer {
   ChunkedUpload({
     required this.bucket,
     required this.path,

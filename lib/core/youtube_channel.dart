@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'tenant.dart';
@@ -15,13 +17,39 @@ class YoutubeChannel {
 
   static Future<Map<String, dynamic>> _call(String action,
       [Map<String, dynamic> extra = const {}]) async {
-    final res = await Supabase.instance.client.functions.invoke(_fn, body: {
-      'action': action,
-      'tenant_id': TenantContext.id,
-      ...extra,
-    }).timeout(const Duration(seconds: 30));
-    final d = res.data;
-    return d is Map ? Map<String, dynamic>.from(d) : <String, dynamic>{};
+    var body = <String, dynamic>{};
+    try {
+      final res = await Supabase.instance.client.functions.invoke(_fn, body: {
+        'action': action,
+        'tenant_id': TenantContext.id,
+        ...extra,
+      }).timeout(const Duration(seconds: 30));
+      final d = res.data;
+      body = d is Map ? Map<String, dynamic>.from(d) : <String, dynamic>{};
+    } catch (e) {
+      // A non-2xx answer carries the body the function returned. Reading it
+      // here is what lets the screen say "only an org admin can connect" or
+      // "reconnect" instead of a blanket "not set up on the server".
+      final d = _detailsOf(e);
+      if (d == null) rethrow;
+      body = d;
+    }
+    return body;
+  }
+
+  /// The error body inside a failed function call, as a map, when there is one.
+  static Map<String, dynamic>? _detailsOf(Object e) {
+    try {
+      final details = (e as dynamic).details;
+      if (details is Map) return Map<String, dynamic>.from(details);
+      if (details is String && details.trim().startsWith('{')) {
+        final m = jsonDecode(details);
+        if (m is Map) return Map<String, dynamic>.from(m);
+      }
+    } catch (_) {
+      // Not a function error, or nothing readable in it.
+    }
+    return null;
   }
 
   /// Asks Google for a code. Returns user_code, verification_url, device_code,
