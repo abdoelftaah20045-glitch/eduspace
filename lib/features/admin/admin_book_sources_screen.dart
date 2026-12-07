@@ -86,7 +86,14 @@ class _AdminBookSourcesScreenState extends State<AdminBookSourcesScreen> {
     try {
       await CustomBookSource.save(next);
       if (mounted) setState(() => _custom = next);
-    } catch (_) {}
+    } catch (_) {
+      // A source that did not save must not look saved. The list keeps what it
+      // had and the admin is told, instead of finding it gone next time.
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(S.of(context).t('generic_error'))));
+      }
+    }
   }
 
   Future<void> _search() async {
