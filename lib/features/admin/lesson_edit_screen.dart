@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import '../../core/chunked_upload.dart';
 import '../../core/upload_limit.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../core/in_app_player.dart';
@@ -69,13 +72,36 @@ class _LessonEditScreenState extends State<LessonEditScreen> {
       if (mounted) UploadLimit.warn(context);
       return;
     }
-    final fBytes = await f.readAsBytes();
-    if (!mounted) return;
+    final size = await f.length() ?? 0;
+    final diskPath = f.path;
     setState(() => _uploading = true);
     try {
-      final ref = await AdminRepository.uploadLessonMedia(
-          fileName: f.name, bytes: fBytes);
-      if (mounted) setState(() => _mediaUrl.text = ref);
+      if (diskPath == null) {
+        // No file on disk to read in slices (unusual picker): send it whole,
+        // as before, rather than failing the upload.
+        final fBytes = await f.readAsBytes();
+        if (!mounted) return;
+        final ref = await AdminRepository.uploadLessonMedia(
+            fileName: f.name, bytes: fBytes);
+        if (mounted) setState(() => _mediaUrl.text = ref);
+        return;
+      }
+      // Slices, real progress, cancel, and resume after a drop.
+      final progress = ValueNotifier<UploadProgress>(UploadProgress(0, size));
+      final task = AdminRepository.lessonMediaUpload(
+        fileName: f.name,
+        file: File(diskPath),
+        onProgress: (p) => progress.value = p,
+      );
+      final ok = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _UploadDialog(task: task, progress: progress),
+      );
+      // Not disposed on purpose: a cancelled upload can still deliver one last
+      // progress tick, and a notifier is collected with the screen anyway.
+      if (!mounted) return;
+      if (ok == true) setState(() => _mediaUrl.text = task.storageRef);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -313,4 +339,91 @@ class _LessonEditScreenState extends State<LessonEditScreen> {
       ),
     );
   }
+}
+
+/// Progress for one resumable upload, with a cancel while it runs and a retry
+/// that resumes from where the server stopped.
+class _UploadDialog extends StatefulWidget {
+  const _UploadDialog({required this.task, required this.progress});
+
+  final ChunkedUpload task;
+  final ValueNotifier<UploadProgress> progress;
+
+  @override
+  State<_UploadDialog> createState() => _UploadDialogState();
+}
+
+class _UploadDialogState extends State<_UploadDialog> {
+  bool _busy = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _run(widget.task.start);
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await action();
+      if (mounted) Navigator.of(context).pop(true);
+    } on UploadCancelled {
+      if (mounted) Navigator.of(context).pop(false);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = '$e';
+      });
+    }
+  }
+
+  Future<void> _cancel() async {
+    await widget.task.cancel();
+    if (mounted) Navigator.of(context).pop(false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return AlertDialog(
+      title: Text(s.t('up_uploading')),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        ValueListenableBuilder<UploadProgress>(
+          valueListenable: widget.progress,
+          builder: (_, p, __) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              LinearProgressIndicator(value: p.fraction),
+              const SizedBox(height: 10),
+              Text('${p.percent}%  (${_mb(p.sent)} / ${_mb(p.total)} MB)'),
+            ],
+          ),
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: 12),
+          Text(s.t('up_failed'),
+              style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          const SizedBox(height: 4),
+          Text(_error!,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall),
+        ],
+      ]),
+      actions: [
+        TextButton(onPressed: _cancel, child: Text(s.t('cancel'))),
+        if (!_busy && _error != null)
+          FilledButton(
+              onPressed: () => _run(widget.task.resume),
+              child: Text(s.t('retry'))),
+      ],
+    );
+  }
+
+  static String _mb(int bytes) => (bytes / (1024 * 1024)).toStringAsFixed(1);
 }

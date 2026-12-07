@@ -480,7 +480,7 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
         final url = lesson.mediaUrl;
         if (url == null || url.isEmpty) return Padding(padding: const EdgeInsets.all(16), child: Text(s.t('no_content')));
         _urlFuture ??= url.startsWith('storage://')
-            ? resolveStorageUrl(url)
+            ? resolveStorageUrl(url, seconds: kLessonMediaUrlSeconds)
             : SynchronousFuture<String>(url);
         return FutureBuilder<String>(
           future: _urlFuture,
@@ -504,6 +504,7 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
             }
             return _VideoLesson(
               key: ValueKey(lesson.id),
+              source: url,
               url: resolved,
               startAtSeconds: lesson.positionSeconds,
               onTick: _onTick,
@@ -552,11 +553,16 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
 class _VideoLesson extends StatefulWidget {
   const _VideoLesson({
     super.key,
+    required this.source,
     required this.url,
     required this.startAtSeconds,
     required this.onProgress,
     required this.onTick,
   });
+
+  /// The stored reference (`storage://bucket/path`), kept so the signed URL
+  /// can be renewed while the video plays.
+  final String source;
 
   final String url;
   final int startAtSeconds;
@@ -571,10 +577,16 @@ class _VideoLessonState extends State<_VideoLesson> {
   /// Playback speed (spec S20). The player keeps it for this lesson only.
   double _speed = 1;
   static const List<double> _speeds = [1, 1.25, 1.5, 2];
-  late final VideoPlayerController _controller;
+  late VideoPlayerController _controller;
   bool _ready = false;
   bool _failed = false;
   Timer? _saveTimer;
+
+  // The signed URL expires; renew it before it does, while the video plays.
+  static const Duration _renewWindow = Duration(minutes: 10);
+  DateTime _expiresAt = DateTime.fromMillisecondsSinceEpoch(0);
+  Timer? _renewTimer;
+  bool _renewing = false;
 
   @override
   void initState() {
@@ -593,9 +605,57 @@ class _VideoLessonState extends State<_VideoLesson> {
       setState(() => _ready = true);
       _controller.addListener(_onTick);
       _saveTimer = Timer.periodic(const Duration(seconds: 5), (_) => _save());
+      if (widget.source.startsWith('storage://')) {
+        _expiresAt = DateTime.now().add(
+            const Duration(seconds: kLessonMediaUrlSeconds));
+        _renewTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+          if (DateTime.now().add(_renewWindow).isAfter(_expiresAt)) _renew();
+        });
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() => _failed = true);
+    }
+  }
+
+  /// Mints a fresh signed URL and hands playback to a new controller at the
+  /// same position, so a long video does not stop when the URL expires. The old
+  /// controller keeps drawing the picture until the new one is ready, and stays
+  /// in place if the renewal fails, so the screen never goes blank.
+  Future<void> _renew() async {
+    if (_renewing || !_ready) return;
+    _renewing = true;
+    try {
+      final fresh = await resolveStorageUrl(widget.source,
+          seconds: kLessonMediaUrlSeconds);
+      if (!mounted) return;
+      final old = _controller;
+      final position = old.value.position;
+      final wasPlaying = old.value.isPlaying;
+      final next = VideoPlayerController.networkUrl(Uri.parse(fresh));
+      await next.initialize();
+      if (!mounted) {
+        await next.dispose();
+        return;
+      }
+      await next.seekTo(position);
+      await next.setPlaybackSpeed(_speed);
+      old.removeListener(_onTick);
+      _controller = next;
+      _expiresAt = DateTime.now()
+          .add(const Duration(seconds: kLessonMediaUrlSeconds));
+      setState(() {});
+      _controller.addListener(_onTick);
+      if (wasPlaying) await _controller.play();
+      // Let the rebuilt frame draw the new controller before the old one goes:
+      // disposing it while it is still in the tree throws.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        old.dispose();
+      });
+    } catch (_) {
+      // Stay on the old URL and try again on the next tick.
+    } finally {
+      _renewing = false;
     }
   }
 
@@ -616,6 +676,7 @@ class _VideoLessonState extends State<_VideoLesson> {
 
   @override
   void dispose() {
+    _renewTimer?.cancel();
     _saveTimer?.cancel();
     _save();
     _controller.removeListener(_onTick);

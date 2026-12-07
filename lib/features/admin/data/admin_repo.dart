@@ -1,6 +1,8 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/chunked_upload.dart';
 import '../../../core/img_compress.dart';
 import '../../courses/data/courses_repo.dart';
 
@@ -200,6 +202,27 @@ class AdminRepository {
         '${TenantContext.id}/lessons/${DateTime.now().millisecondsSinceEpoch}_$safe';
     await _c.storage.from('course-media').uploadBinary(path, bytes);
     return 'storage://course-media/$path';
+  }
+
+  /// A resumable upload for lesson media, built but not started: the screen
+  /// drives it so it can show real progress, cancel, and resume after a drop.
+  /// Same path shape as [uploadLessonMedia], so media_url stays the same kind
+  /// of `storage://` reference.
+  static ChunkedUpload lessonMediaUpload({
+    required String fileName,
+    required File file,
+    void Function(UploadProgress progress)? onProgress,
+  }) {
+    final safe = fileName.replaceAll(RegExp(r'[^\w.\-]'), '_');
+    final path =
+        '${TenantContext.id}/lessons/${DateTime.now().millisecondsSinceEpoch}_$safe';
+    return ChunkedUpload(
+      bucket: 'course-media',
+      path: path,
+      file: file,
+      contentType: ChunkedUpload.mimeFor(fileName),
+      onProgress: onProgress,
+    );
   }
 
   /// Upload a course cover image to the public `covers` bucket and
