@@ -33,6 +33,9 @@ class ScheduleScreen extends StatefulWidget {
 class _ScheduleScreenState extends State<ScheduleScreen> {
   static final _cache = ScopedCache<List<_Entry>>();
   List<_Entry>? _items = _cache.get();
+  /// Every source failed and there is no saved copy: the screen must say that
+  /// instead of showing an empty timeline, which reads as "nothing is due".
+  bool _allFailed = false;
 
   @override
   void initState() {
@@ -60,11 +63,23 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     } catch (_) {}
   }
 
-  Future<void> _load() => NetStats.scope('schedule', _loadZ);
+  Future<void> _load() async {
+    try {
+      await NetStats.scope('schedule', _loadZ);
+    } catch (_) {
+      // A throw here used to leave the timeline on its spinner for good.
+      if (!mounted) return;
+      setState(() {
+        _allFailed = true;
+        _items ??= const [];
+      });
+    }
+  }
 
   Future<void> _loadZ() async {
     // The four sources are independent: ask for them together instead of
     // one after another, so the schedule tab fills in one round trip.
+    var failed = 0;
     Future<List<_Entry>> lives() async {
       try {
         return [
@@ -72,6 +87,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             _Entry('live', l.title, l.startsAt, live: l)
         ];
       } catch (_) {
+        failed++;
         return const [];
       }
     }
@@ -88,6 +104,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         }
         return out;
       } catch (_) {
+        failed++;
         return const [];
       }
     }
@@ -110,6 +127,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         }
         return out;
       } catch (_) {
+        failed++;
         return const [];
       }
     }
@@ -127,6 +145,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         }
         return out;
       } catch (_) {
+        failed++;
         return const [];
       }
     }
@@ -136,6 +155,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       for (final p in parts) ...p,
     ]..sort((a, b) => a.at.compareTo(b.at));
     _cache.set(out);
+    final allFailed = failed >= 4 && out.isEmpty;
     // Keep a copy on the device for the next cold start and for offline use.
     DiskCache.save('schedule', [
       for (final e in out)
@@ -145,7 +165,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           'at': e.at.toIso8601String(),
         }
     ]);
-    if (mounted) setState(() => _items = out);
+    if (mounted) {
+      setState(() {
+        _items = out;
+        _allFailed = allFailed;
+      });
+    }
   }
 
   IconData _icon(String k) => switch (k) {
@@ -173,7 +198,16 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               child: items.isEmpty
                   ? ListView(children: [
                       const SizedBox(height: 120),
-                      Center(child: Text(s.t('sch_empty'))),
+                      Center(
+                          child: Text(
+                              _allFailed ? s.t('sch_offline') : s.t('sch_empty'))),
+                      if (_allFailed) ...[
+                        const SizedBox(height: 8),
+                        Center(
+                          child: TextButton(
+                              onPressed: _load, child: Text(s.t('retry'))),
+                        ),
+                      ],
                     ])
                   : ListView.builder(
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),

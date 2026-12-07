@@ -191,6 +191,7 @@ class S {
     'lv_no_recording': {'ar': 'التسجيل لسه مش متاح', 'en': 'Recording not available yet', 'fr': 'Enregistrement pas encore disponible', 'es': 'Grabación aún no disponible', 'de': 'Aufzeichnung noch nicht verfügbar'},
     'sch_title': {'ar': 'الجدول', 'en': 'Schedule', 'fr': 'Calendrier', 'es': 'Agenda', 'de': 'Zeitplan'},
     'sch_empty': {'ar': 'مفيش مواعيد قادمة', 'en': 'Nothing scheduled', 'fr': 'Rien de prévu', 'es': 'Nada programado', 'de': 'Nichts geplant'},
+    'sch_offline': {'ar': 'معرفناش نجيب المواعيد — يمكن مفيش نت. حاول تاني.', 'en': 'Could not load your schedule. Check your connection and try again.', 'fr': 'Impossible de charger votre planning. Vérifiez la connexion et réessayez.', 'es': 'No se pudo cargar tu horario. Comprueba la conexión e inténtalo de nuevo.', 'de': 'Der Zeitplan konnte nicht geladen werden. Prüfe die Verbindung und versuche es erneut.'},
     'sch_live': {'ar': 'لايف', 'en': 'Live session', 'fr': 'Direct', 'es': 'En vivo', 'de': 'Live'},
     'sch_exam': {'ar': 'موعد امتحان', 'en': 'Exam deadline', 'fr': 'Examen', 'es': 'Examen', 'de': 'Prüfung'},
     'sch_assignment': {'ar': 'موعد تسليم', 'en': 'Assignment due', 'fr': 'Devoir à rendre', 'es': 'Entrega de tarea', 'de': 'Abgabe'},
