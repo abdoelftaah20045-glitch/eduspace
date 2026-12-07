@@ -2,8 +2,11 @@
 // Runs with the CALLER's login, so database policies decide: only an admin of
 // the lesson's organization can read the lesson and create the exam.
 // Grounding: lesson title + description (+ chapters in it) + course title and
-// field. No captions are fetched. Questions test the topic, not what the
-// speaker said at a given minute.
+// field. The model is given the video itself when the video is public.
+// Google's model refuses unlisted videos, and every video this app uploads is
+// unlisted, so in that one case the caption track of the video (which this
+// organization's channel owns) is read with the channel's token and the
+// questions are written from the transcript instead.
 //
 // Secret needed (same as ai-assistant): GEMINI_API_KEY
 // SUPABASE_URL and SUPABASE_ANON_KEY are provided automatically.
@@ -77,6 +80,71 @@ const decode = (x: string): string => {
   }
   return r;
 };
+
+// ---- caption fallback: start (plain JS on purpose, so the test harness runs this exact text) ----
+// Only reached after the model refused the video link. A public video never
+// gets here. The channel owns the unlisted ones, so its token can list and
+// download their caption track and the questions are written from the words
+// actually spoken in the lesson.
+function cleanCaptions(raw) {
+  const out = [];
+  for (const line of String(raw == null ? '' : raw).split(/\r?\n/)) {
+    const t = line.trim();
+    if (!t) continue;
+    if (/^\d+$/.test(t)) continue;
+    if (/\d{1,2}:\d{2}(:\d{2})?[.,]\d{3}\s*-->/.test(t)) continue;
+    if (/^(WEBVTT|NOTE|STYLE|REGION)\b/i.test(t)) continue;
+    const s = t.replace(/<[^>]+>/g, '').trim();
+    if (!s) continue;
+    if (out[out.length - 1] === s) continue;
+    out.push(s);
+  }
+  return out.join('\n');
+}
+
+async function channelToken(db, tenantId, env, doFetch) {
+  const id = env.get('GOOGLE_CLIENT_ID');
+  const secret = env.get('GOOGLE_CLIENT_SECRET');
+  if (!id || !secret) return { token: null, why: 'captions_not_configured' };
+  const { data: row } = await db.from('youtube_oauth').select('refresh_token').eq('tenant_id', tenantId).maybeSingle();
+  if (!row || !row.refresh_token) return { token: null, why: 'channel_not_connected' };
+  const r = await doFetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: id, client_secret: secret, refresh_token: row.refresh_token, grant_type: 'refresh_token' }).toString(),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!r.ok) return { token: null, why: 'channel_not_connected' };
+  const j = await r.json().catch(function () { return null; });
+  const at = j && j.access_token ? String(j.access_token) : '';
+  return { token: at || null, why: at ? '' : 'channel_not_connected' };
+}
+
+// The transcript of a video this channel owns, or the plain reason there is none.
+async function captionPlan(db, tenantId, videoId, env, doFetch) {
+  const t = await channelToken(db, tenantId, env, doFetch);
+  if (!t.token) return { transcript: null, why: t.why };
+  const token = t.token;
+  const l = await doFetch('https://www.googleapis.com/youtube/v3/captions?part=snippet&videoId=' + encodeURIComponent(videoId), { headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(15000) });
+  if (l.status === 403 || l.status === 404) return { transcript: null, why: 'video_not_ours' };
+  if (!l.ok) return { transcript: null, why: 'captions_failed' };
+  const lj = await l.json().catch(function () { return null; });
+  const items = (lj && lj.items) || [];
+  if (!items.length) return { transcript: null, why: 'no_caption_track' };
+  const manual = items.find(function (i) { return i && i.snippet && i.snippet.trackKind === 'standard'; });
+  const auto = items.find(function (i) { return i && i.snippet && i.snippet.trackKind === 'ASR'; });
+  const pick = manual || auto || items[0];
+  const cid = String((pick && pick.id) || '');
+  if (!cid) return { transcript: null, why: 'no_caption_track' };
+  for (const fmt of ['srt', 'vtt']) {
+    const d = await doFetch('https://www.googleapis.com/youtube/v3/captions/' + encodeURIComponent(cid) + '?tfmt=' + fmt, { headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(20000) });
+    if (!d.ok) continue;
+    const text = cleanCaptions(await d.text());
+    if (text.length > 40) return { transcript: text.slice(0, 120000), why: "" };
+  }
+  return { transcript: null, why: 'captions_unreadable' };
+}
+// ---- caption fallback: end ----
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -260,7 +328,70 @@ Deno.serve(async (req: Request) => {
     if (qs === null) {
       if (!videoUrl) return await finish({ skipped: 'no_youtube_link' });
       if (quotaHit && !videoErr) return await finish({ quota: true, retry: true, detail: errs.join(' | ').slice(0, 300) });
-      if (videoErr) return await finish({ skipped: 'video_unavailable', detail: errs.join(' | ').slice(0, 200) });
+      if (videoErr) {
+        // Google's model takes only public videos, so it refused this one. Read
+        // the transcript the channel owns and write the questions from that,
+        // instead of skipping a lesson whose video plays fine in the app.
+        const vid = ym ? String(ym[1]) : '';
+        const ownerTenant = tenantId || String(course.tenant_id ?? '');
+        const plan = vid ? await captionPlan(db, ownerTenant, vid, Deno.env, fetch) : { transcript: null, why: 'video_unavailable' };
+        if (plan.transcript) {
+          const tprompt =
+            `Course: ${cTitle}${field ? ' (' + field + ')' : ''}\nLesson title: ${title}\n\n` +
+            `Transcript of the lesson video:\n${plan.transcript}\n\n` +
+            `Write ${vcount} multiple-choice questions that test ONLY what this transcript teaches, spread across it from start to end and covering each main point. ` +
+            `Write in the language of the transcript and lesson title (Arabic stays Arabic). Do not ask about the channel, timestamps, or anything not said in it. ` +
+            `Each question has exactly 4 options, exactly one correct (index 0-3), and a one-sentence explanation taken from the transcript. ` +
+            `ALSO fill assignment_questions with ${acount} short written-answer questions (one or two sentences to answer each) that make the student apply or explain what was taught; no multiple choice. ` +
+            `ALSO fill resources with links, files or materials the speaker explicitly names or shows on screen, with the full URL only if it is clearly shown or spelled out; otherwise leave resources empty. Never invent a URL.`;
+          for (const model of models) {
+            for (let attempt = 0; attempt < 2 && !qs; attempt++) {
+              try {
+                const r = await fetch(`${BASE}/models/${model}:generateContent?key=${key}`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    contents: [{ role: 'user', parts: [{ text: tprompt }] }],
+                    generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.3, maxOutputTokens: 12000 },
+                  }),
+                  signal: AbortSignal.timeout(60000),
+                });
+                const j = await r.json();
+                const t = (j?.candidates?.[0]?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('');
+                if (t) {
+                  const parsed = JSON.parse(t);
+                  qs = parsed.questions ?? [];
+                  extra = parsed;
+                  grounded = true;
+                } else {
+                  const em = String(j?.error?.message ?? 'empty');
+                  errs.push(`transcript ${model}: ${r.status} ${em.slice(0, 80)}`);
+                  if (r.status === 429) {
+                    quotaHit = true;
+                    const qi = quotaInfo(j);
+                    if (qi.perDay) break;
+                    if (attempt === 0 && Date.now() - started + qi.waitMs < 120000) { await sleep(qi.waitMs); continue; }
+                    break;
+                  }
+                  if (r.status === 403 || r.status === 404) { accessErr = true; break; }
+                  if (r.status === 503 || r.status === 500) { await sleep(1500); continue; }
+                  break;
+                }
+              } catch (e) {
+                errs.push(`transcript ${model}: ${String(e).slice(0, 60)}`);
+                break;
+              }
+            }
+            if (qs) break;
+          }
+        }
+        if (qs === null) {
+          if (quotaHit) return await finish({ quota: true, retry: true, detail: errs.join(' | ').slice(0, 300) });
+          if (accessErr) return await finish({ error: 'model_access', retry: true, detail: errs.join(' | ').slice(0, 300) });
+          // A named reason, not a generic skip: the admin sees which of these it was.
+          return await finish({ skipped: plan.why || 'transcript_failed', detail: errs.join(' | ').slice(0, 200) });
+        }
+      }
       if (accessErr) return await finish({ error: 'model_access', retry: true, detail: errs.join(' | ').slice(0, 300) });
       return await finish({ error: 'gemini', retry: true, detail: errs.join(' | ').slice(0, 300) });
     }
