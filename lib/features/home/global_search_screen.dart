@@ -37,6 +37,8 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
   }
   Timer? _t;
   bool _busy = false;
+  // A search that failed is not an empty result: say so instead of "no results".
+  bool _failed = false;
   String _last = '';
   List<Map<String, dynamic>> _courses = const [];
   List<Map<String, dynamic>> _lessons = const [];
@@ -71,6 +73,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
           _books = const [];
           _instructors = const [];
           _busy = false;
+          _failed = false;
         });
       }
       return;
@@ -84,12 +87,14 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
     final pats = [for (final a in alts) pt(a)];
     String orOf(List<String> cols) =>
         [for (final p in pats) for (final c in cols) '$c.ilike.$p'].join(',');
+    var failed = false;
     Future<List<Map<String, dynamic>>> safe(
         Future<dynamic> Function() f) async {
       try {
         final r = await f();
         return List<Map<String, dynamic>>.from(r as List);
       } catch (_) {
+        failed = true;
         return const [];
       }
     }
@@ -127,7 +132,9 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
     var books = <LibraryItem>[];
     try {
       books = await LibraryRepository.fetchItems(query: inner, limit: 15);
-    } catch (_) {}
+    } catch (_) {
+      failed = true;
+    }
     if (!mounted || _c.text.replaceAll(RegExp(r'[,()%*]'), ' ').trim() != q) {
       return;
     }
@@ -139,6 +146,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       _books = books;
       _instructors = res[3];
       _busy = false;
+      _failed = failed;
     });
   }
 
@@ -194,7 +202,17 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
         children: [
           if (_busy) const LinearProgressIndicator(),
-          if (!_busy && _last.isNotEmpty && empty)
+          if (!_busy && _failed)
+            ListTile(
+              dense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+              title: Text(S.of(context).t('gs_failed')),
+              trailing: TextButton(
+                onPressed: _last.isEmpty ? null : () => _run(_last),
+                child: Text(S.of(context).t('retry')),
+              ),
+            ),
+          if (!_busy && !_failed && _last.isNotEmpty && empty)
             Padding(
                 padding: const EdgeInsets.all(24),
                 child: Center(child: Text(S.of(context).t('gs_empty')))),

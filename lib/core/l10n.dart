@@ -870,6 +870,7 @@ class S {
     'ord_empty': {'ar': 'لا توجد طلبات بعد.', 'en': 'No orders yet.', 'fr': 'Aucune commande pour le moment.', 'es': 'Aún no hay pedidos.', 'de': 'Noch keine Bestellungen.'},
     'gs_hint': {'ar': 'ابحث في كل التطبيق: كورسات، دروس، امتحانات، كتب', 'en': 'Search everything: courses, lessons, exams, books', 'fr': 'Rechercher partout : cours, leçons, examens, livres', 'es': 'Buscar en todo: cursos, lecciones, exámenes, libros', 'de': 'Alles durchsuchen: Kurse, Lektionen, Prüfungen, Bücher'},
     'gs_empty': {'ar': 'مفيش نتايج', 'en': 'No results', 'fr': 'Aucun résultat', 'es': 'Sin resultados', 'de': 'Keine Ergebnisse'},
+    'gs_failed': {'ar': 'مش قادرين نبحث دلوقتي، اتأكد من النت وجرب تاني', 'en': 'Could not search just now. Check your connection and try again', 'fr': 'Recherche impossible pour le moment. Vérifiez votre connexion et réessayez', 'es': 'No se pudo buscar ahora. Revisa tu conexión e inténtalo de nuevo', 'de': 'Suche gerade nicht möglich. Prüfe deine Verbindung und versuche es erneut'},
     'gs_courses': {'ar': 'كورسات', 'en': 'Courses', 'fr': 'Cours', 'es': 'Cursos', 'de': 'Kurse'},
     'gs_lessons': {'ar': 'دروس', 'en': 'Lessons', 'fr': 'Leçons', 'es': 'Lecciones', 'de': 'Lektionen'},
     'gs_exams': {'ar': 'امتحانات', 'en': 'Exams', 'fr': 'Examens', 'es': 'Exámenes', 'de': 'Prüfungen'},
