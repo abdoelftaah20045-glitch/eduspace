@@ -73,6 +73,31 @@ class AdminRepository {
     }
   }
 
+  /// True for the platform owner only (part94). Coupons are his, so an
+  /// organization's admin must not be offered them. Before part94 is run the
+  /// function does not exist and this answers true, which keeps the screen as
+  /// it is today instead of hiding a working tab.
+  static bool? _ownerV;
+  static DateTime? _ownerAt;
+
+  static Future<bool> isPlatformOwner() async {
+    if (_c.auth.currentUser == null) return false;
+    if (_ownerV != null &&
+        DateTime.now().difference(_ownerAt!).inMinutes < 10) {
+      return _ownerV!;
+    }
+    try {
+      final r = await _c.rpc('is_platform_owner');
+      _ownerV = r == true;
+    } catch (e) {
+      final t = e.toString();
+      _ownerV = t.contains('Could not find the function') ||
+          t.contains('does not exist');
+    }
+    _ownerAt = DateTime.now();
+    return _ownerV!;
+  }
+
   /// Staff scopes (courses, exams, support, ...) from the my_scopes RPC.
   /// Empty when SQL part 11 is not installed or the user has no staff role.
   static Future<List<String>> myScopes() {

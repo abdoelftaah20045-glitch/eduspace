@@ -9,34 +9,56 @@ import '../../core/tenant.dart';
 import '../tenancy/data/tenancy_repo.dart';
 import '../tenancy/limit_messages.dart';
 import 'data/admin_cache.dart';
+import 'data/admin_repo.dart';
 
 SupabaseClient get _c => Supabase.instance.client;
 
 /// Admin: payment requests (approve/reject), coupons and payment instructions.
-class AdminPaymentsScreen extends StatelessWidget {
+class AdminPaymentsScreen extends StatefulWidget {
   const AdminPaymentsScreen({super.key});
+
+  @override
+  State<AdminPaymentsScreen> createState() => _AdminPaymentsScreenState();
+}
+
+class _AdminPaymentsScreenState extends State<AdminPaymentsScreen> {
+  /// Coupons are the platform owner's (part94), so the tab is not offered to
+  /// an organization's admin. It starts visible and disappears only when the
+  /// server says this account is not the owner, so a database without part94
+  /// keeps the screen exactly as it is today.
+  bool _owner = true;
+
+  @override
+  void initState() {
+    super.initState();
+    AdminRepository.isPlatformOwner().then((v) {
+      if (mounted && v != _owner) setState(() => _owner = v);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final tabs = <Widget>[
+      Tab(text: s.t('admin_pay_requests')),
+      if (_owner) Tab(text: s.t('pay_coupon')),
+      Tab(text: s.t('pay_how')),
+      Tab(text: s.t('admin_subs')),
+    ];
+    final views = <Widget>[
+      const _RequestsTab(),
+      if (_owner) const _CouponsTab(),
+      const _InstructionsTab(),
+      const _SubsTab(),
+    ];
     return DefaultTabController(
-      length: 4,
+      length: tabs.length,
       child: Scaffold(
         appBar: AppBar(
           title: Text(s.t('admin_payments')),
-          bottom: TabBar(tabs: [
-            Tab(text: s.t('admin_pay_requests')),
-            Tab(text: s.t('pay_coupon')),
-            Tab(text: s.t('pay_how')),
-            Tab(text: s.t('admin_subs')),
-          ]),
+          bottom: TabBar(tabs: tabs),
         ),
-        body: const TabBarView(children: [
-          _RequestsTab(),
-          _CouponsTab(),
-          _InstructionsTab(),
-          _SubsTab(),
-        ]),
+        body: TabBarView(children: views),
       ),
     );
   }
