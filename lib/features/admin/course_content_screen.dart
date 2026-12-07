@@ -23,6 +23,10 @@ class CourseContentScreen extends StatefulWidget {
 
 class _CourseContentScreenState extends State<CourseContentScreen> {
   List<Map<String, dynamic>>? _sections;
+  /// The last load failed: an empty course and a failed load must not look
+  /// the same, or the admin reads "no sections" as the real state of a course
+  /// that already has them.
+  bool _failed = false;
   String _sq = '';
 
   /// Lessons that already have an exam, so the list can mark them.
@@ -47,10 +51,14 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
       setState(() {
         _sections = rows;
         _examLessons = withExam;
+        _failed = false;
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _sections = const []);
+      setState(() {
+        _sections = const [];
+        _failed = true;
+      });
     }
   }
 
@@ -133,7 +141,15 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
         Expanded(child: sections == null
           ? const Center(child: CircularProgressIndicator())
           : sections.isEmpty
-              ? Center(child: Text(s.t('no_sections')))
+              ? Center(
+                  child: _failed
+                      ? Column(mainAxisSize: MainAxisSize.min, children: [
+                          Text(s.t('generic_error')),
+                          const SizedBox(height: 8),
+                          TextButton(
+                              onPressed: _load, child: Text(s.t('retry'))),
+                        ])
+                      : Text(s.t('no_sections')))
               : RefreshIndicator(onRefresh: _load, child: ListView.builder(
                   padding: const EdgeInsets.fromLTRB(4, 8, 4, 96),
                   itemCount: vis.length,
