@@ -180,9 +180,35 @@ Deno.serve(async (req) => {
   }
 
   if (action === 'disconnect') {
+    const { data: row } = await svc
+      .from('youtube_oauth')
+      .select('refresh_token')
+      .eq('tenant_id', tenantId)
+      .maybeSingle();
+    if (!row?.refresh_token) {
+      // Nothing stored: already disconnected as far as this app is concerned.
+      await svc.from('youtube_oauth').delete().eq('tenant_id', tenantId);
+      return json({ ok: true });
+    }
+    // Revoke at Google first. Deleting the row alone would leave the app's access
+    // standing in his Google account, and the token can manage the whole channel.
+    const rev = await fetch('https://oauth2.googleapis.com/revoke', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ token: row.refresh_token }).toString(),
+    });
+    const revoked = rev.ok;
+    const revBody = await rev.text();
+    if (!revoked) {
+      // invalid_token means Google already considers it gone, which is the state
+      // we wanted; anything else is a real failure and must not look successful.
+      if (!revBody.includes('invalid_token')) {
+        return json({ error: 'revoke_failed', detail: revBody.slice(0, 200) }, 502);
+      }
+    }
     const { error } = await svc.from('youtube_oauth').delete().eq('tenant_id', tenantId);
     if (error) return json({ error: 'delete_failed', detail: error.message }, 500);
-    return json({ ok: true });
+    return json({ ok: true, revoked: true });
   }
 
   return json({ error: 'unknown_action' }, 400);
