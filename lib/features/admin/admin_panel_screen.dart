@@ -17,6 +17,7 @@ import 'lesson_links.dart';
 import 'admin_lesson_assignments_screen.dart';
 import 'bulk_exam_import_screen.dart';
 import 'admin_splash_screen.dart';
+import 'admin_facts_screen.dart';
 import 'admin_home_builder_screen.dart';
 import 'admin_look_screen.dart';
 import 'admin_texts_screen.dart';
@@ -202,6 +203,8 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
           const Color(0xFF5E35B1), const AdminHomeBuilderScreen()),
       ('splash_editor', 'admin_sub_splash', Icons.dashboard_customize_outlined,
           const Color(0xFF00897B), const AdminSplashScreen()),
+      ('daily_facts', 'admin_sub_facts', Icons.auto_awesome,
+          const Color(0xFF00897B), const AdminFactsScreen()),
       ('onboarding_editor', 'admin_sub_onboarding', Icons.dashboard_customize_outlined,
           const Color(0xFF00897B), const AdminOnboardingScreen()),
       ('bulk_exams', 'admin_sub_bulk_exams', Icons.dashboard_customize_outlined,

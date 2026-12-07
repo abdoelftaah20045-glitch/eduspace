@@ -20,6 +20,7 @@ import '../../core/widgets.dart';
 import 'home_blocks.dart';
 import 'home_books.dart';
 import 'home_extras.dart';
+import 'home_fact.dart';
 import '../courses/course_details_screen.dart';
 import '../courses/courses_screen.dart';
 import '../courses/data/course_models.dart';
@@ -752,6 +753,9 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
       ],
       'home.quote': [
             if (RemoteUi.visible('home.quote')) const HomeQuote(),
+            // The fact block hides itself when the admin switched it off or
+            // has not written a fact yet.
+            const HomeFact(),
       ],
       'home.discover': [
             if (_trending.isNotEmpty && RemoteUi.visible('home.discover')) ...[

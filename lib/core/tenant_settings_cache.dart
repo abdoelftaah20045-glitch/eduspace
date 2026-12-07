@@ -13,6 +13,7 @@ class TenantSettingsCache {
     'ui_texts', 'ui_layout', 'ui_faq', 'ui_look', 'ui_limits', 'ui_events',
     'ui_home', 'ui_splash', 'ui_onboarding', 'branding', 'maintenance',
     'paid_courses', 'screen_protection', 'category_images', 'profile_required',
+    'home_facts',
   ];
 
   static List<Map<String, dynamic>>? _rows;
@@ -64,6 +65,13 @@ class TenantSettingsCache {
       }
       return saved;
     }
+  }
+
+  /// Drops the cached copy, so the next read goes to the database. Called after
+  /// an admin saves, so the change shows without waiting for the minute to pass.
+  static void forget() {
+    _rows = null;
+    _at = DateTime.fromMillisecondsSinceEpoch(0);
   }
 
   /// The value of one setting (null when unset).
