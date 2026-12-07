@@ -787,12 +787,45 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
     if (v != null && v >= 1 && v <= _pages) _pc?.jumpToPage(v - 1);
   }
 
+  /// The credit line an open licence asks for, or null when the book carries
+  /// none. Ordinary uploads have neither source nor licence, so they stay clean.
+  String? _credit(BuildContext context) {
+    final it = widget.item;
+    final src = it.source.trim();
+    final lic = it.license.trim();
+    if (src.isEmpty && lic.isEmpty) return null;
+    final s = S.of(context);
+    if (src.isNotEmpty && lic.isNotEmpty) {
+      return s
+          .t('book_source_lic')
+          .replaceAll('{s}', src)
+          .replaceAll('{l}', lic);
+    }
+    if (src.isNotEmpty) return s.t('book_source').replaceAll('{s}', src);
+    return s.t('book_license').replaceAll('{l}', lic);
+  }
+
   @override
   Widget build(BuildContext context) {
     final ar = _ar(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.item.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: _credit(context) == null
+            ? Text(widget.item.title,
+                maxLines: 1, overflow: TextOverflow.ellipsis)
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(widget.item.title,
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(_credit(context)!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 11, fontWeight: FontWeight.w400)),
+                ],
+              ),
         actions: [
           if (_isPdf)
             IconButton(
