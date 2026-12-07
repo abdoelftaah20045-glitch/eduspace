@@ -203,7 +203,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
           const Color(0xFF5E35B1), const AdminHomeBuilderScreen()),
       ('splash_editor', 'admin_sub_splash', Icons.dashboard_customize_outlined,
           const Color(0xFF00897B), const AdminSplashScreen()),
-      ('daily_facts', 'admin_sub_facts', Icons.auto_awesome,
+      ('daily_facts', 'home_fact_label', Icons.auto_awesome,
           const Color(0xFF00897B), const AdminFactsScreen()),
       ('onboarding_editor', 'admin_sub_onboarding', Icons.dashboard_customize_outlined,
           const Color(0xFF00897B), const AdminOnboardingScreen()),
