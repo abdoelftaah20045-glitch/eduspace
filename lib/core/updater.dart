@@ -18,7 +18,7 @@ const int kAppBuild = int.fromEnvironment('APP_BUILD', defaultValue: 0);
 /// Number of the code update (Shorebird patch) this code was published as.
 /// Shown in About so it is easy to see which update is really running.
 /// Bump it by one before every patch.
-const int kPatchNumber = 208;
+const int kPatchNumber = 209;
 
 /// Android versionCode of the base build this code runs on, baked in by CI.
 /// 0 on builds that did not set it, so About hides the line instead of lying.

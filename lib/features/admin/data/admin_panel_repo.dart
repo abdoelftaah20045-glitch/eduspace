@@ -168,17 +168,40 @@ class AdminPanelRepository {
 
   /// Puts a cancelled certificate back to valid (same number, new issue date).
   /// Throws when nothing was changed, so a blocked update is never silent.
-  static Future<void> reissueCertificate(String id) async {
+  /// Puts a cancelled certificate back to valid, dated today. The certificate
+  /// number and its QR are kept, so a sheet already printed still verifies.
+  /// When [studentName] is given the name on the certificate is refreshed too,
+  /// because the name was copied from the profile at issue time and a student
+  /// who fixed their name would otherwise carry the old one forever.
+  static Future<void> reissueCertificate(String id, {String? studentName}) async {
+    final name = (studentName ?? '').trim();
     final r = await _c
         .from('certificates')
         .update({
           'status': 'valid',
           'cancel_reason': null,
           'issued_at': DateTime.now().toUtc().toIso8601String(),
+          if (name.isNotEmpty) 'student_name': name,
         })
         .eq('id', id)
         .select('id');
     if ((r as List).isEmpty) throw StateError('not updated');
+  }
+
+  /// The name currently on a student's profile, for a certificate re-issue.
+  /// Null when it cannot be read, so the certificate keeps the name it has.
+  static Future<String?> currentProfileName(String userId) async {
+    try {
+      final r = await _c
+          .from('profiles')
+          .select('full_name')
+          .eq('id', userId)
+          .maybeSingle();
+      final n = '${r?['full_name'] ?? ''}'.trim();
+      return n.isEmpty ? null : n;
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<void> cancelCertificate(String id, String reason) async {

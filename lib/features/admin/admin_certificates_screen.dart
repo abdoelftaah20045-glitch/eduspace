@@ -5,6 +5,7 @@ import '../../core/l10n.dart';
 import 'certificate_settings_screen.dart';
 import 'data/admin_panel_repo.dart';
 import 'data/admin_cache.dart';
+import 'data/admin_tools_repo.dart';
 
 /// Admin: all issued certificates - search and cancel with a reason.
 class AdminCertificatesScreen extends StatefulWidget {
@@ -58,8 +59,38 @@ class _AdminCertificatesScreenState extends State<AdminCertificatesScreen> {
 
   Future<void> _reissue(Map<String, dynamic> cert) async {
     final s = S.of(context);
+    final who = '${cert['student_name'] ?? ''}';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.t('cert_reissue')),
+        content: Text(s.t('cert_reissue_q').replaceAll('{n}', who)),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(s.t('cancel'))),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(s.t('cert_reissue'))),
+        ],
+      ),
+    );
+    if (ok != true) return;
     try {
-      await AdminPanelRepository.reissueCertificate(cert['id'] as String);
+      final uid = '${cert['user_id'] ?? ''}';
+      final fresh = uid.isEmpty
+          ? null
+          : await AdminPanelRepository.currentProfileName(uid);
+      await AdminPanelRepository.reissueCertificate(cert['id'] as String,
+          studentName: fresh);
+      await AdminToolsRepository.log('certificate.reissue',
+          entity: 'certificates',
+          entityId: '${cert['id']}',
+          details: {
+            'number': '${cert['certificate_number'] ?? ''}',
+            'name_from': who,
+            'name_to': fresh ?? who,
+          });
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(s.t('cert_reissued'))));
