@@ -346,6 +346,20 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       'yt_import': 'courses',
       'fi_title': 'courses',
       'imports_title': 'courses',
+      // Content screens a scoped staff member runs every day. Without these the
+      // tile is hidden from everyone who is not a full admin, even when their
+      // scope is exactly this work. Identity and security screens (team roles,
+      // invites, instructors, network stats, the super admin panel) stay full
+      // admin only on purpose.
+      'home_builder': 'settings',
+      'splash_editor': 'settings',
+      'daily_facts': 'settings',
+      'onboarding_editor': 'settings',
+      'youtube_channel': 'settings',
+      'bulk_exams': 'exams',
+      'ai_quiz': 'exams',
+      'lesson_links': 'courses',
+      'lesson_asg': 'courses',
     };
     if (!PaidCourses.enabled.value) {
       sections.removeWhere((sec) => sec.$1 == 'admin_payments');
