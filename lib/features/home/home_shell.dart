@@ -1018,7 +1018,7 @@ class _UpcomingLives extends StatelessWidget {
 /// Pastel card palette for My Courses (reference: colorful course cards).
 const _coursePalette = <(Color, Color)>[
   (Color(0xFFE3F0FF), Color(0xFF2196F3)),
-  (Color(0xFFFFE9E1), Color(0xFFFF7043)),
+  (Color(0xFFDFF3F1), Color(0xFF00897B)),
   (Color(0xFFE8F7EE), Color(0xFF2E9E5B)),
   (Color(0xFFF3E9FF), Color(0xFF7C4DFF)),
 ];
@@ -1085,7 +1085,7 @@ class _AnnouncementBannerState extends State<_AnnouncementBanner> {
                   Container(
                     decoration: const BoxDecoration(
                       gradient: LinearGradient(
-                          colors: [Color(0xFFFFF3D6), Color(0xFFFFE2A8)]),
+                          colors: [Color(0xFFE0F2F0), Color(0xFFB2DFDB)]),
                     ),
                   ),
                 if (text && (a.title.isNotEmpty || a.body.isNotEmpty))
@@ -1145,7 +1145,7 @@ class _AnnouncementBannerState extends State<_AnnouncementBanner> {
                 height: 7,
                 decoration: BoxDecoration(
                   color: i == _index
-                      ? const Color(0xFFE8805A)
+                      ? const Color(0xFF00897B)
                       : const Color(0xFFB8C4DD),
                   borderRadius: BorderRadius.circular(4),
                 ),

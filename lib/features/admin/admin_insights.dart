@@ -108,8 +108,8 @@ class _AdminInsightsState extends State<AdminInsights> {
                             child: LinearProgressIndicator(
                               value: v,
                               minHeight: 10,
-                              backgroundColor: const Color(0xFFE8805A).withValues(alpha: .16),
-                              color: const Color(0xFFE8805A),
+                              backgroundColor: const Color(0xFF00897B).withValues(alpha: .16),
+                              color: const Color(0xFF00897B),
                             ),
                           ),
                         ),

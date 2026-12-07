@@ -44,7 +44,7 @@ class ExamResultScreen extends StatelessWidget {
     final col = pct >= 80
         ? const Color(0xFF2E9E5B)
         : pct >= 60
-            ? const Color(0xFFE8805A)
+            ? const Color(0xFF00897B)
             : pct >= 40
                 ? const Color(0xFFF29900)
                 : const Color(0xFFE53935);

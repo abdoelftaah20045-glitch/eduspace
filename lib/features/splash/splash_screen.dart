@@ -133,7 +133,7 @@ class _SplashScreenState extends State<SplashScreen>
     final bg1 = RemoteUi.hexColor('${sp['bg1'] ?? ''}') ?? const Color(0xFFEFF6FF);
     final bg2 = RemoteUi.hexColor('${sp['bg2'] ?? ''}') ?? const Color(0xFFDBEAFE);
     final sloganColor =
-        RemoteUi.hexColor('${sp['slogan_color'] ?? ''}') ?? const Color(0xFFD96A43);
+        RemoteUi.hexColor('${sp['slogan_color'] ?? ''}') ?? const Color(0xFF00695C);
     final anim = '${sp['anim'] ?? 'drop'}';
     final sloganAnim = '${sp['slogan_anim'] ?? 'type'}';
     final h = MediaQuery.of(context).size.height;

@@ -48,7 +48,7 @@ class AiChatSheet extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-                colors: [Color(0xFFE8805A), Color(0xFF7C3AED)]),
+                colors: [Color(0xFF00897B), Color(0xFF7C3AED)]),
           ),
           child: Row(children: [
             Container(
@@ -197,7 +197,7 @@ class _AiChatPanelState extends State<AiChatPanel> {
                         decoration: const BoxDecoration(
                           shape: BoxShape.circle,
                           gradient: LinearGradient(colors: [
-                            Color(0xFFE8805A),
+                            Color(0xFF00897B),
                             Color(0xFF7C3AED)
                           ]),
                         ),
@@ -257,7 +257,7 @@ class _AiChatPanelState extends State<AiChatPanel> {
                           decoration: BoxDecoration(
                             gradient: mine
                                 ? const LinearGradient(colors: [
-                                    Color(0xFFE8805A),
+                                    Color(0xFF00897B),
                                     Color(0xFF4F46E5)
                                   ])
                                 : null,
@@ -317,7 +317,7 @@ class _AiChatPanelState extends State<AiChatPanel> {
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: LinearGradient(
-                      colors: [Color(0xFFE8805A), Color(0xFF7C3AED)]),
+                      colors: [Color(0xFF00897B), Color(0xFF7C3AED)]),
                 ),
                 child: IconButton(
                   onPressed: _busy ? null : _send,
@@ -369,7 +369,7 @@ class _TypingState extends State<_Typing> with SingleTickerProviderStateMixin {
                 height: 8,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFFE8805A).withValues(
+                  color: const Color(0xFF00897B).withValues(
                       alpha: .25 +
                           .75 *
                               (((_a.value * 3 - i) % 3).clamp(0.0, 1.0) < .5

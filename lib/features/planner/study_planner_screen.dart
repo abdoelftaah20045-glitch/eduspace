@@ -163,7 +163,7 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                        colors: [Color(0xFFE8805A), Color(0xFFD96A43)]),
+                        colors: [Color(0xFF00897B), Color(0xFF00695C)]),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(children: [

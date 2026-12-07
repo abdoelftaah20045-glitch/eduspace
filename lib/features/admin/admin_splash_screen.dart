@@ -82,7 +82,7 @@ class _AdminSplashScreenState extends State<AdminSplashScreen> {
   Widget build(BuildContext context) {
     final c1 = RemoteUi.hexColor(_bg1.text) ?? const Color(0xFFEFF6FF);
     final c2 = RemoteUi.hexColor(_bg2.text) ?? const Color(0xFFDBEAFE);
-    final sc = RemoteUi.hexColor(_sc.text) ?? const Color(0xFFD96A43);
+    final sc = RemoteUi.hexColor(_sc.text) ?? const Color(0xFF00695C);
     return Scaffold(
       appBar: AppBar(title: Text(S.of(context).t('spl_title')), actions: [
         TextButton(onPressed: _saving ? null : _save, child: Text(S.of(context).t('save'))),
