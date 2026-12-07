@@ -63,9 +63,16 @@ class _ImportsScreenState extends State<ImportsScreen> {
   }
 
   Future<void> _bookAction(String fn) async {
+    var failed = false;
     try {
       await _c.rpc(fn, params: {'t': TenantContext.id});
-    } catch (_) {}
+    } catch (_) {
+      failed = true;
+    }
+    if (failed && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(S.of(context).t('generic_error'))));
+    }
     _poll();
   }
 

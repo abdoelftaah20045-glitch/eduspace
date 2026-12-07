@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../core/recovery.dart';
 import '../certificates/my_certificates_screen.dart';
+import '../payments/my_orders_screen.dart';
 import '../courses/course_details_screen.dart';
 import '../courses/courses_screen.dart';
 import '../exams/exams_screen.dart';
 import '../lives/lives_screen.dart';
 import '../support/support_screen.dart';
+import 'announcements_screen.dart';
 
 /// Opens the screen a notification refers to. Returns false when there is
 /// no matching screen (the caller then just shows the text).
@@ -38,6 +40,10 @@ bool openNotificationTarget({
     page = const SupportScreen();
   } else if (t.contains('course') || t.contains('assignment')) {
     page = const CoursesScreen();
+  } else if (t.contains('announcement') || t.contains('general')) {
+    page = const AnnouncementsScreen();
+  } else if (t.contains('payment') || t.contains('receipt') || t.contains('order')) {
+    page = const MyOrdersScreen();
   }
   if (page == null) return false;
   nav.push(MaterialPageRoute<void>(builder: (_) => page!));
