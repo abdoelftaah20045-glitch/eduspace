@@ -90,15 +90,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           },
       ]);
       if (mounted) setState(() => _rows = list);
-    } catch (e) {
-      final msg = e.toString();
+    } catch (_) {
       // A saved board beats an error screen.
       if (mounted) {
-        setState(() => _error = _rows != null
-            ? null
-            : (msg.contains('leaderboard_top')
-                ? 'lb_sql_needed'
-                : 'generic_error'));
+        setState(() => _error = _rows != null ? null : 'generic_error');
       }
     }
   }

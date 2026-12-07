@@ -106,8 +106,8 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
       });
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(S.of(context).t('qb_sql'))));
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(S.of(context).t('generic_error'))));
       }
     }
   }
@@ -192,7 +192,8 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
               if (_marksMissing)
                 Padding(
                   padding: const EdgeInsets.all(8),
-                  child: Text(s.t('qb_sql'), style: theme.textTheme.bodySmall),
+                  child: Text(s.t('generic_error'),
+                      style: theme.textTheme.bodySmall),
                 ),
               Expanded(
                 child: all.isEmpty

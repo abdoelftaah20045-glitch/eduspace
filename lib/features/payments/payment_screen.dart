@@ -38,6 +38,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
   String? _fileName;
   Uint8List? _bytes;
   bool _busy = false;
+  // True when the last request could not be read, so the student cannot tell
+  // whether one is already pending. Sending blind would make a duplicate.
+  bool _statusUnknown = false;
   Map<String, dynamic>? _existing;
 
   @override
@@ -77,7 +80,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
       if (rows.isNotEmpty && mounted) {
         setState(() => _existing = Map<String, dynamic>.from(rows.first));
       }
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) setState(() => _statusUnknown = true);
+    }
   }
 
   Future<void> _applyCoupon() async {
@@ -164,7 +169,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(_couponUsed('$e')
                 ? s.t('pay_coupon_used')
-                : s.t('pay_sql_needed'))));
+                : s.t('pay_send_failed'))));
       }
     }
     if (mounted) setState(() => _busy = false);
@@ -203,6 +208,14 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 subtitle: (_existing!['admin_note'] ?? '').toString().isEmpty
                     ? null
                     : Text('${_existing!['admin_note']}'),
+              ),
+            ),
+          if (_statusUnknown)
+            Card(
+              color: Theme.of(context).colorScheme.errorContainer,
+              child: ListTile(
+                leading: const Icon(Icons.info_outline),
+                title: Text(s.t('pay_status_unknown')),
               ),
             ),
           if (_instructions.isNotEmpty) ...[
