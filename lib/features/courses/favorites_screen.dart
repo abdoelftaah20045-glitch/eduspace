@@ -72,6 +72,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _courses = [c, ...?_courses]);
+      // It came back because the server did not take it, so say that instead
+      // of leaving the "removed" message standing.
+      messenger.showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
     }
   }
 
