@@ -218,6 +218,8 @@ class _AdminLessonLinksScreenState extends State<AdminLessonLinksScreen> {
     );
     if (ok != true) return;
     final c = Supabase.instance.client;
+    var applied = 0;
+    var failed = 0;
     for (final x in list) {
       try {
         if (approve) {
@@ -229,9 +231,21 @@ class _AdminLessonLinksScreenState extends State<AdminLessonLinksScreen> {
           });
         }
         await c.from('lesson_link_suggestions').delete().eq('id', x['id']);
-      } catch (_) {}
+        applied++;
+      } catch (_) {
+        failed++;
+      }
     }
     await _loadSugg();
+    // A batch that half worked must not look like a batch that worked: the
+    // rows that failed stay in the list, and the admin is told how many.
+    if (failed > 0 && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(S.of(context)
+              .t('ll_batch_failed')
+              .replaceAll('{m}', '$failed')
+              .replaceAll('{n}', '${applied + failed}'))));
+    }
   }
 
   /// Accepts only clearly safe suggestions; doubtful ones stay in the list.
