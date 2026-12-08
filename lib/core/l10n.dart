@@ -1768,6 +1768,8 @@ class S {
     'group_label': {'ar': 'المجموعة', 'en': 'Group', 'fr': 'Groupe', 'es': 'Grupo', 'de': 'Gruppe'},
     'bio': {'ar': 'نبذة شخصية', 'en': 'Bio', 'fr': 'Bio', 'es': 'Biografía', 'de': 'Bio'},
     'assignments_label': {'ar': 'التكليفات', 'en': 'Assignments', 'fr': 'Devoirs', 'es': 'Tareas', 'de': 'Aufgaben'},
+    'course_files': {'ar': 'ملفات الكورس', 'en': 'Course files', 'fr': 'Fichiers du cours', 'es': 'Archivos del curso', 'de': 'Kursdateien'},
+    'course_files_empty': {'ar': 'مفيش ملفات مرفوعة على دروس الكورس لسه', 'en': 'No files have been added to this course\'s lessons yet', 'fr': 'Aucun fichier ajouté aux leçons de ce cours pour le moment', 'es': 'Todavía no hay archivos en las lecciones de este curso', 'de': 'Zu den Lektionen dieses Kurses wurden noch keine Dateien hinzugefügt'},
     'latest_activity': {'ar': 'آخر نشاطك', 'en': 'Your latest activity', 'fr': 'Votre activité récente', 'es': 'Tu actividad reciente', 'de': 'Deine letzte Aktivität'},
     'new_assignment': {'ar': 'تكليف جديد', 'en': 'New assignment', 'fr': 'Nouveau devoir', 'es': 'Nueva tarea', 'de': 'Neue Aufgabe'},
     'edit_assignment': {'ar': 'تعديل التكليف', 'en': 'Edit assignment', 'fr': 'Modifier le devoir', 'es': 'Editar tarea', 'de': 'Aufgabe bearbeiten'},

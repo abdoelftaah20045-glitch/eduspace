@@ -21,6 +21,7 @@ import 'course_reviews.dart';
 import 'data/course_models.dart';
 import 'data/courses_repo.dart';
 import 'lesson_screen.dart';
+import 'course_files.dart';
 
 /// Course page: meta, enroll button, progress, sections and lessons.
 class CourseDetailsScreen extends StatefulWidget {
@@ -596,6 +597,12 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
             onLessonTap: _openLesson,
           );
         }),
+        ]),
+        ..._part('course.files', [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+            child: CourseFiles(lessons: allLessons),
+          ),
         ]),
         ..._part('course.schedule', [
         if (_lives.isNotEmpty) ...[
