@@ -208,35 +208,24 @@ class _ExamEditScreenState extends State<ExamEditScreen> {
               onChanged: (v) => setState(() => _courseId = v),
             ),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _duration,
-                    decoration:
-                        InputDecoration(labelText: s.t('duration_minutes')),
-                    keyboardType: TextInputType.number,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: _passGrade,
-                    decoration:
-                        InputDecoration(labelText: s.t('pass_grade')),
-                    keyboardType: TextInputType.number,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: _maxAttempts,
-                    decoration:
-                        InputDecoration(labelText: s.t('max_attempts')),
-                    keyboardType: TextInputType.number,
-                  ),
-                ),
-              ],
+            // One per line: in Arabic the three labels are longer than a third
+            // of the width, and side by side they were clipped and overlapping.
+            TextFormField(
+              controller: _duration,
+              decoration: InputDecoration(labelText: s.t('duration_minutes')),
+              keyboardType: TextInputType.number,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _passGrade,
+              decoration: InputDecoration(labelText: s.t('pass_grade')),
+              keyboardType: TextInputType.number,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _maxAttempts,
+              decoration: InputDecoration(labelText: s.t('max_attempts')),
+              keyboardType: TextInputType.number,
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
