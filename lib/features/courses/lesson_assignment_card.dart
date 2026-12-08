@@ -114,7 +114,8 @@ class _LessonAssignmentCardState extends State<LessonAssignmentCard> {
     try {
       await _window();
     } catch (_) {
-      _snack(S.of(context).t('generic_error'));
+      // The screen can be gone by the time the answer arrives.
+      if (mounted) _snack(S.of(context).t('generic_error'));
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -143,9 +144,11 @@ class _LessonAssignmentCardState extends State<LessonAssignmentCard> {
         'submitted_at': DateTime.now().toIso8601String(),
         'updated_at': DateTime.now().toIso8601String(),
       }, onConflict: 'assignment_id,user_id');
+      if (!mounted) return;
       _snack(S.of(context).t('asg_submitted_ok'));
       await _load();
     } catch (e) {
+      if (!mounted) return;
       final sm = S.of(context);
       _snack('$e'.contains('assignment_closed')
           ? sm.t('asg_closed')

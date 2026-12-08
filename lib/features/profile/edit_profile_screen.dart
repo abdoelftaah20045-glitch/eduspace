@@ -130,6 +130,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         'institution': _institution.text,
         'specialization': _specialization.text,
       });
+      if (!mounted) return;
       if (missing.isNotEmpty) {
         // Name the fields: a bare "fill the required fields" leaves the user
         // guessing on a form this long.
