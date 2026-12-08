@@ -47,7 +47,7 @@ Future<List<HomeActivityItem>> _brokenActivity() async =>
 
 void main() {
   testWidgets('home sections render with no data at all', (t) async {
-    await t.pumpWidget(_wrap(Column(children: [
+    await t.pumpWidget(_wrap(const Column(children: [
       HomeStats(loader: _noCounts),
       HomeAssignments(loader: _noAssignments),
       HomeAnnouncements(loader: _noRows),
@@ -60,7 +60,7 @@ void main() {
   });
 
   testWidgets('home sections render with typical data', (t) async {
-    await t.pumpWidget(_wrap(Column(children: [
+    await t.pumpWidget(_wrap(const Column(children: [
       HomeStats(loader: _someCounts),
       HomeAssignments(loader: _someAssignments),
       HomeAnnouncements(loader: _someRows),
@@ -76,7 +76,7 @@ void main() {
 
   testWidgets('a failing section leaves the rest of the home rendering',
       (t) async {
-    await t.pumpWidget(_wrap(Column(children: [
+    await t.pumpWidget(_wrap(const Column(children: [
       HomeStats(loader: _brokenCounts),
       HomeAssignments(loader: _brokenAssignments),
       HomeAnnouncements(loader: _brokenRows),
@@ -87,7 +87,7 @@ void main() {
   });
 
   testWidgets('one failing section does not stop a working one', (t) async {
-    await t.pumpWidget(_wrap(Column(children: [
+    await t.pumpWidget(_wrap(const Column(children: [
       HomeStats(loader: _brokenCounts),
       HomeAssignments(loader: _someAssignments),
       HomeAnnouncements(loader: _brokenRows),
