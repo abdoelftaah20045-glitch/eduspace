@@ -18,6 +18,7 @@ import '../profile/profile_screen.dart';
 import '../library/library_screen.dart';
 import '../qbank/question_bank_screen.dart';
 import '../lives/lives_screen.dart';
+import '../discussion/discussion_screen.dart';
 import '../notifications/announcements_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../schedule/schedule_screen.dart';
@@ -115,6 +116,8 @@ class AppDrawer extends StatelessWidget {
               ('lb_title', Icons.emoji_events_outlined, const LeaderboardScreen()),
               ('lv_title', Icons.videocam_outlined, const LivesScreen()),
               ('ann_title', Icons.campaign_outlined, const AnnouncementsScreen()),
+              ('mt_page_discussion', Icons.forum_outlined,
+                  const DiscussionsHubScreen()),
               ('notifications', Icons.notifications_outlined, const NotificationsScreen()),
               ('dr_library', Icons.folder_outlined, const LibraryScreen()),
               ('dr_favorites', Icons.favorite_border, const FavoritesScreen()),

@@ -8,6 +8,148 @@ import '../../core/l10n.dart';
 
 SupabaseClient get _c => Supabase.instance.client;
 
+/// Every discussion the student can open, newest first, across all their
+/// courses: the sidebar's "discussions" entry (his spec). The row rules on
+/// course_threads already limit this to courses the student may discuss, so no
+/// course filter is needed here.
+class DiscussionsHubScreen extends StatefulWidget {
+  const DiscussionsHubScreen({super.key});
+
+  @override
+  State<DiscussionsHubScreen> createState() => _DiscussionsHubScreenState();
+}
+
+class _DiscussionsHubScreenState extends State<DiscussionsHubScreen> {
+  static const _cacheKey = 'discussions_hub';
+  List<Map<String, dynamic>>? _rows;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _warm();
+    _load();
+  }
+
+  /// The last list we saw, before the network answers.
+  Future<void> _warm() async {
+    if (_rows != null) return;
+    final saved = await DiskCache.load(_cacheKey);
+    if (!mounted || _rows != null) return;
+    if (saved.isNotEmpty) setState(() => _rows = saved);
+  }
+
+  Future<void> _load() async {
+    try {
+      final rows = await _c
+          .from('course_threads')
+          .select('id, title, body, pinned, created_at, user_id, course_id, '
+              'profiles(full_name), courses(title)')
+          .order('pinned', ascending: false)
+          .order('created_at', ascending: false)
+          .limit(100);
+      final list = List<Map<String, dynamic>>.from(rows);
+      DiskCache.save(_cacheKey, list);
+      if (mounted) {
+        setState(() {
+          _rows = list;
+          _failed = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _failed = (_rows ?? const []).isEmpty);
+    }
+  }
+
+  String _courseName(Map<String, dynamic> m) {
+    final c = m['courses'];
+    if (c is Map) return '${c['title'] ?? ''}';
+    return '';
+  }
+
+  String _author(Map<String, dynamic> m) {
+    final p = m['profiles'];
+    if (p is Map) return '${p['full_name'] ?? ''}';
+    return '';
+  }
+
+  String _when(BuildContext context, Map<String, dynamic> m) {
+    final d = DateTime.tryParse('${m['created_at'] ?? ''}');
+    if (d == null) return '';
+    return DateFormat('d MMM y', S.of(context).locale.languageCode)
+        .format(d.toLocal());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final rows = _rows;
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('mt_page_discussion'))),
+      body: rows == null
+          ? (_failed
+              ? _retry(context, s)
+              : const Center(child: CircularProgressIndicator()))
+          : rows.isEmpty
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(s.t('no_items'), textAlign: TextAlign.center),
+                  ),
+                )
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    itemCount: rows.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (context, i) {
+                      final m = rows[i];
+                      final course = _courseName(m);
+                      final who = _author(m);
+                      final when = _when(context, m);
+                      final bits = [course, who, when]
+                          .where((x) => x.trim().isNotEmpty)
+                          .join(' · ');
+                      return ListTile(
+                        leading: m['pinned'] == true
+                            ? const Icon(Icons.push_pin_outlined)
+                            : const Icon(Icons.forum_outlined),
+                        title: Text('${m['title'] ?? ''}',
+                            maxLines: 2, overflow: TextOverflow.ellipsis),
+                        subtitle: bits.isEmpty
+                            ? null
+                            : Text(bits,
+                                maxLines: 1, overflow: TextOverflow.ellipsis),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => _ThreadScreen(thread: m)),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+    );
+  }
+
+  Widget _retry(BuildContext context, S s) => Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(s.t('generic_error'), textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: () {
+                setState(() => _failed = false);
+                _load();
+              },
+              child: Text(s.t('retry')),
+            ),
+          ],
+        ),
+      );
+}
+
 /// Course discussion: threads list, new thread, thread detail with replies.
 class DiscussionScreen extends StatefulWidget {
   const DiscussionScreen({super.key, required this.courseId});
