@@ -11,6 +11,10 @@ import '../../core/l10n.dart';
 import '../admin/admin_panel_screen.dart';
 import '../admin/data/admin_repo.dart';
 import '../courses/favorites_screen.dart';
+import '../courses/courses_screen.dart';
+import '../exams/exams_screen.dart';
+import '../certificates/my_certificates_screen.dart';
+import '../profile/profile_screen.dart';
 import '../library/library_screen.dart';
 import '../qbank/question_bank_screen.dart';
 import '../lives/lives_screen.dart';
@@ -93,6 +97,13 @@ class AppDrawer extends StatelessWidget {
               ]),
             ),
             ..._ordered([
+              // His sidebar order starts with these four; they were only
+              // reachable from the bottom bar before.
+              ('tab_courses', Icons.menu_book_outlined, const CoursesScreen()),
+              ('tab_exams', Icons.fact_check_outlined, const ExamsScreen()),
+              ('stats_certificates', Icons.school_outlined,
+                  const MyCertificatesScreen()),
+              ('tab_account', Icons.person, const ProfileScreen()),
               ('qb_title', Icons.quiz_outlined, const QuestionBankScreen()),
               ('sch_title', Icons.event_outlined, const ScheduleScreen()),
               ('planner_title', Icons.checklist_rounded, const StudyPlannerScreen()),
