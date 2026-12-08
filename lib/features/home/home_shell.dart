@@ -259,6 +259,10 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
 
   String _name = '';
   String? _avatarUrl;
+  // The student's class and group, shown under the greeting (his home spec).
+  // Read on their own so a database without those columns still loads.
+  String _stage = '';
+  String _group = '';
 
   @override
   void initState() {
@@ -442,6 +446,17 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
             _name = (row['full_name'] as String? ?? '').trim();
             _avatarUrl = row['avatar_url'] as String?;
           }
+          try {
+            final extra = await Supabase.instance.client
+                .from('profiles')
+                .select('stage, group_name')
+                .eq('id', uid)
+                .maybeSingle();
+            if (extra != null) {
+              _stage = '${extra['stage'] ?? ''}'.trim();
+              _group = '${extra['group_name'] ?? ''}'.trim();
+            }
+          } catch (_) {}
         }
       } catch (_) {}
       if (!mounted) return;
@@ -546,6 +561,12 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
       ),
     );
   }
+
+  /// "Third year · Group B" - whatever the profile has, nothing invented.
+  String get _classLine => [
+        if (_stage.isNotEmpty) _stage,
+        if (_group.isNotEmpty) _group,
+      ].join(' \u00b7 ');
 
   static const quickIds = [
     'courses', 'lives', 'exams', 'library', 'qbank', 'schedule', 'certs', 'support'
@@ -909,6 +930,13 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                                 fontSize: 21, fontWeight: FontWeight.w800)),
+                        if (_classLine.isNotEmpty)
+                          Text(_classLine,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  color: scheme.onSurfaceVariant,
+                                  fontSize: 12)),
                       ],
                     ),
                   ),
