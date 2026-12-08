@@ -5,6 +5,7 @@ import 'package:eduspace_app/features/home/home_assignments.dart';
 import 'package:eduspace_app/features/home/home_stats.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 /// The four new Home sections are loaded through a loader, so a test can feed
 /// them nothing, feed them data, or make one of them fail the way a broken
@@ -46,6 +47,12 @@ Future<List<HomeActivityItem>> _brokenActivity() async =>
     throw StateError('activity failed');
 
 void main() {
+  // The app gets date data from the localization delegates; a bare MaterialApp
+  // in a test does not, and every section that formats a date throws without it.
+  setUpAll(() async {
+    await initializeDateFormatting();
+  });
+
   testWidgets('home sections render with no data at all', (t) async {
     await t.pumpWidget(_wrap(const Column(children: [
       HomeStats(loader: _noCounts),
