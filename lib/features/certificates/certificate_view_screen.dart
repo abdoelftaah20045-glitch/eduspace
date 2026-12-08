@@ -97,6 +97,8 @@ class _CertificateViewScreenState extends State<CertificateViewScreen> {
 
   Future<void> _share() async {
     if (_sharing) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final s = S.of(context);
     setState(() => _sharing = true);
     try {
       final bytes = await _capturePng();
@@ -107,7 +109,8 @@ class _CertificateViewScreenState extends State<CertificateViewScreen> {
       await file.writeAsBytes(bytes);
       await Share.shareXFiles([XFile(file.path)]);
     } catch (_) {
-      // If sharing fails the student can still screenshot.
+      // Sharing failed: say so instead of leaving the tap looking dead.
+      messenger.showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
     } finally {
       if (mounted) setState(() => _sharing = false);
     }
@@ -118,6 +121,8 @@ class _CertificateViewScreenState extends State<CertificateViewScreen> {
   /// link under it.
   Future<void> _downloadPdf() async {
     if (_exporting) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final s = S.of(context);
     setState(() => _exporting = true);
     try {
       final bytes = await _capturePng();
@@ -170,7 +175,8 @@ class _CertificateViewScreenState extends State<CertificateViewScreen> {
         filename: 'certificate-${_cert.certificateNumber}.pdf',
       );
     } catch (_) {
-      // PDF export failed; PNG share is still available.
+      // PDF export failed: tell the student, the PNG share still works.
+      messenger.showSnackBar(SnackBar(content: Text(s.t('dl_failed'))));
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
