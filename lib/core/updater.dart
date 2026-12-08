@@ -95,6 +95,7 @@ class _UpdateDialog extends StatefulWidget {
 class _UpdateDialogState extends State<_UpdateDialog> {
   double? _progress;
   bool _busy = false;
+  bool _installed = false;
   String? _error;
 
   Future<void> _install() async {
@@ -142,6 +143,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
         // must work again.
         setState(() {
           _busy = false;
+          _installed = result.type == ResultType.done;
           _error = result.type == ResultType.done ? null : result.message;
         });
       }
@@ -179,6 +181,11 @@ class _UpdateDialogState extends State<_UpdateDialog> {
           Text(s.t('update_downloading')),
           const SizedBox(height: 4),
           Text(s.t('update_bg_hint'),
+              style: Theme.of(context).textTheme.bodySmall),
+        ],
+        if (_installed) ...[
+          const SizedBox(height: 12),
+          Text(s.t('update_close_twice'),
               style: Theme.of(context).textTheme.bodySmall),
         ],
         if (_error != null) ...[
