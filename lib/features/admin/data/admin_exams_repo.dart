@@ -56,6 +56,22 @@ class AdminExamsRepository {
     return rows;
   }
 
+  /// How many questions sit in each bank. One query for the whole screen, so
+  /// the bank list does not fan out into a request per bank.
+  static Future<Map<String, int>> bankQuestionCounts() async {
+    final rows = await _c
+        .from('questions')
+        .select('bank_id')
+        .eq('tenant_id', TenantContext.id);
+    final out = <String, int>{};
+    for (final r in rows) {
+      final id = (r['bank_id'] as String?) ?? '';
+      if (id.isEmpty) continue;
+      out[id] = (out[id] ?? 0) + 1;
+    }
+    return out;
+  }
+
   static Future<String> createBank(String name, String description) async {
     final row = await _c
         .from('question_banks')

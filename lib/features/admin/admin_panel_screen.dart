@@ -28,6 +28,7 @@ import 'admin_certificates_screen.dart';
 import 'admin_courses_screen.dart';
 import 'admin_enrollments_screen.dart';
 import 'admin_exams_screen.dart';
+import 'admin_qbank_screen.dart';
 import 'admin_library_screen.dart';
 import 'admin_lives_screen.dart';
 import 'admin_support_screen.dart';
@@ -258,6 +259,8 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
           const Color(0xFF2196F3), const AdminCoursesScreen()),
       ('tab_exams', 'admin_sub_exams', Icons.quiz_outlined,
           const Color(0xFF00ACC1), const AdminExamsScreen()),
+      ('dz_question_banks', 'admin_sub_qbank', Icons.quiz_outlined,
+          const Color(0xFF00ACC1), const AdminQbankScreen()),
       (
         'enrollments_label',
         'admin_sub_enrollments',
