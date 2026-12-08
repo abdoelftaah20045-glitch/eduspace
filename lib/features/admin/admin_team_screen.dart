@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/disk_cache.dart';
 import '../../core/l10n.dart';
+import '../../core/re_auth.dart';
 import '../../core/tenant.dart';
 import 'data/admin_tools_repo.dart';
 import 'role_permissions_section.dart';
@@ -159,6 +160,9 @@ class _AdminTeamScreenState extends State<AdminTeamScreen> {
   Future<void> _toggle(String userId, String roleId, String roleName,
       bool grant) async {
     final s = S.of(context);
+    // Roles and permissions are a sensitive change (S49).
+    if (!await ReAuth.confirm(context)) return;
+    if (!mounted) return;
     try {
       if (grant) {
         await _c

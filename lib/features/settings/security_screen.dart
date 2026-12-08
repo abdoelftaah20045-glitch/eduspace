@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/l10n.dart';
+import '../../core/re_auth.dart';
 
 /// Security (spec S49): change password with a strength meter, current
 /// account, and sign out of all other devices.
@@ -72,6 +73,10 @@ class _SecurityScreenState extends State<SecurityScreen> {
       messenger.showSnackBar(SnackBar(content: Text(s.t('password_mismatch'))));
       return;
     }
+    // Changing the password is one of the sensitive operations, so ask for
+    // the current password first (spec S49).
+    if (!await ReAuth.confirm(context)) return;
+    if (!mounted) return;
     setState(() => _busy = true);
     try {
       await Supabase.instance.client.auth

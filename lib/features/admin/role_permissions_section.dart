@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/l10n.dart';
+import '../../core/re_auth.dart';
 import '../../core/tenant.dart';
 
 const kScopes = [
@@ -85,6 +86,9 @@ class _RolePermissionsSectionState extends State<RolePermissionsSection> {
   }
 
   Future<void> _toggle(String roleId, String scope, bool on) async {
+    // Roles and permissions are a sensitive change (S49).
+    if (!await ReAuth.confirm(context)) return;
+    if (!mounted) return;
     final cur = _scopes[roleId] ?? <String>{};
     try {
       if (!(_explicit[roleId] ?? false)) {

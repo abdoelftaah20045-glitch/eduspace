@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/attachment_viewer.dart';
 import '../../core/l10n.dart';
+import '../../core/re_auth.dart';
 import '../../core/tenant.dart';
 import '../tenancy/data/tenancy_repo.dart';
 import '../tenancy/limit_messages.dart';
@@ -194,6 +195,9 @@ class _RequestsTabState extends State<_RequestsTab> {
 
   Future<void> _refund(String id) async {
     final s = S.of(context);
+    // Money leaves the organization here, so re-authenticate first (S49).
+    if (!await ReAuth.confirm(context)) return;
+    if (!mounted) return;
     final note = TextEditingController();
     final go = await showDialog<bool>(
       context: context,
