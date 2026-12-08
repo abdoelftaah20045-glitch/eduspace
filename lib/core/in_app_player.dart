@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import 'l10n.dart';
@@ -93,6 +94,16 @@ const _kFallbackJs = r'''
       if(!v.paused){Flutter.postMessage('t:'+Math.floor(v.currentTime)+':'+d);}
     }catch(e){}
   },1000);
+  // Nothing playable on this page either (the owner blocked it everywhere):
+  // tell the app, which then shows one plain sentence, not YouTube's code.
+  function dkNoVideo(){
+    try{
+      if(document.querySelector('video')){return;}
+      Flutter.postMessage('novid');
+    }catch(e){}
+  }
+  setTimeout(dkNoVideo,10000);
+  setTimeout(dkNoVideo,20000);
 })();
 ''';
 
@@ -127,6 +138,7 @@ class _InAppWebPlayerState extends State<InAppWebPlayer> {
   bool _loading = true;
   bool _failed = false;
   bool _blocked = false;
+  bool _dead = false;
   bool _ready = false;
   bool _gotTick = false;
   String? get _yid => _youtubeId(widget.url);
@@ -160,6 +172,16 @@ class _InAppWebPlayerState extends State<InAppWebPlayer> {
       final dur = int.tryParse(p[2]) ?? 0;
       _gotTick = true;
       widget.onTick?.call(pos, dur);
+    } else if (m == 'novid') {
+      // The fallback page has no video either: the video is not playable in
+      // the app at all. Show our own sentence and do not count watch time.
+      if (mounted && !_dead) {
+        setState(() {
+          _dead = true;
+          _blocked = false;
+          _loading = false;
+        });
+      }
     } else if (m.startsWith('err:')) {
       // Embedding disabled by the owner (101/150/152/153) or any player
       // error: open the YouTube page itself, still inside the app.
@@ -175,7 +197,7 @@ class _InAppWebPlayerState extends State<InAppWebPlayer> {
         // on page load). Only if nothing reports within 12 s use the timer.
         _gotTick = false;
         Future.delayed(const Duration(seconds: 12), () {
-          if (mounted && !_gotTick) widget.onNoTracking?.call();
+          if (mounted && !_gotTick && !_dead) widget.onNoTracking?.call();
         });
       }
     }
@@ -265,6 +287,36 @@ class _InAppWebPlayerState extends State<InAppWebPlayer> {
                       style: const TextStyle(color: Colors.white, fontSize: 11)),
                 ),
               ]),
+            ),
+          ),
+        if (_dead)
+          Positioned.fill(
+            child: ColoredBox(
+              color: Colors.black,
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.error_outline,
+                          color: Colors.white70, size: 40),
+                      const SizedBox(height: 10),
+                      Text(S.of(context).t('video_cannot_play'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              color: Colors.white, fontSize: 14)),
+                      const SizedBox(height: 16),
+                      FilledButton.icon(
+                        onPressed: () => launchUrl(Uri.parse(widget.url),
+                            mode: LaunchMode.externalApplication),
+                        icon: const Icon(Icons.open_in_new),
+                        label: Text(S.of(context).t('watch_on_youtube')),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         if (_failed)
