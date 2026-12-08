@@ -49,8 +49,11 @@ class _HomeActivityState extends State<HomeActivity> {
     try {
       out = widget.loader != null ? await widget.loader!() : await _loadLive();
     } catch (_) {}
-    out.sort((a, b) => b.when.compareTo(a.when));
-    _items = out.take(5).toList();
+    // Sort a copy: a loader may hand back a const or otherwise fixed list,
+    // and sorting that in place throws and leaves the section empty.
+    final sorted = <HomeActivityItem>[...out]
+      ..sort((a, b) => b.when.compareTo(a.when));
+    _items = sorted.take(5).toList();
     if (mounted) setState(() => _ready = true);
   }
 
