@@ -155,16 +155,37 @@ class _HomeSuggestedExamsState extends State<HomeSuggestedExams> {
   static List<Exam> _pool = const [];
   List<Exam> _exams = const [];
 
-  void _pickE() => _exams = ([..._pool]..shuffle(math.Random())).take(RemoteUi.limit('home_exams_count', 8).round().clamp(1, 100)).toList();
+  void _pickE() => _exams = _pool
+      .take(RemoteUi.limit('home_exams_count', 8).round().clamp(1, 100))
+      .toList();
+
+  /// Exams the student can actually sit right now: inside their availability
+  /// window, open to everyone or to a course they are enrolled in, and with an
+  /// attempt left. This is his "available exams" section, not a random pool.
+  Future<void> _loadE() async {
+    var mine = const <String>[];
+    try {
+      final courses = await CoursesRepository.fetchMyCourses();
+      mine = [for (final c in courses) c.id];
+    } catch (_) {}
+    final now = DateTime.now();
+    final r = await ExamsRepository.fetchExams();
+    _pool = [
+      for (final e in r)
+        if ((e.availableFrom == null || !e.availableFrom!.isAfter(now)) &&
+            (e.availableUntil == null || !e.availableUntil!.isBefore(now)) &&
+            (e.courseId == null || mine.contains(e.courseId)) &&
+            e.attemptCount < e.maxAttempts)
+          e
+    ];
+    if (mounted && _exams.isEmpty) setState(_pickE);
+  }
 
   @override
   void initState() {
     super.initState();
     if (_pool.isNotEmpty) _pickE();
-    ExamsRepository.fetchExams().then((r) {
-      _pool = r;
-      if (mounted && _exams.isEmpty) setState(_pickE);
-    }).catchError((_) {});
+    _loadE().catchError((_) {});
   }
 
   @override
