@@ -70,7 +70,9 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
   String _secQ = '';
   Map<String, int>? _counts;
   bool _isSuper = false;
-  bool _fullAdmin = true;
+  // Starts closed: the panel shows every tile only after the access check
+  // says this person is an admin. A staff member never sees them first.
+  bool _fullAdmin = false;
   List<String> _scopes = const [];
   int _supportWaiting = 0;
   String? _accessWarn;
@@ -176,8 +178,16 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
         });
       }
     } catch (_) {
-      // Keep the saved counts rather than turning every tile into "...".
-      if (mounted) setState(() => _counts ??= const {});
+      // Keep the saved counts rather than turning every tile into "...", but
+      // never fall back to assuming full access: say the check did not run.
+      if (mounted) {
+        setState(() {
+          _counts ??= const {};
+          _fullAdmin = false;
+          _scopes = const [];
+          _accessWarn ??= 'admin_access_sql';
+        });
+      }
     }
   }
 
