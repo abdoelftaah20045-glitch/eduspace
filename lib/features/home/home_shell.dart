@@ -19,6 +19,7 @@ import 'global_search_screen.dart';
 import '../../core/widgets.dart';
 import 'home_blocks.dart';
 import 'home_books.dart';
+import 'home_stats.dart';
 import 'home_extras.dart';
 import 'home_fact.dart';
 import '../courses/course_details_screen.dart';
@@ -640,6 +641,9 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
                     const Color(0xFFAB47BC), const SupportScreen()),
     ]);
     final homeParts = <String, List<Widget>>{
+      'home.stats': [
+            if (RemoteUi.visible('home.stats')) HomeStats(key: ValueKey('hs$_vid')),
+      ],
       'home.continue': [
             if (item != null && RemoteUi.visible('home.continue')) ...[
               FadeSlideIn(
