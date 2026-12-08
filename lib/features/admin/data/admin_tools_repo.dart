@@ -181,7 +181,9 @@ class AdminToolsRepository {
 
   // ---------- reports (A30) ----------
 
-  static Future<List<Map<String, dynamic>>> _rows(
+  /// (rows, ok). A missing column or a refused read must not blank the whole
+  /// report, but it must not turn into a row of zeros that looks real either.
+  static Future<(List<Map<String, dynamic>>, bool)> _rows(
       String table, String cols) async {
     try {
       final r = await _c
@@ -189,16 +191,16 @@ class AdminToolsRepository {
           .select(cols)
           .eq('tenant_id', TenantContext.id)
           .limit(5000);
-      return List<Map<String, dynamic>>.from(r);
+      return (List<Map<String, dynamic>>.from(r), true);
     } catch (_) {
-      // A missing column/table must not blank the whole report.
-      return <Map<String, dynamic>>[];
+      return (<Map<String, dynamic>>[], false);
     }
   }
 
   /// All report numbers in one call. Counts are over the current tenant only.
   static Future<Map<String, dynamic>> fetchReport() async {
     List<Map<String, dynamic>> members;
+    var partial = false;
     try {
       members = List<Map<String, dynamic>>.from(await _c
           .from('profiles')
@@ -207,6 +209,7 @@ class AdminToolsRepository {
           .limit(5000));
     } catch (_) {
       members = <Map<String, dynamic>>[];
+      partial = true;
     }
     final results = await Future.wait([
       _rows('courses', 'id, status'),
@@ -214,11 +217,14 @@ class AdminToolsRepository {
       _rows('exam_attempts', 'id, status, passed, score, max_score'),
       _rows('certificates', 'id, status'),
     ]);
-    final courses = results[0];
-    final enrollments = results[1];
+    for (final r in results) {
+      if (!r.$2) partial = true;
+    }
+    final courses = results[0].$1;
+    final enrollments = results[1].$1;
     final attempts =
-        results[2].where((a) => a['status'] != 'in_progress').toList();
-    final certs = results[3];
+        results[2].$1.where((a) => a['status'] != 'in_progress').toList();
+    final certs = results[3].$1;
 
     int cnt(List<Map<String, dynamic>> l, bool Function(Map<String, dynamic>) f) =>
         l.where(f).length;
@@ -239,6 +245,9 @@ class AdminToolsRepository {
     final passed = cnt(attempts, (a) => a['passed'] == true);
     final completed = cnt(enrollments, (e) => e['status'] == 'completed');
     return {
+      // True when a read was refused or failed: the screen says so instead of
+      // showing the missing part as a real zero.
+      'partial': partial,
       'students_total': members.length,
       'students_active': cnt(members, (m) => m['status'] == 'active'),
       'students_pending': cnt(members, (m) => m['status'] == 'pending'),

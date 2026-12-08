@@ -149,7 +149,29 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
       ),
       body: r == null
           ? (_failed
-              ? Center(child: Text(s.t('generic_error')))
+              // A first load that fails used to be a dead end: one plain line
+              // and no way back. Say what failed and offer the retry.
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(s.t('report_load_failed'),
+                            textAlign: TextAlign.center),
+                        const SizedBox(height: 16),
+                        FilledButton.icon(
+                          onPressed: () {
+                            setState(() => _failed = false);
+                            _load();
+                          },
+                          icon: const Icon(Icons.refresh),
+                          label: Text(s.t('retry')),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
               : const Center(child: CircularProgressIndicator()))
           : RefreshIndicator(
                   onRefresh: _load,
@@ -164,6 +186,19 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                                 .replaceAll('{d}', _stamp(_asOf!)),
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
+                        ),
+                      if (r['partial'] == true)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                          child: Row(children: [
+                            const Icon(Icons.error_outline, size: 16),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(s.t('report_partial'),
+                                  style:
+                                      Theme.of(context).textTheme.bodySmall),
+                            ),
+                          ]),
                         ),
                       for (final g in groups.entries)
                         Card(
