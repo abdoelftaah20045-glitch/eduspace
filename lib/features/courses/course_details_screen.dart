@@ -888,7 +888,7 @@ class _SectionTile extends StatelessWidget {
               leading: SizedBox(
                 width: 54,
                 child: Row(children: [
-                  Text('${(startNumber + i + 1).toString().padLeft(2, '0')}',
+                  Text((startNumber + i + 1).toString().padLeft(2, '0'),
                       style: TextStyle(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 12)),

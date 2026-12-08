@@ -5,7 +5,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/l10n.dart';
 import '../../core/profile_required.dart';
-import '../../core/tenant_settings_cache.dart';
 
 /// All profile fields from doc section 8. Everything except the name is
 /// optional; empty optional fields are stored as null.

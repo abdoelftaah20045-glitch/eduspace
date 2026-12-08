@@ -83,6 +83,7 @@ class ChunkedUpload implements ResumableTransfer {
 
   /// Opens the session and sends every slice. Throws on failure; call [resume]
   /// to carry on from where the server stopped.
+  @override
   Future<void> start() async {
     _cancelled = false;
     _done = false;
@@ -110,6 +111,7 @@ class ChunkedUpload implements ResumableTransfer {
   /// Continues after a failure. If the server has forgotten the session it
   /// starts again and says so through the progress callback resetting, rather
   /// than skipping bytes and producing a broken file.
+  @override
   Future<void> resume() async {
     if (_session == null) return start();
     _cancelled = false;
@@ -130,6 +132,7 @@ class ChunkedUpload implements ResumableTransfer {
 
   /// Stops the transfer and deletes the session so nothing half-written stays
   /// in the bucket.
+  @override
   Future<void> cancel() async {
     _cancelled = true;
     final s = _session;

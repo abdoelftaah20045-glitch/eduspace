@@ -76,6 +76,7 @@ class YoutubeUpload implements ResumableTransfer {
   String get _mime => ChunkedUpload.mimeFor(file.path);
 
   /// Starts a fresh upload: a new access token, a new session, every slice.
+  @override
   Future<void> start() async {
     _cancelled = false;
     _done = false;
@@ -96,6 +97,7 @@ class YoutubeUpload implements ResumableTransfer {
   /// Carries on after a failure. If Google has forgotten the session it starts
   /// again and says so through the progress callback resetting, rather than
   /// skipping bytes and producing a broken video.
+  @override
   Future<void> resume() async {
     if (_session == null || _total <= 0) return start();
     _cancelled = false;
@@ -143,6 +145,7 @@ class YoutubeUpload implements ResumableTransfer {
   /// Stops sending. Google has no call to delete a resumable session, so the
   /// session is abandoned and expires on its own; no video appears on the
   /// channel until the last slice is in, so nothing half-uploaded shows up.
+  @override
   Future<void> cancel() async {
     _cancelled = true;
     try {
