@@ -7,6 +7,7 @@ import '../../core/in_app_player.dart';
 import '../../core/storage_urls.dart';
 import '../courses/lesson_files.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 import '../../core/l10n.dart';
 import 'data/admin_repo.dart';
@@ -254,10 +255,39 @@ class _LessonEditScreenState extends State<LessonEditScreen> {
         d.year, d.month, d.day, t?.hour ?? 0, t?.minute ?? 0));
   }
 
+  /// True when the video's owner turned embedding off, so the app cannot play
+  /// it. Network trouble answers false: saving never depends on a lookup.
+  Future<bool> _embedBlocked(String url) async {
+    final id = RegExp(r'(?:youtu\.be/|v=|/embed/|/live/|/shorts/)([A-Za-z0-9_-]{11})')
+        .firstMatch(url)
+        ?.group(1);
+    if (id == null) return false;
+    for (var i = 0; i < 2; i++) {
+      try {
+        final r = await http
+            .get(Uri.parse('https://www.youtube.com/oembed'
+                '?url=https://www.youtube.com/watch?v=$id&format=json'))
+            .timeout(const Duration(seconds: 8));
+        if (r.statusCode == 200) return false;
+        if (r.statusCode == 401) return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
   Future<void> _save() async {
     final s = S.of(context);
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
+    // A lesson whose video cannot play inside the app must not reach a student:
+    // save it hidden and say why, so the admin fixes the video, not the class.
+    var hidden = _hidden;
+    var blocked = false;
+    final mediaUrl = _mediaUrl.text.trim();
+    if (_type == 'video' && mediaUrl.isNotEmpty) {
+      blocked = await _embedBlocked(mediaUrl);
+      if (blocked) hidden = true;
+    }
     final minutes = int.tryParse(_duration.text.trim());
     final values = <String, dynamic>{
       'course_id': widget.courseId,
@@ -268,7 +298,7 @@ class _LessonEditScreenState extends State<LessonEditScreen> {
       'media_url': _mediaUrl.text.trim().isEmpty ? null : _mediaUrl.text.trim(),
       'duration_seconds': minutes != null ? minutes * 60 : null,
       'is_free_preview': _freePreview,
-      'is_hidden': _hidden,
+      'is_hidden': hidden,
       if (widget.lesson != null && widget.lesson!.containsKey('assignment_hours'))
         'assignment_hours': int.tryParse(_asgHours.text.trim()),
       'availability': _availability,
@@ -284,6 +314,11 @@ class _LessonEditScreenState extends State<LessonEditScreen> {
             widget.lesson!['id'] as String, values);
       }
       if (!mounted) return;
+      if (blocked) {
+        _hidden = true;
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(s.t('video_embed_saved_hidden'))));
+      }
       Navigator.of(context).pop(true);
     } catch (_) {
       if (!mounted) return;
