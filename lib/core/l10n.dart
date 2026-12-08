@@ -1768,6 +1768,7 @@ class S {
     'group_label': {'ar': 'المجموعة', 'en': 'Group', 'fr': 'Groupe', 'es': 'Grupo', 'de': 'Gruppe'},
     'bio': {'ar': 'نبذة شخصية', 'en': 'Bio', 'fr': 'Bio', 'es': 'Biografía', 'de': 'Bio'},
     'assignments_label': {'ar': 'التكليفات', 'en': 'Assignments', 'fr': 'Devoirs', 'es': 'Tareas', 'de': 'Aufgaben'},
+    'latest_activity': {'ar': 'آخر نشاطك', 'en': 'Your latest activity', 'fr': 'Votre activité récente', 'es': 'Tu actividad reciente', 'de': 'Deine letzte Aktivität'},
     'new_assignment': {'ar': 'تكليف جديد', 'en': 'New assignment', 'fr': 'Nouveau devoir', 'es': 'Nueva tarea', 'de': 'Neue Aufgabe'},
     'edit_assignment': {'ar': 'تعديل التكليف', 'en': 'Edit assignment', 'fr': 'Modifier le devoir', 'es': 'Editar tarea', 'de': 'Aufgabe bearbeiten'},
     'assignment_title': {'ar': 'عنوان التكليف', 'en': 'Assignment title', 'fr': 'Titre du devoir', 'es': 'Título de la tarea', 'de': 'Aufgabentitel'},

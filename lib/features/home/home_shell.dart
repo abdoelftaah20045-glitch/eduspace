@@ -22,6 +22,7 @@ import 'home_books.dart';
 import 'home_stats.dart';
 import 'home_assignments.dart';
 import 'home_announcements.dart';
+import 'home_activity.dart';
 import 'home_extras.dart';
 import 'home_fact.dart';
 import '../courses/course_details_screen.dart';
@@ -781,6 +782,10 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
       ],
       'home.books': [
             if (RemoteUi.visible('home.books')) HomeBooks(key: ValueKey(_epoch)),
+      ],
+      'home.activity': [
+            if (RemoteUi.visible('home.activity'))
+              HomeActivity(key: ValueKey('hac$_vid')),
       ],
       'home.videos': [
             if (RemoteUi.visible('home.videos')) HomeVideos(key: ValueKey('hv$_vid')),
