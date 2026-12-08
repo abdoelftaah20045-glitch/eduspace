@@ -5,27 +5,33 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/l10n.dart';
 import '../../core/net_stats.dart';
 
-class _Act {
-  _Act(this.kind, this.title, this.subtitle, this.when);
+/// One line of activity: a lesson opened or an assignment handed in.
+class HomeActivityItem {
+  const HomeActivityItem(this.kind, this.title, this.subtitle, this.when);
   final String kind; // 'lesson' or 'task'
   final String title;
   final String subtitle;
   final DateTime when;
 }
 
+typedef HomeActivityLoader = Future<List<HomeActivityItem>> Function();
+
 /// Latest activity on Home: the lessons the student opened or finished and the
 /// assignments they handed in, newest first. It reads lesson_progress and
 /// assignment_submissions, the same tables the course pages already read, so
 /// no SQL is needed.
 class HomeActivity extends StatefulWidget {
-  const HomeActivity({super.key});
+  const HomeActivity({super.key, this.loader});
+
+  /// Tests pass a loader. The app leaves it null and reads the database.
+  final HomeActivityLoader? loader;
 
   @override
   State<HomeActivity> createState() => _HomeActivityState();
 }
 
 class _HomeActivityState extends State<HomeActivity> {
-  List<_Act> _items = const [];
+  List<HomeActivityItem> _items = const [];
   bool _ready = false;
 
   @override
@@ -37,10 +43,22 @@ class _HomeActivityState extends State<HomeActivity> {
   Future<void> _load() => NetStats.scope('home_activity', _loadZ);
 
   Future<void> _loadZ() async {
+    // This section fails alone: a read error stops here, the section shows
+    // nothing, and the rest of the home still renders.
+    var out = <HomeActivityItem>[];
+    try {
+      out = widget.loader != null ? await widget.loader!() : await _loadLive();
+    } catch (_) {}
+    out.sort((a, b) => b.when.compareTo(a.when));
+    _items = out.take(5).toList();
+    if (mounted) setState(() => _ready = true);
+  }
+
+  Future<List<HomeActivityItem>> _loadLive() async {
     final c = Supabase.instance.client;
     final uid = c.auth.currentUser?.id;
-    if (uid == null) return;
-    final out = <_Act>[];
+    if (uid == null) return const [];
+    final out = <HomeActivityItem>[];
     try {
       final lp = await c
           .from('lesson_progress')
@@ -54,7 +72,7 @@ class _HomeActivityState extends State<HomeActivity> {
         final lesson = m['lessons'];
         if (when == null || lesson is! Map) continue;
         final course = lesson['courses'];
-        out.add(_Act(
+        out.add(HomeActivityItem(
           'lesson',
           '${lesson['title'] ?? ''}',
           course is Map ? '${course['title'] ?? ''}' : '',
@@ -86,12 +104,10 @@ class _HomeActivityState extends State<HomeActivity> {
         final when = DateTime.tryParse('${m['submitted_at'] ?? ''}');
         final id = '${m['assignment_id'] ?? ''}';
         if (when == null || id.isEmpty) continue;
-        out.add(_Act('task', titles[id] ?? '', '', when.toLocal()));
+        out.add(HomeActivityItem('task', titles[id] ?? '', '', when.toLocal()));
       }
     } catch (_) {}
-    out.sort((a, b) => b.when.compareTo(a.when));
-    _items = out.take(5).toList();
-    if (mounted) setState(() => _ready = true);
+    return out;
   }
 
   @override

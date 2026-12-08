@@ -11,8 +11,13 @@ import '../courses/data/courses_repo.dart';
 /// Required tasks and assignments on Home: the work still to be handed in,
 /// soonest deadline first. It reads the same two tables the course page reads
 /// (assignments, assignment_submissions), so nothing here needs new SQL.
+typedef HomeAssignmentsLoader = Future<List<Assignment>> Function();
+
 class HomeAssignments extends StatefulWidget {
-  const HomeAssignments({super.key});
+  const HomeAssignments({super.key, this.loader});
+
+  /// Tests pass a loader. The app leaves it null and reads the database.
+  final HomeAssignmentsLoader? loader;
 
   @override
   State<HomeAssignments> createState() => _HomeAssignmentsState();
@@ -31,42 +36,47 @@ class _HomeAssignmentsState extends State<HomeAssignments> {
   Future<void> _load() => NetStats.scope('home_assignments', _loadZ);
 
   Future<void> _loadZ() async {
-    final c = Supabase.instance.client;
-    final uid = c.auth.currentUser?.id;
-    if (uid == null) return;
+    // This section fails alone: a read error stops here, the section shows
+    // nothing, and the rest of the home still renders.
     var out = <Assignment>[];
     try {
-      final courses = await CoursesRepository.fetchMyCourses();
-      final ids = [for (final x in courses) x.id];
-      if (ids.isNotEmpty) {
-        final rows = await c
-            .from('assignments')
-            .select()
-            .inFilter('course_id', ids)
-            .order('due_at', ascending: true);
-        final all = [
-          for (final r in rows)
-            Assignment.fromMap(Map<String, dynamic>.from(r as Map))
-        ];
-        final submitted = <String>{};
-        if (all.isNotEmpty) {
-          final subs = await c
-              .from('assignment_submissions')
-              .select('assignment_id')
-              .eq('user_id', uid)
-              .inFilter('assignment_id', [for (final a in all) a.id]);
-          for (final s in subs) {
-            submitted.add('${(s as Map)['assignment_id']}');
-          }
-        }
-        out = [
-          for (final a in all)
-            if (!submitted.contains(a.id)) a
-        ];
-      }
+      out = widget.loader != null ? await widget.loader!() : await _loadLive();
     } catch (_) {}
     _items = out.take(3).toList();
     if (mounted) setState(() => _ready = true);
+  }
+
+  Future<List<Assignment>> _loadLive() async {
+    final c = Supabase.instance.client;
+    final uid = c.auth.currentUser?.id;
+    if (uid == null) return const [];
+    final courses = await CoursesRepository.fetchMyCourses();
+    final ids = [for (final x in courses) x.id];
+    if (ids.isEmpty) return const [];
+    final rows = await c
+        .from('assignments')
+        .select()
+        .inFilter('course_id', ids)
+        .order('due_at', ascending: true);
+    final all = [
+      for (final r in rows)
+        Assignment.fromMap(Map<String, dynamic>.from(r as Map))
+    ];
+    final submitted = <String>{};
+    if (all.isNotEmpty) {
+      final subs = await c
+          .from('assignment_submissions')
+          .select('assignment_id')
+          .eq('user_id', uid)
+          .inFilter('assignment_id', [for (final a in all) a.id]);
+      for (final s in subs) {
+        submitted.add('${(s as Map)['assignment_id']}');
+      }
+    }
+    return [
+      for (final a in all)
+        if (!submitted.contains(a.id)) a
+    ];
   }
 
   @override

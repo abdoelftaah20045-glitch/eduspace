@@ -10,8 +10,13 @@ import '../notifications/announcements_screen.dart';
 /// Latest announcements on Home, newest first. It reads the same
 /// `announcements` table the announcements page reads (same tenant filter,
 /// same start/end window), so the two always agree and no SQL is needed.
+typedef HomeAnnouncementsLoader = Future<List<Map<String, dynamic>>> Function();
+
 class HomeAnnouncements extends StatefulWidget {
-  const HomeAnnouncements({super.key});
+  const HomeAnnouncements({super.key, this.loader});
+
+  /// Tests pass a loader. The app leaves it null and reads the database.
+  final HomeAnnouncementsLoader? loader;
 
   @override
   State<HomeAnnouncements> createState() => _HomeAnnouncementsState();
@@ -30,18 +35,15 @@ class _HomeAnnouncementsState extends State<HomeAnnouncements> {
   Future<void> _load() => NetStats.scope('home_announcements', _loadZ);
 
   Future<void> _loadZ() async {
+    // This section fails alone: a read error stops here, the section shows
+    // nothing, and the rest of the home still renders.
     final now = DateTime.now().toUtc();
     var out = <Map<String, dynamic>>[];
     try {
-      final rows = await Supabase.instance.client
-          .from('announcements')
-          .select()
-          .eq('tenant_id', TenantContext.id)
-          .lte('starts_at', now.toIso8601String())
-          .order('created_at', ascending: false)
-          .limit(20);
+      final rows =
+          widget.loader != null ? await widget.loader!() : await _loadLive(now);
       for (final r in rows) {
-        final m = Map<String, dynamic>.from(r as Map);
+        final m = Map<String, dynamic>.from(r);
         final ends = DateTime.tryParse('${m['ends_at'] ?? ''}');
         if (ends != null && ends.isBefore(now)) continue;
         out.add(m);
@@ -50,6 +52,17 @@ class _HomeAnnouncementsState extends State<HomeAnnouncements> {
     } catch (_) {}
     _items = out;
     if (mounted) setState(() => _ready = true);
+  }
+
+  Future<List<Map<String, dynamic>>> _loadLive(DateTime now) async {
+    final rows = await Supabase.instance.client
+        .from('announcements')
+        .select()
+        .eq('tenant_id', TenantContext.id)
+        .lte('starts_at', now.toIso8601String())
+        .order('created_at', ascending: false)
+        .limit(20);
+    return [for (final r in rows) Map<String, dynamic>.from(r as Map)];
   }
 
   @override

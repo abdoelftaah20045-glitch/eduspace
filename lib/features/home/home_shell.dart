@@ -298,6 +298,19 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
   Future<void> _load() => NetStats.scope('home', _loadZ);
 
   Future<void> _loadZ() async {
+    // Whatever happens while loading, the home comes off its spinner: the
+    // sections that did load still render, and the ones that failed show
+    // their own empty state instead of taking the screen down.
+    try {
+      await _loadBody();
+    } catch (e) {
+      debugPrint('home load failed: $e');
+    } finally {
+      if (mounted && !_loaded) setState(() => _loaded = true);
+    }
+  }
+
+  Future<void> _loadBody() async {
     // Name and avatar from the last run, so the header is not empty on a cold
     // start; the live row replaces them below.
     final primed = ProfileCache.cached;

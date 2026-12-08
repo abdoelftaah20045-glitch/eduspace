@@ -9,8 +9,21 @@ import '../courses/data/courses_repo.dart';
 /// Account stats on Home: courses, completed lessons and valid certificates.
 /// The numbers come from the same three sources the profile screen uses, so a
 /// student sees one truth in both places. Nothing here needs new SQL.
+/// The three counts the stats section shows.
+class HomeCounts {
+  const HomeCounts(this.courses, this.lessons, this.certs);
+  final int courses;
+  final int lessons;
+  final int certs;
+}
+
+typedef HomeStatsLoader = Future<HomeCounts> Function();
+
 class HomeStats extends StatefulWidget {
-  const HomeStats({super.key});
+  const HomeStats({super.key, this.loader});
+
+  /// Tests pass a loader. The app leaves it null and reads the database.
+  final HomeStatsLoader? loader;
 
   @override
   State<HomeStats> createState() => _HomeStatsState();
@@ -29,24 +42,37 @@ class _HomeStatsState extends State<HomeStats> {
   Future<void> _load() => NetStats.scope('home_stats', _loadZ);
 
   Future<void> _loadZ() async {
-    final c = Supabase.instance.client;
-    final uid = c.auth.currentUser?.id;
-    if (uid == null) return;
+    // This section fails alone: if its data cannot be read the error stops
+    // here, the section shows its empty state and the rest of the home still
+    // renders.
     try {
-      final r = await Future.wait<dynamic>([
-        CoursesRepository.fetchMyCourses(),
-        c
-            .from('lesson_progress')
-            .select('lesson_id')
-            .eq('user_id', uid)
-            .eq('completed', true),
-        CertificatesRepository.fetchMine(),
-      ]);
-      _courses = (r[0] as List).length;
-      _lessons = (r[1] as List).length;
-      _certs = (r[2] as List).where((x) => x is Certificate && x.isValid).length;
+      final d =
+          widget.loader != null ? await widget.loader!() : await _loadLive();
+      _courses = d.courses;
+      _lessons = d.lessons;
+      _certs = d.certs;
     } catch (_) {}
     if (mounted) setState(() => _ready = true);
+  }
+
+  Future<HomeCounts> _loadLive() async {
+    final c = Supabase.instance.client;
+    final uid = c.auth.currentUser?.id;
+    if (uid == null) return const HomeCounts(0, 0, 0);
+    final r = await Future.wait<dynamic>([
+      CoursesRepository.fetchMyCourses(),
+      c
+          .from('lesson_progress')
+          .select('lesson_id')
+          .eq('user_id', uid)
+          .eq('completed', true),
+      CertificatesRepository.fetchMine(),
+    ]);
+    return HomeCounts(
+      (r[0] as List).length,
+      (r[1] as List).length,
+      (r[2] as List).where((x) => x is Certificate && x.isValid).length,
+    );
   }
 
   @override
