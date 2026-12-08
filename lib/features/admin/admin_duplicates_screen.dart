@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/l10n.dart';
+import '../../core/search_norm.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'data/admin_repo.dart';
@@ -23,6 +24,7 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
   String? _error;
   List<List<Map<String, dynamic>>> _courseGroups = [];
   List<List<Map<String, dynamic>>> _videoGroups = [];
+  String _query = '';
 
   @override
   void initState() {
@@ -311,9 +313,19 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
     );
   }
 
+  List<List<Map<String, dynamic>>> get _shownCourses => _query.isEmpty
+      ? _courseGroups
+      : [for (final g in _courseGroups) if (g.any((r) => matchesAny(_query, r))) g];
+
+  List<List<Map<String, dynamic>>> get _shownVideos => _query.isEmpty
+      ? _videoGroups
+      : [for (final g in _videoGroups) if (g.any((r) => matchesAny(_query, r))) g];
+
   Widget _courses() {
+    final _courseGroups = _shownCourses;
     if (_courseGroups.isEmpty) {
-      return Center(child: Text(_t('dp_no_courses')));
+      return Center(
+          child: Text(_query.isEmpty ? _t('dp_no_courses') : _t('search_none')));
     }
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 24),
@@ -341,8 +353,12 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
   }
 
   Widget _videos() {
+    final _videoGroups = _shownVideos;
     if (_videoGroups.isEmpty) {
-      return Center(child: Text(S.of(context).t('bv_none_dup')));
+      return Center(
+          child: Text(_query.isEmpty
+              ? S.of(context).t('bv_none_dup')
+              : _t('search_none')));
     }
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 24),
@@ -387,7 +403,19 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
             ? const Center(child: CircularProgressIndicator())
             : _error != null
                 ? Center(child: Text(_t('dp_scan_fail', {'e': '$_error'})))
-                : TabBarView(children: [_courses(), _videos()]),
+                : Column(children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                      child: TextField(
+                        decoration: InputDecoration(
+                            hintText: _t('search_hint'),
+                            prefixIcon: const Icon(Icons.search)),
+                        onChanged: (v) => setState(() => _query = v.trim()),
+                      ),
+                    ),
+                    Expanded(
+                        child: TabBarView(children: [_courses(), _videos()])),
+                  ]),
       ),
     );
   }

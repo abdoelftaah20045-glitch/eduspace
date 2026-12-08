@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/l10n.dart';
+import '../../core/search_norm.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'auto_category.dart';
@@ -60,6 +61,7 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
   SupabaseClient get _c => Supabase.instance.client;
   Map<String, dynamic>? _run;
   List<Map<String, dynamic>> _items = [];
+  String _query = '';
   bool _loading = true;
   bool _busy = false;
   String? _msg;
@@ -354,6 +356,21 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
   }
 
   // ------------------------------------------------------------------ ui
+  /// Findings kept by the search box, grouped the same way. A group survives
+  /// when any one of its findings matches, and only the matching ones show.
+  List<Map<String, dynamic>> get _shown {
+    if (_query.isEmpty) return _items;
+    final out = <Map<String, dynamic>>[];
+    for (final g in _items) {
+      final hits = [
+        for (final f in g['f'] as List<Map<String, dynamic>>)
+          if (matchesAny(_query, {...f, 'label': g['label']})) f
+      ];
+      if (hits.isNotEmpty) out.add({...g, 'f': hits});
+    }
+    return out;
+  }
+
   Color _sev(String s) => s == 'error' ? Colors.red : (s == 'warn' ? Colors.orange : Colors.blueGrey);
 
   @override
@@ -394,7 +411,18 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
           Padding(padding: const EdgeInsets.only(top: 4), child: Text(_msg!)),
         if (_busy || _loading) const Padding(padding: EdgeInsets.only(top: 6), child: LinearProgressIndicator()),
         TextButton(onPressed: _load, child: Text(_t('au_refresh'))),
-        for (final g in _items)
+        TextField(
+          decoration: InputDecoration(
+              hintText: _t('search_hint'),
+              prefixIcon: const Icon(Icons.search)),
+          onChanged: (v) => setState(() => _query = v.trim()),
+        ),
+        if (_query.isNotEmpty && _shown.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text(_t('search_none')),
+          ),
+        for (final g in _shown)
           Card(
             margin: const EdgeInsets.symmetric(vertical: 3),
             child: Padding(

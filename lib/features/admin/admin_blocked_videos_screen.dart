@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/l10n.dart';
+import '../../core/search_norm.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -24,6 +25,7 @@ class _AdminBlockedVideosScreenState extends State<AdminBlockedVideosScreen> {
   int _total = 0;
   String? _error;
   final List<Map<String, dynamic>> _bad = [];
+  String _query = '';
   Map<String, dynamic>? _run;
   bool _kicked = false;
 
@@ -249,6 +251,9 @@ class _AdminBlockedVideosScreenState extends State<AdminBlockedVideosScreen> {
   Widget build(BuildContext context) {
     final embed = _bad.where((b) => b['_st'] == 'embed').toList();
     final gone = _bad.where((b) => b['_st'] == 'gone').toList();
+    final shown = _query.isEmpty
+        ? _bad
+        : [for (final b in _bad) if (matchesAny(_query, b)) b];
     return Scaffold(
       appBar: AppBar(title: Text(S.of(context).t('bv_title'))),
       body: ListView(padding: const EdgeInsets.all(8), children: [
@@ -308,7 +313,19 @@ class _AdminBlockedVideosScreenState extends State<AdminBlockedVideosScreen> {
             ]),
           ),
         if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red)),
-        for (final b in _bad)
+        if (_bad.isNotEmpty)
+          TextField(
+            decoration: InputDecoration(
+                hintText: S.of(context).t('search_hint'),
+                prefixIcon: const Icon(Icons.search)),
+            onChanged: (v) => setState(() => _query = v.trim()),
+          ),
+        if (_query.isNotEmpty && shown.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text(S.of(context).t('search_none')),
+          ),
+        for (final b in shown)
           ListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,

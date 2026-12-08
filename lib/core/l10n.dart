@@ -2024,6 +2024,7 @@ class S {
     'qb_new': {'ar': '\u0628\u0646\u0643 \u062c\u062f\u064a\u062f', 'en': 'New bank', 'fr': 'Nouvelle banque', 'es': 'Nuevo banco', 'de': 'Neuer Pool'},
     'qb_name': {'ar': '\u0627\u0633\u0645 \u0627\u0644\u0628\u0646\u0643', 'en': 'Bank name', 'fr': 'Nom de la banque', 'es': 'Nombre del banco', 'de': 'Name des Pools'},
     'qb_none': {'ar': '\u0644\u0627 \u062a\u0648\u062c\u062f \u0628\u0646\u0648\u0643 \u0623\u0633\u0626\u0644\u0629 \u0628\u0639\u062f', 'en': 'No question banks yet', 'fr': 'Aucune banque de questions', 'es': 'A\u00fan no hay bancos de preguntas', 'de': 'Noch keine Fragenpools'},
+    'search_none': {'ar': '\u0644\u0627 \u062a\u0648\u062c\u062f \u0646\u062a\u0627\u0626\u062c \u0645\u0637\u0627\u0628\u0642\u0629', 'en': 'No matches', 'fr': 'Aucun r\u00e9sultat', 'es': 'Sin resultados', 'de': 'Keine Treffer'},
     'qb_no_questions': {'ar': '\u0647\u0630\u0627 \u0627\u0644\u0628\u0646\u0643 \u0644\u0627 \u064a\u062d\u062a\u0648\u064a \u0639\u0644\u0649 \u0623\u0633\u0626\u0644\u0629 \u0628\u0639\u062f', 'en': 'This bank has no questions yet', 'fr': 'Cette banque est encore vide', 'es': 'Este banco a\u00fan no tiene preguntas', 'de': 'Dieser Pool hat noch keine Fragen'},
     'dz_attempts': {'ar': 'محاولات الامتحانات', 'en': 'Exam attempts', 'fr': 'Tentatives d\'examen', 'es': 'Intentos de examen', 'de': 'Prüfungsversuche'},
     'dz_folders': {'ar': 'فولدرات المكتبة', 'en': 'Library folders', 'fr': 'Dossiers de bibliothèque', 'es': 'Carpetas de biblioteca', 'de': 'Bibliotheksordner'},
