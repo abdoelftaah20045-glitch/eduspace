@@ -728,13 +728,24 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
           ),
       ]),
     );
+    // A tab whose parts are all switched off remotely used to leave the body
+    // empty under the tabs, which reads as a broken screen: say it plainly.
+    final shown = ids.where(tabParts[tab].contains).toList();
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
         ...head,
         tabBar,
-        for (final id in ids)
-          if (tabParts[tab].contains(id)) ...parts[id]!,
+        for (final id in shown) ...parts[id]!,
+        if (shown.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Center(
+              child: Text(s.t('nothing_here_yet'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: scheme.onSurfaceVariant)),
+            ),
+          ),
       ],
     );
   }
