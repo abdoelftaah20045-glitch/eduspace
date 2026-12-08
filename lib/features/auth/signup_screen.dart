@@ -24,6 +24,7 @@ class _SignupScreenState extends State<SignupScreen> {
   final _country = TextEditingController();
   final _governorate = TextEditingController();
   final _institution = TextEditingController();
+  String _stage = '';
   DateTime? _birth;
   bool _agree = false;
   bool _busy = false;
@@ -53,6 +54,9 @@ class _SignupScreenState extends State<SignupScreen> {
             'governorate': _governorate.text.trim(),
           if (_institution.text.trim().isNotEmpty)
             'institution': _institution.text.trim(),
+          // The signup trigger already stores a stage when one is sent
+          // (part79); until now nothing asked for it, so it was never sent.
+          if (_stage.isNotEmpty) 'stage': _stage,
           if (_birth != null)
             'birth_date': _birth!.toIso8601String().substring(0, 10),
         },
@@ -236,6 +240,32 @@ class _SignupScreenState extends State<SignupScreen> {
                   labelText: s.t('institution'),
                   prefixIcon: const Icon(Icons.school_outlined),
                 ),
+              ),
+              const SizedBox(height: 16),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(s.t('stage_label'),
+                    style: Theme.of(context).textTheme.titleSmall),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  for (final k in const [
+                    'pf_stage_primary',
+                    'pf_stage_prep',
+                    'pf_stage_secondary',
+                    'pf_stage_university',
+                    'pf_stage_postgrad',
+                  ])
+                    ChoiceChip(
+                      label: Text(s.t(k)),
+                      selected: _stage == s.t(k),
+                      onSelected: (_) => setState(() =>
+                          _stage = _stage == s.t(k) ? '' : s.t(k)),
+                    ),
+                ],
               ),
               const SizedBox(height: 8),
               CheckboxListTile(
