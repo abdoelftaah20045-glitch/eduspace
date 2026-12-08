@@ -875,7 +875,25 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
             ),
       ],
     };
-    final homeKeys = homeParts.keys.toList();
+    // His home spec, in his order: greeting and student data (the header),
+    // then account stats, my courses, upcoming lives, available exams,
+    // required tasks, announcements, latest files, latest activity. The
+    // remaining sections follow in the order they have always had.
+    const hisOrder = [
+      'home.banner',
+      'home.stats',
+      'home.my_courses',
+      'home.lives',
+      'home.exams',
+      'home.assignments',
+      'home.announcements',
+      'home.books',
+      'home.activity',
+    ];
+    final homeKeys = [
+      ...hisOrder.where(homeParts.containsKey),
+      ...homeParts.keys.where((k) => !hisOrder.contains(k)),
+    ];
     final homeIds = homeKeys.where(RemoteUi.visible).toList()
       ..sort((a, b) => RemoteUi.order(a, homeKeys.indexOf(a))
           .compareTo(RemoteUi.order(b, homeKeys.indexOf(b))));
