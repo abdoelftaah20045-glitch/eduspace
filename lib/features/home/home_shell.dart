@@ -20,6 +20,7 @@ import '../../core/widgets.dart';
 import 'home_blocks.dart';
 import 'home_books.dart';
 import 'home_stats.dart';
+import 'home_assignments.dart';
 import 'home_extras.dart';
 import 'home_fact.dart';
 import '../courses/course_details_screen.dart';
@@ -788,6 +789,10 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
       ],
       'home.exams': [
             if (RemoteUi.visible('home.exams')) HomeSuggestedExams(key: ValueKey('ex$_vid')),
+      ],
+      'home.assignments': [
+            if (RemoteUi.visible('home.assignments'))
+              HomeAssignments(key: ValueKey('ha$_vid')),
       ],
       'home.quote': [
             if (RemoteUi.visible('home.quote')) const HomeQuote(),
