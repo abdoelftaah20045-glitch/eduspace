@@ -97,6 +97,7 @@ class _LessonEditScreenState extends State<LessonEditScreen> {
         file: File(diskPath),
         onProgress: (p) => progress.value = p,
       );
+      if (!mounted) return;
       final ok = await showDialog<bool>(
         context: context,
         barrierDismissible: false,
@@ -174,6 +175,7 @@ class _LessonEditScreenState extends State<LessonEditScreen> {
         description: _content.text.trim(),
         onProgress: (p) => progress.value = p,
       );
+      if (!mounted) return;
       final ok = await showDialog<bool>(
         context: context,
         barrierDismissible: false,

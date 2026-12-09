@@ -83,6 +83,7 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
       messenger.showSnackBar(SnackBar(content: Text(s.t('sd_granted'))));
       _load();
     } catch (e) {
+      if (!mounted) return;
       final t = '$e';
       messenger.showSnackBar(SnackBar(
           content: Text(TenancyRepository.limitKind(e).isEmpty

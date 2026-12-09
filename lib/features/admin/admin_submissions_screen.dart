@@ -66,6 +66,7 @@ class _AdminSubmissionsScreenState extends State<AdminSubmissionsScreen> {
       ),
     );
     if (result == null) return;
+    if (!mounted) return;
     final s = S.of(context);
     try {
       await AssignmentsRepository.grade(
