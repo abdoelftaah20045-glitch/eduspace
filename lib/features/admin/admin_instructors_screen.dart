@@ -143,6 +143,7 @@ class _AdminInstructorsScreenState extends State<AdminInstructorsScreen> {
       }
       await _load();
     } catch (_) {
+      if (!mounted) return;
       _snack(S.of(context).t('generic_error'));
     }
   }
@@ -154,6 +155,7 @@ class _AdminInstructorsScreenState extends State<AdminInstructorsScreen> {
           .update({'is_active': !(i['is_active'] == true)}).eq('id', i['id']);
       await _load();
     } catch (_) {
+      if (!mounted) return;
       _snack(S.of(context).t('generic_error'));
     }
   }
@@ -168,6 +170,7 @@ class _AdminInstructorsScreenState extends State<AdminInstructorsScreen> {
           .order('title')
           .limit(500));
     } catch (_) {
+      if (!mounted) return;
       _snack(S.of(context).t('generic_error'));
       return;
     }
@@ -233,6 +236,7 @@ class _AdminInstructorsScreenState extends State<AdminInstructorsScreen> {
       }
       await _load();
     } catch (_) {
+      if (!mounted) return;
       _snack(S.of(context).t('generic_error'));
     }
   }

@@ -224,6 +224,7 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
       _toast(_t('dp_deleted'));
       _scan();
     } catch (e) {
+      if (!mounted) return;
       _toast('${S.of(context).t('generic_error')}: $e');
     }
   }
@@ -255,6 +256,7 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
       _toast(_t('dp_deleted_n', {'n': '${del.length}'}));
       _scan();
     } catch (e) {
+      if (!mounted) return;
       _toast('${S.of(context).t('generic_error')}: $e');
     }
   }
@@ -269,6 +271,7 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
       _toast(_t('dp_deleted'));
       _scan();
     } catch (e) {
+      if (!mounted) return;
       _toast('${S.of(context).t('generic_error')}: $e');
     }
   }
@@ -292,6 +295,7 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
       _toast(_t('dp_deleted_n', {'n': '${del.length}'}));
       _scan();
     } catch (e) {
+      if (!mounted) return;
       _toast('${S.of(context).t('generic_error')}: $e');
     }
   }
