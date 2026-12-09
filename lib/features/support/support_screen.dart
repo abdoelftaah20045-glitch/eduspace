@@ -208,10 +208,10 @@ class _NewTicketDialogState extends State<_NewTicketDialog> {
                   try {
                     await SupportRepository.createTicket(
                         _subject.text.trim(), _body.text.trim(), _category);
-                    if (!mounted) return;
+                    if (!context.mounted) return;
                     Navigator.of(context).pop(true);
                   } catch (_) {
-                    if (mounted) {
+                    if (context.mounted) {
                       setState(() => _busy = false);
                       ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(content: Text(s.t('generic_error'))));

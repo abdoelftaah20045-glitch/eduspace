@@ -219,7 +219,7 @@ class _LivesScreenState extends State<LivesScreen> {
                                             try {
                                               await LivesRepository.reserve(l.id);
                                             } catch (_) {
-                                              if (mounted) {
+                                              if (context.mounted) {
                                                 ScaffoldMessenger.of(context)
                                                     .showSnackBar(SnackBar(
                                                         content: Text(S

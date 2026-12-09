@@ -378,7 +378,7 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
             ],
           ),
         );
-        if (leave == true && mounted) Navigator.of(context).pop();
+        if (leave == true && context.mounted) Navigator.of(context).pop();
       },
       child: Scaffold(
       appBar: AppBar(

@@ -308,7 +308,7 @@ class _AssignmentCardState extends State<_AssignmentCard> {
               TextButton.icon(
                 onPressed: () async {
                   final url = await resolveStorageUrl(a.attachmentUrl!);
-                  if (!mounted) return;
+                  if (!context.mounted) return;
                   // The teacher's attachment is read by the app itself, like
                   // the student's own file.
                   openAttachment(context, url: url, title: a.title);

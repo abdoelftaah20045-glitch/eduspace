@@ -167,7 +167,7 @@ class _AdminSubmissionsScreenState extends State<AdminSubmissionsScreen> {
                                   onPressed: () async {
                                     final url = await AssignmentsRepository
                                         .signedSubmissionUrl(sub.filePath!);
-                                    if (!mounted) return;
+                                    if (!context.mounted) return;
                                     // A student's file is private: the app
                                     // reads it itself and draws a PDF on the
                                     // device instead of opening a browser.

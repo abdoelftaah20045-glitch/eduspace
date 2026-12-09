@@ -167,7 +167,7 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
                 final r = await AdminToolsRepository.autoClassifyCourses()
                     .then<(int, int)?>((v) => v)
                     .catchError((_) => null);
-                if (!mounted) return;
+                if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                     content: Text(r == null
                         ? s.t('generic_error')

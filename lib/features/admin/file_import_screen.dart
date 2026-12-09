@@ -416,7 +416,7 @@ class _FileImportScreenState extends State<FileImportScreen> {
               OutlinedButton(
                   onPressed: () async {
                     await Clipboard.setData(ClipboardData(text: _report()));
-                    if (!mounted) return;
+                    if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text(s.t('fi_copied'))));
                   },

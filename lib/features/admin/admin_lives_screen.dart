@@ -422,7 +422,7 @@ class _LiveSheetState extends State<_LiveSheet> {
                         firstDate: DateTime(now.year - 1),
                         lastDate: DateTime(now.year + 2),
                       );
-                      if (d == null || !mounted) return;
+                      if (d == null || !context.mounted) return;
                       final t = await showTimePicker(
                         context: context,
                         initialTime:

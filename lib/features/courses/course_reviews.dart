@@ -223,10 +223,10 @@ class _ReviewDialogState extends State<_ReviewDialog> {
                   try {
                     await CoursesRepository.upsertReview(
                         widget.courseId, _rating, _body.text);
-                    if (!mounted) return;
+                    if (!context.mounted) return;
                     Navigator.of(context).pop(true);
                   } catch (_) {
-                    if (mounted) {
+                    if (context.mounted) {
                       setState(() => _busy = false);
                       ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(content: Text(s.t('generic_error'))));

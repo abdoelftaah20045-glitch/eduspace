@@ -386,7 +386,7 @@ class _AssignmentSheetState extends State<_AssignmentSheet> {
                         firstDate: now,
                         lastDate: DateTime(now.year + 2),
                       );
-                      if (d == null || !mounted) return;
+                      if (d == null || !context.mounted) return;
                       final t = await showTimePicker(
                         context: context,
                         initialTime:

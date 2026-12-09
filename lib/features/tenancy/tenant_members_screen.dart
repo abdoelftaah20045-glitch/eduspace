@@ -125,9 +125,9 @@ class _TenantMembersScreenState extends State<TenantMembersScreen> {
             icon: const Icon(Icons.settings_outlined),
             onPressed: () async {
               if (_tenant == null) await _load();
-              if (_tenant != null && mounted) {
+              if (_tenant != null && context.mounted) {
                 await _editTenant();
-              } else if (mounted) {
+              } else if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                     content: Text(
                         '${S.of(context).t('generic_error')}: ${_short(_loadError ?? 'tenant not found')}')));
