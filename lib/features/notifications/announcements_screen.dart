@@ -87,7 +87,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
           .eq('tenant_id', TenantContext.id)
           .lte('starts_at', now.toIso8601String())
           .order('created_at', ascending: false)
-          .limit(100);
+          .limit(100).timeout(const Duration(seconds: 20));
       final out = _map(rows, now);
       final stamp = DateTime.now().toIso8601String();
       await DiskCache.save(_cacheName, [

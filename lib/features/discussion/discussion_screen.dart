@@ -47,7 +47,7 @@ class _DiscussionsHubScreenState extends State<DiscussionsHubScreen> {
               'profiles(full_name), courses(title)')
           .order('pinned', ascending: false)
           .order('created_at', ascending: false)
-          .limit(100);
+          .limit(100).timeout(const Duration(seconds: 20));
       final list = List<Map<String, dynamic>>.from(rows);
       DiskCache.save(_cacheKey, list);
       if (mounted) {
@@ -189,7 +189,7 @@ class _DiscussionScreenState extends State<DiscussionScreen> {
           .eq('course_id', widget.courseId)
           .order('pinned', ascending: false)
           .order('created_at', ascending: false)
-          .limit(100);
+          .limit(100).timeout(const Duration(seconds: 20));
       final list = List<Map<String, dynamic>>.from(rows);
       DiskCache.save(_cacheKey, list);
       if (mounted) {
@@ -353,7 +353,7 @@ class _ThreadScreenState extends State<_ThreadScreen> {
           .select('id, body, created_at, user_id, profiles(full_name)')
           .eq('thread_id', tid)
           .order('created_at')
-          .limit(200);
+          .limit(200).timeout(const Duration(seconds: 20));
       if (mounted) {
         setState(() {
           _replies = List<Map<String, dynamic>>.from(rows);

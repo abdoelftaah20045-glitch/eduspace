@@ -80,7 +80,7 @@ class LivesRepository {
         .gte('starts_at',
             DateTime.now().subtract(const Duration(days: 1)).toUtc().toIso8601String())
         .order('starts_at')
-        .limit(limit);
+        .limit(limit).timeout(const Duration(seconds: 20));
     return rows
         .map(LiveSession.fromMap)
         .where((l) => l.isUpcoming)
@@ -128,7 +128,7 @@ class LivesRepository {
         .select()
         .eq('tenant_id', TenantContext.id)
         .order('starts_at', ascending: false)
-        .limit(limit);
+        .limit(limit).timeout(const Duration(seconds: 20));
     // Keep a copy on the device so the list shows at once on a cold start
     // and when there is no connection.
     DiskCache.save('lives', [

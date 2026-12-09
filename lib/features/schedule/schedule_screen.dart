@@ -119,7 +119,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             .gte('due_at',
                 DateTime.now().subtract(const Duration(days: 1)).toUtc().toIso8601String())
             .order('due_at')
-            .limit(50);
+            .limit(50).timeout(const Duration(seconds: 20));
         final out = <_Entry>[];
         for (final r in rows) {
           final d = DateTime.tryParse((r['due_at'] ?? '').toString())?.toLocal();
