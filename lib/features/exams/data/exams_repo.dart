@@ -129,6 +129,7 @@ class ExamsRepository {
       certificateEnabled: exam.certificateEnabled,
       certificatePercent: exam.certificatePercent,
       isFinal: exam.isFinal,
+      showAnswers: exam.showAnswers,
     );
   }
 

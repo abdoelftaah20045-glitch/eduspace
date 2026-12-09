@@ -37,6 +37,7 @@ class _ExamEditScreenState extends State<ExamEditScreen> {
   String? _courseId;
   late String _status = widget.exam?['status'] as String? ?? 'draft';
   late bool _shuffle = widget.exam?['shuffle_questions'] as bool? ?? false;
+  late bool _showAnswers = widget.exam?['show_answers'] as bool? ?? true;
   DateTime? _availableFrom;
   DateTime? _availableUntil;
   List<Map<String, dynamic>> _courses = const [];
@@ -111,6 +112,11 @@ class _ExamEditScreenState extends State<ExamEditScreen> {
     // Big/final exam flag (part50): only sent once the column exists or is used.
     if ((widget.exam?.containsKey('is_final') ?? false) || _isFinal) {
       values['is_final'] = _isFinal;
+    }
+    // Answer review switch: sent only once the column exists or the admin
+    // turned it off, so saving works before that SQL runs.
+    if ((widget.exam?.containsKey('show_answers') ?? false) || !_showAnswers) {
+      values['show_answers'] = _showAnswers;
     }
     if (hasCols || _certOn) {
       values['certificate_enabled'] = _certOn;
@@ -267,6 +273,13 @@ class _ExamEditScreenState extends State<ExamEditScreen> {
               value: _shuffle,
               onChanged: (v) => setState(() => _shuffle = v),
             ),
+            if (widget.exam?.containsKey('show_answers') ?? false)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(s.t('exam_allow_answers')),
+                value: _showAnswers,
+                onChanged: (v) => setState(() => _showAnswers = v),
+              ),
             const SizedBox(height: 8),
             _dateRow(
               label: s.t('available_from'),

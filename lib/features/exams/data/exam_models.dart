@@ -22,6 +22,7 @@ class Exam {
     this.certificateEnabled = false,
     this.certificatePercent = 60,
     this.isFinal = false,
+    this.showAnswers = true,
   });
 
   final String id;
@@ -51,6 +52,12 @@ class Exam {
   /// Big / final exam (column is_final, SQL part50); false before the SQL.
   final bool isFinal;
 
+  /// Whether students may open the answer review afterwards (column
+  /// show_answers). True until an admin turns it off, and also true on a
+  /// database where the column does not exist yet, so the app behaves the
+  /// same before and after that SQL runs.
+  final bool showAnswers;
+
   bool get isOpen {
     final now = DateTime.now();
     if (availableFrom != null && now.isBefore(availableFrom!)) return false;
@@ -73,6 +80,7 @@ class Exam {
       certificateEnabled: (m['certificate_enabled'] as bool?) ?? false,
       certificatePercent: (m['certificate_percent'] as num?)?.toDouble() ?? 60,
       isFinal: (m['is_final'] as bool?) ?? false,
+      showAnswers: (m['show_answers'] as bool?) ?? true,
       shuffleQuestions: (m['shuffle_questions'] as bool?) ?? false,
       status: (m['status'] as String?) ?? 'draft',
       availableFrom: m['available_from'] != null

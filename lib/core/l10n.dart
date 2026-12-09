@@ -1673,6 +1673,7 @@ class S {
     'no_course': {'ar': 'بدون كورس (عام)', 'en': 'No course (general)', 'fr': 'Aucun cours (général)', 'es': 'Sin curso (general)', 'de': 'Kein Kurs (allgemein)'},
     'max_attempts': {'ar': 'أقصى عدد محاولات', 'en': 'Max attempts', 'fr': 'Tentatives max', 'es': 'Intentos máx.', 'de': 'Max. Versuche'},
     'shuffle_questions': {'ar': 'خلط ترتيب الأسئلة', 'en': 'Shuffle questions', 'fr': 'Mélanger les questions', 'es': 'Mezclar preguntas', 'de': 'Fragen mischen'},
+    'exam_allow_answers': {'ar': 'السماح بمراجعة الإجابات بعد الامتحان', 'en': 'Allow reviewing answers after the exam', 'fr': 'Autoriser la révision des réponses après examen', 'es': 'Permitir revisar las respuestas después del examen', 'de': 'Antworten nach der Prüfung ansehen erlauben'},
     'status_label': {'ar': 'الحالة', 'en': 'Status', 'fr': 'Statut', 'es': 'Estado', 'de': 'Status'},
     'status_closed': {'ar': 'مغلق', 'en': 'Closed', 'fr': 'Fermé', 'es': 'Cerrado', 'de': 'Geschlossen'},
     'available_from': {'ar': 'متاح من', 'en': 'Available from', 'fr': 'Disponible à partir du', 'es': 'Disponible desde', 'de': 'Verfügbar ab'},

@@ -260,7 +260,7 @@ class _ExamCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            if (exam.attemptCount > 0)
+            if (exam.attemptCount > 0 && exam.showAnswers)
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(

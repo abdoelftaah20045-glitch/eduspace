@@ -214,13 +214,15 @@ class ExamResultScreen extends StatelessWidget {
               ]),
             ),
           ),
-          const SizedBox(height: 16),
-          OutlinedButton.icon(
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => ExamReviewScreen(exam: exam))),
-            icon: const Icon(Icons.fact_check_outlined),
-            label: Text(s.t('res_review')),
-          ),
+          if (exam.showAnswers) ...[
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => ExamReviewScreen(exam: exam))),
+              icon: const Icon(Icons.fact_check_outlined),
+              label: Text(s.t('res_review')),
+            ),
+          ],
           const SizedBox(height: 8),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),
