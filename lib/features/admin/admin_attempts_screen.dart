@@ -236,7 +236,10 @@ class _AttemptReviewScreenState extends State<AttemptReviewScreen> {
         Navigator.of(context).pop(true);
       }
     } catch (_) {
-      if (mounted) setState(() => _busy = false);
+      if (!mounted) return;
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
     }
   }
 

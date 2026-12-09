@@ -40,10 +40,15 @@ class AdminAttemptsRepository {
     required double points,
     required bool isCorrect,
   }) async {
-    await _c.from('answers').update({
+    // Read the row back: a grade the row rules filtered out would otherwise
+    // look saved, and the score would never include it.
+    final rows = await _c.from('answers').update({
       'points_awarded': points,
       'is_correct': isCorrect,
-    }).eq('id', answerId);
+    }).eq('id', answerId).select('id');
+    if (rows.isEmpty) {
+      throw Exception('answer not graded (no permission or missing)');
+    }
   }
 
   /// Recompute the attempt score from its answers and mark it graded.
@@ -68,11 +73,14 @@ class AdminAttemptsRepository {
     final passGrade =
         exam is Map ? (exam['pass_grade'] as num?)?.toDouble() ?? 0 : 0.0;
     final passed = score >= passGrade;
-    await _c.from('exam_attempts').update({
+    final saved = await _c.from('exam_attempts').update({
       'status': 'graded',
       'score': score,
       'passed': passed,
-    }).eq('id', attemptId);
+    }).eq('id', attemptId).select('id');
+    if (saved.isEmpty) {
+      throw Exception('attempt not graded (no permission or missing)');
+    }
     return (score: score, maxScore: maxScore, passed: passed);
   }
 }

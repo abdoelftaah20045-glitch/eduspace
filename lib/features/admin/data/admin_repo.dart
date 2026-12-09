@@ -313,10 +313,13 @@ class AdminRepository {
   }
 
   static Future<void> updateLesson(String id, Map<String, dynamic> values) async {
-    await _c.from('lessons').update({
+    final rows = await _c.from('lessons').update({
       ...values,
       'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', id);
+    }).eq('id', id).select('id');
+    if (rows.isEmpty) {
+      throw Exception('lesson not updated (no permission or missing)');
+    }
   }
 
   /// Lesson ids among these that already have an exam, so the admin can see

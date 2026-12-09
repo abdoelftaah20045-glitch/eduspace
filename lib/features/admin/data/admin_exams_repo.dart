@@ -147,7 +147,9 @@ class AdminExamsRepository {
     String? explanation,
     required List<Map<String, dynamic>> options,
   }) async {
-    await _c.from('questions').update({
+    // Check the question itself was saved before touching its options: if the
+    // update was filtered out, deleting the options would damage the question.
+    final saved = await _c.from('questions').update({
       'type': type,
       'body': body,
       'points': points,
@@ -155,7 +157,10 @@ class AdminExamsRepository {
           (explanation == null || explanation.trim().isEmpty)
               ? null
               : explanation.trim(),
-    }).eq('id', id);
+    }).eq('id', id).select('id');
+    if (saved.isEmpty) {
+      throw Exception('question not updated (no permission or missing)');
+    }
     await _c.from('question_options').delete().eq('question_id', id);
     if (options.isNotEmpty) {
       await _c.from('question_options').insert([
