@@ -35,13 +35,17 @@ class AdminPanelRepository {
 
   static Future<void> setProfileStatus(
       String id, String status, String? reason) async {
-    await _c.from('profiles').update({
+    final rows = await _c.from('profiles').update({
       'status': status,
       'status_reason': (reason == null || reason.trim().isEmpty)
           ? null
           : reason.trim(),
       'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', id);
+    }).eq('id', id).select('id');
+    if (rows.isEmpty) {
+      // A status change the rules filtered out must not be logged as done.
+      throw Exception('profile not updated (no permission or missing)');
+    }
     await AdminToolsRepository.log('student.status',
         entity: 'profile',
         entityId: id,
@@ -205,9 +209,12 @@ class AdminPanelRepository {
   }
 
   static Future<void> cancelCertificate(String id, String reason) async {
-    await _c.from('certificates').update({
+    final rows = await _c.from('certificates').update({
       'status': 'cancelled',
       'cancel_reason': reason.trim(),
-    }).eq('id', id);
+    }).eq('id', id).select('id');
+    if (rows.isEmpty) {
+      throw Exception('certificate not cancelled (no permission or missing)');
+    }
   }
 }

@@ -35,10 +35,13 @@ class AdminExamsRepository {
   }
 
   static Future<void> updateExam(String id, Map<String, dynamic> values) async {
-    await _c.from('exams').update({
+    final rows = await _c.from('exams').update({
       ...values,
       'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', id);
+    }).eq('id', id).select('id');
+    if (rows.isEmpty) {
+      throw Exception('exam not updated (no permission or missing)');
+    }
   }
 
   static Future<void> deleteExam(String id) async {

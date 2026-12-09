@@ -263,10 +263,15 @@ class AdminRepository {
 
   static Future<void> updateCourse(String id, Map<String, dynamic> values) async {
     CoursesRepository.invalidateList();
-    await _c.from('courses').update({
+    // Ask for the row back: an update the row rules filtered out changes
+    // nothing, and reporting "saved" for that is worse than an error.
+    final rows = await _c.from('courses').update({
       ...values,
       'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', id);
+    }).eq('id', id).select('id');
+    if (rows.isEmpty) {
+      throw Exception('course not updated (no permission or missing)');
+    }
   }
 
   static Future<void> deleteCourse(String id) async {

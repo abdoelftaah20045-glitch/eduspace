@@ -190,8 +190,10 @@ class _CourseEditScreenState extends State<CourseEditScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(s.t(widget.course == null
+              ? 'generic_error'
+              : 'update_failed'))));
     }
   }
 
