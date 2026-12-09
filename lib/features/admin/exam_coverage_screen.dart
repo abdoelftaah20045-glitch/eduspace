@@ -123,6 +123,7 @@ class _ExamCoverageScreenState extends State<ExamCoverageScreen> {
   Future<void> _generate(Map<String, dynamic> l) async {
     final id = '${l['id']}';
     setState(() => _busy.add(id));
+    final s = S.of(context);
     String msg;
     try {
       final res = await _c.functions
@@ -130,20 +131,20 @@ class _ExamCoverageScreenState extends State<ExamCoverageScreen> {
           .timeout(const Duration(seconds: 200));
       final d = res.data;
       if (d is Map && d['ok'] == true) {
-        msg = S.of(context).t('ec_draft_ok');
+        msg = s.t('ec_draft_ok');
       } else if (d is Map && d['skipped'] != null) {
-        msg = S.of(context).t('ec_skipped').replaceAll('{d}', '${d['skipped']}');
+        msg = s.t('ec_skipped').replaceAll('{d}', '${d['skipped']}');
       } else if (d is Map && d['error'] == 'no_key') {
-        msg = S.of(context).t('ec_no_key');
+        msg = s.t('ec_no_key');
       } else {
-        msg = S.of(context).t('ec_gen_fail_d').replaceAll('{d}', '${d is Map ? (d['detail'] ?? d['error'] ?? '') : ''}');
+        msg = s.t('ec_gen_fail_d').replaceAll('{d}', '${d is Map ? (d['detail'] ?? d['error'] ?? '') : ''}');
       }
     } on FunctionException catch (e) {
       msg = e.status == 404
-          ? S.of(context).t('ec_fn_missing')
-          : S.of(context).t('ec_gen_fail_s').replaceAll('{s}', '${e.status}');
+          ? s.t('ec_fn_missing')
+          : s.t('ec_gen_fail_s').replaceAll('{s}', '${e.status}');
     } catch (_) {
-      msg = S.of(context).t('ec_gen_fail');
+      msg = s.t('ec_gen_fail');
     }
     if (!mounted) return;
     setState(() => _busy.remove(id));
