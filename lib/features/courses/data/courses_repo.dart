@@ -102,7 +102,7 @@ class CoursesRepository {
         .select('field,cover_url,status')
         .inFilter('status', ['published', 'draft'])
         .eq('tenant_id', TenantContext.id)
-        .limit(4000);
+        .limit(4000).timeout(const Duration(seconds: 20));
   }
 
   static String get _scope => '${_c.auth.currentUser?.id}|${TenantContext.id}';
@@ -187,7 +187,9 @@ class CoursesRepository {
           ...['title.ilike.$pat', 'description.ilike.$pat', 'field.ilike.$pat'],
       ].join(','));
     }
-    final rows = await q.order('created_at', ascending: false).limit(limit);
+    final rows = await q
+        .order('created_at', ascending: false)
+        .limit(limit).timeout(const Duration(seconds: 20));
     // One entry per course: same id, or the same title and teacher imported
     // twice (a published copy wins over a draft copy).
     final byKey = <String, Map<String, dynamic>>{};

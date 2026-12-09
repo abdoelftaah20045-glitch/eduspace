@@ -95,7 +95,7 @@ class SupportRepository {
         .select('ticket_id, is_admin, created_at')
         .inFilter('ticket_id', ids)
         .order('created_at', ascending: false)
-        .limit(1000);
+        .limit(1000).timeout(const Duration(seconds: 20));
     final lastAdmin = <String, bool>{};
     for (final m in msgs) {
       lastAdmin.putIfAbsent(m['ticket_id'] as String, () => m['is_admin'] == true);
@@ -114,7 +114,7 @@ class SupportRepository {
           .select('*, profiles(full_name)')
           .eq('tenant_id', TenantContext.id)
           .order('updated_at', ascending: false)
-          .limit(200);
+          .limit(200).timeout(const Duration(seconds: 20));
       // Keep a copy on the device, so the admin list opens without a spinner.
       DiskCache.save('admin_tickets', [
         for (final m in rows) Map<String, dynamic>.from(m as Map),
@@ -126,7 +126,7 @@ class SupportRepository {
         .select()
         .eq('tenant_id', TenantContext.id)
         .order('updated_at', ascending: false)
-        .limit(100);
+        .limit(100).timeout(const Duration(seconds: 20));
     // Keep a copy on the device so the list shows at once on a cold start
     // and when there is no connection.
     DiskCache.save('tickets', [

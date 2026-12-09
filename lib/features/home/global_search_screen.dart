@@ -107,12 +107,12 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
           .inFilter('status', ['published', 'draft'])
           .or(orOf(['title', 'description', 'field', 'instructor_name']))
           .order('created_at', ascending: false)
-          .limit(15)),
+          .limit(15).timeout(const Duration(seconds: 20))),
       safe(() => _db
           .from('lessons')
           .select('id,title,course_id,courses(title)')
           .or(orOf(['title']))
-          .limit(15)),
+          .limit(15).timeout(const Duration(seconds: 20))),
       safe(() => _db
           .from('exams')
           .select()
@@ -120,14 +120,14 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
           .eq('status', 'published')
           .filter('lesson_id', 'is', null)
           .or(orOf(['title', 'description']))
-          .limit(15)),
+          .limit(15).timeout(const Duration(seconds: 20))),
       // Spec S14: instructors are a result type of their own.
       safe(() => _db
           .from('instructors')
           .select('id,name,photo_url,bio')
           .eq('tenant_id', TenantContext.id)
           .or(orOf(['name', 'bio']))
-          .limit(15)),
+          .limit(15).timeout(const Duration(seconds: 20))),
     ]);
     var books = <LibraryItem>[];
     try {
