@@ -340,18 +340,22 @@ class AdminToolsRepository {
       'status': status,
       'updated_at': DateTime.now().toIso8601String(),
     };
+    List done;
     if (notify && status == 'published') {
       try {
-        await _c
+        done = await _c
             .from('courses')
-            .update({...base, 'notify_on_publish': true}).eq('id', id);
+            .update({...base, 'notify_on_publish': true})
+            .eq('id', id)
+            .select('id');
       } catch (_) {
         // Column not there yet (SQL part 29 not run): publish without notify.
-        await _c.from('courses').update(base).eq('id', id);
+        done = await _c.from('courses').update(base).eq('id', id).select('id');
       }
     } else {
-      await _c.from('courses').update(base).eq('id', id);
+      done = await _c.from('courses').update(base).eq('id', id).select('id');
     }
+    if (done.isEmpty) throw Exception('course status not changed');
     await log('course.status',
         entity: 'course',
         entityId: id,
