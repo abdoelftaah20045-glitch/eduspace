@@ -296,7 +296,12 @@ class AdminRepository {
   }
 
   static Future<void> renameSection(String id, String title) async {
-    await _c.from('course_sections').update({'title': title}).eq('id', id);
+    final done = await _c
+        .from('course_sections')
+        .update({'title': title})
+        .eq('id', id)
+        .select('id');
+    if ((done as List).isEmpty) throw Exception('section not renamed');
   }
 
   static Future<void> deleteSection(String id) async {
@@ -304,7 +309,12 @@ class AdminRepository {
   }
 
   static Future<void> moveSection(String id, int newOrder) async {
-    await _c.from('course_sections').update({'sort_order': newOrder}).eq('id', id);
+    final done = await _c
+        .from('course_sections')
+        .update({'sort_order': newOrder})
+        .eq('id', id)
+        .select('id');
+    if ((done as List).isEmpty) throw Exception('section not moved');
   }
 
   static Future<String> addLesson(Map<String, dynamic> values) async {
@@ -346,6 +356,11 @@ class AdminRepository {
   }
 
   static Future<void> moveLesson(String id, int newOrder) async {
-    await _c.from('lessons').update({'sort_order': newOrder}).eq('id', id);
+    final done = await _c
+        .from('lessons')
+        .update({'sort_order': newOrder})
+        .eq('id', id)
+        .select('id');
+    if ((done as List).isEmpty) throw Exception('lesson not moved');
   }
 }

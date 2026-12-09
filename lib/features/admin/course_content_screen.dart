@@ -116,8 +116,17 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
     if (target < 0 || target >= sections.length) return;
     final a = sections[index];
     final b = sections[target];
-    await AdminRepository.moveSection(a['id'] as String, target);
-    await AdminRepository.moveSection(b['id'] as String, index);
+    try {
+      await AdminRepository.moveSection(a['id'] as String, target);
+      await AdminRepository.moveSection(b['id'] as String, index);
+    } catch (e) {
+      if (!mounted) return;
+      final t = '$e';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+              '${S.of(context).t('generic_error')}: ${t.length > 140 ? t.substring(0, 140) : t}')));
+    }
+    if (!mounted) return;
     _load();
   }
 
