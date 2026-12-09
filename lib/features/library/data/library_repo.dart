@@ -175,7 +175,7 @@ class LibraryRepository {
           .from('library_items')
           .select('id')
           .inFilter('folder_id', ids)
-          .limit(2000);
+          .limit(2000).timeout(const Duration(seconds: 20));
       return {for (final m in r as List) '${m['id']}'};
     } catch (_) {
       return <String>{};
@@ -248,7 +248,9 @@ class LibraryRepository {
     if (category != null && category.isNotEmpty) {
       q = q.eq('category', category);
     }
-    final rows = await q.order('created_at', ascending: false).limit(limit);
+    final rows = await q
+        .order('created_at', ascending: false)
+        .limit(limit).timeout(const Duration(seconds: 20));
     // Keep a copy on the device so the shelf opens with books on it before
     // the network answers (and with no internet).
     if (safe.isEmpty && (category == null || category.isEmpty)) {
@@ -277,7 +279,7 @@ class LibraryRepository {
         .from('library_items')
         .select('category')
         .eq('tenant_id', TenantContext.id)
-        .limit(500);
+        .limit(500).timeout(const Duration(seconds: 20));
     return rows
         .map((m) => (m['category'] as String?) ?? 'general')
         .where((c) => c.isNotEmpty)

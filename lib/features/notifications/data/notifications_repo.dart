@@ -87,7 +87,7 @@ class NotificationsRepository {
         .eq('user_id', uid)
         .eq('tenant_id', TenantContext.id)
         .order('created_at', ascending: false)
-        .limit(limit);
+        .limit(limit).timeout(const Duration(seconds: 20));
     // Keep a copy on the device so the bell opens with its list at once.
     DiskCache.save(
         'notifications', [for (final m in rows) Map<String, dynamic>.from(m)]);
@@ -180,7 +180,7 @@ class NotificationsRepository {
         .eq('tenant_id', TenantContext.id)
         .lte('starts_at', now)
         .order('created_at', ascending: false)
-        .limit(5);
+        .limit(5).timeout(const Duration(seconds: 20));
     for (final m in rows) {
       final ends = m['ends_at'];
       if (ends == null ||
@@ -201,7 +201,7 @@ class NotificationsRepository {
         .eq('tenant_id', TenantContext.id)
         .lte('starts_at', now)
         .order('created_at', ascending: false)
-        .limit(10);
+        .limit(10).timeout(const Duration(seconds: 20));
     final out = <Announcement>[];
     for (final m in rows) {
       final ends = m['ends_at'];
