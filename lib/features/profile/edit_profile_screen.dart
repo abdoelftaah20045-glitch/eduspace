@@ -158,7 +158,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           await _c.from('profiles').update({'interests': tags}).eq('id', uid);
         } catch (_) {}
       }
-      await _c.from('profiles').update({
+      final saved = await _c.from('profiles').update({
         'full_name': _name.text.trim(),
         'phone': _opt(_phone),
         'country': _opt(_country),
@@ -174,7 +174,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ? null
             : DateFormat('yyyy-MM-dd').format(_birthDate!),
         'updated_at': DateTime.now().toIso8601String(),
-      }).eq('id', uid);
+      }).eq('id', uid).select('id');
+      if ((saved as List).isEmpty) {
+        throw Exception('profile row not updated');
+      }
       ProfileCache.clear();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
