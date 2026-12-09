@@ -438,13 +438,20 @@ class ExamsRepository {
       await _c.from('answers').insert(answerRows);
     }
     final passed = score >= exam.passGrade;
-    await _c.from('exam_attempts').update({
+    // This path only runs where the server-side grading function does not
+    // exist yet. Read the row back: if the row rules refuse the update, the
+    // attempt is still in progress, and telling the student a score would be
+    // a lie the retry button could have fixed.
+    final saved = await _c.from('exam_attempts').update({
       'status': 'submitted',
       'score': score,
       'max_score': maxScore,
       'passed': passed,
       'submitted_at': DateTime.now().toIso8601String(),
-    }).eq('id', attemptId);
+    }).eq('id', attemptId).select('id');
+    if (saved.isEmpty) {
+      throw Exception('attempt not saved (no permission or missing)');
+    }
     return (score: score, maxScore: maxScore, passed: passed);
   }
 }
