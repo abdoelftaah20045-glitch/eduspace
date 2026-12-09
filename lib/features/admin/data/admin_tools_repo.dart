@@ -70,7 +70,9 @@ class AdminToolsRepository {
   /// Sets the category of one course (creating the category if needed).
   static Future<void> setCourseField(String courseId, String name) async {
     await ensureCategory(name, parent: AutoCategory.parentOf(name));
-    await _c.from('courses').update({'field': name}).eq('id', courseId);
+    final done =
+        await _c.from('courses').update({'field': name}).eq('id', courseId).select('id');
+    if ((done as List).isEmpty) throw Exception('course category not set');
   }
 
   /// Sorts every course that has no category, only when the content clearly
@@ -127,7 +129,12 @@ class AdminToolsRepository {
   }
 
   static Future<void> renameCategory(String id, String name) async {
-    await _c.from('categories').update({'name': name.trim()}).eq('id', id);
+    final done = await _c
+        .from('categories')
+        .update({'name': name.trim()})
+        .eq('id', id)
+        .select('id');
+    if ((done as List).isEmpty) throw Exception('category not renamed');
     await log('category.rename',
         entity: 'category', entityId: id, details: {'name': name.trim()});
   }
