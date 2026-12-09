@@ -394,6 +394,8 @@ class S {
     'perf_avg': {'ar': 'المتوسط', 'en': 'Average', 'fr': 'Moyenne', 'es': 'Media', 'de': 'Durchschnitt'},
     'perf_best': {'ar': 'الأفضل', 'en': 'Best', 'fr': 'Meilleur', 'es': 'Mejor', 'de': 'Beste'},
     'perf_pass': {'ar': 'نسبة النجاح', 'en': 'Pass rate', 'fr': 'Taux de réussite', 'es': 'Tasa de aprobados', 'de': 'Bestehensquote'},
+    'perf_by_subject': {'ar': 'مستوى الأداء حسب المادة', 'en': 'Performance by subject', 'fr': 'Performance par matière', 'es': 'Rendimiento por materia', 'de': 'Leistung nach Fach'},
+    'perf_attempts_n': {'ar': '{n} محاولة', 'en': '{n} attempts', 'fr': '{n} tentatives', 'es': '{n} intentos', 'de': '{n} Versuche'},
     'att_title': {'ar': 'الحضور', 'en': 'Attendance', 'fr': 'Présence', 'es': 'Asistencia', 'de': 'Anwesenheit'},
     'att_empty': {'ar': 'محدش دخل اللايف لسه', 'en': 'Nobody joined yet', 'fr': 'Personne n\'a rejoint', 'es': 'Nadie se ha unido', 'de': 'Noch niemand beigetreten'},
     'att_sql_needed': {'ar': 'الحضور لسه مش متفعّل. جرّب تاني بعدين.', 'en': 'Attendance is not switched on yet. Try again later.', 'fr': 'La présence n\'est pas encore activée. Réessayez plus tard.', 'es': 'La asistencia aún no está activada. Inténtalo más tarde.', 'de': 'Anwesenheit ist noch nicht aktiv. Später erneut versuchen.'},

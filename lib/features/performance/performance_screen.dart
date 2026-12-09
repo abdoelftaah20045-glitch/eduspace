@@ -7,11 +7,15 @@ import '../../core/disk_cache.dart';
 import '../../core/l10n.dart';
 
 class _Att {
-  _Att(this.title, this.pct, this.at, this.passed);
+  _Att(this.title, this.pct, this.at, this.passed, {this.subject = ''});
   final String title;
   final double pct;
   final DateTime? at;
   final bool passed;
+
+  /// The course the exam belongs to, shown as the subject on the results
+  /// screen (his spec: performance level per subject). Empty when unknown.
+  final String subject;
 }
 
 /// Student performance: average, best, pass rate and a bar per attempt.
@@ -47,6 +51,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
             (r['pct'] as num?)?.toDouble() ?? 0,
             DateTime.tryParse('${r['at'] ?? ''}'),
             r['passed'] == true,
+            subject: '${r['subject'] ?? ''}',
           ),
       ];
     });
@@ -60,7 +65,8 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
       final uid = Supabase.instance.client.auth.currentUser?.id;
       final res = await Supabase.instance.client
           .from('exam_attempts')
-          .select('score, max_score, passed, submitted_at, exams(title)')
+          .select('score, max_score, passed, submitted_at, '
+              'exams(title, course_id, courses(title))')
           .eq('user_id', uid ?? '')
           .inFilter('status', ['submitted', 'graded'])
           .order('submitted_at', ascending: false)
@@ -70,11 +76,14 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
       for (final r in res) {
         final max = (r['max_score'] as num?)?.toDouble() ?? 0;
         final sc = (r['score'] as num?)?.toDouble() ?? 0;
+        final exam = r['exams'] as Map?;
+        final course = exam?['courses'] as Map?;
         list.add(_Att(
-          ((r['exams'] as Map?)?['title'] ?? '').toString(),
+          (exam?['title'] ?? '').toString(),
           max > 0 ? (sc / max * 100).clamp(0, 100).toDouble() : 0,
           DateTime.tryParse('${r['submitted_at']}'),
           r['passed'] == true,
+          subject: (course?['title'] ?? '').toString(),
         ));
       }
       DiskCache.save('performance', <Map<String, dynamic>>[
@@ -84,6 +93,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
             'pct': a.pct,
             'at': a.at?.toIso8601String(),
             'passed': a.passed,
+            'subject': a.subject,
           },
       ]);
       if (mounted) setState(() => _rows = list);
@@ -124,6 +134,15 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
   Widget _mtBuild(BuildContext context) {
     final s = S.of(context);
     final rows = _rows;
+    // Subject rollup: the courses behind the attempts, biggest first.
+    final bySubject = <String, List<_Att>>{};
+    for (final r in rows ?? const <_Att>[]) {
+      final k = r.subject.trim();
+      if (k.isEmpty) continue;
+      (bySubject[k] ??= <_Att>[]).add(r);
+    }
+    final subjectRows = bySubject.entries.toList()
+      ..sort((a, b) => b.value.length.compareTo(a.value.length));
     return Scaffold(
       appBar: AppBar(title: Text(s.t('perf_title'))),
       body: rows == null
@@ -229,6 +248,72 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
                               const Color(0xFFF29900)),
                         ]),
                         const SizedBox(height: 16),
+                        if (subjectRows.isNotEmpty) ...[
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text(s.t('perf_by_subject'),
+                                style: Theme.of(context).textTheme.titleMedium),
+                          ),
+                          const SizedBox(height: 8),
+                          for (final e in subjectRows)
+                            Container(
+                              margin: const EdgeInsets.only(bottom: 10),
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).colorScheme.surface,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                    color: const Color(0xFFE3EAF7)),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(children: [
+                                    Expanded(
+                                      child: Text(e.key,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                              fontWeight: FontWeight.w700)),
+                                    ),
+                                    Text(
+                                        s
+                                            .t('perf_attempts_n')
+                                            .replaceAll('{n}', '${e.value.length}'),
+                                        style: const TextStyle(
+                                            fontSize: 11,
+                                            color: Color(0xFF6B7A99))),
+                                    const SizedBox(width: 8),
+                                    Text('${e.value.fold<double>(0, (a, b) => a + b.pct / e.value.length).round()}%',
+                                        style: TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            color: e.value.fold<double>(0, (a, b) => a + b.pct) /
+                                                        e.value.length >=
+                                                    60
+                                                ? const Color(0xFF16A34A)
+                                                : const Color(0xFFDC2626))),
+                                  ]),
+                                  const SizedBox(height: 8),
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(6),
+                                    child: LinearProgressIndicator(
+                                      value: (e.value.fold<double>(0, (a, b) => a + b.pct) /
+                                              e.value.length) /
+                                          100,
+                                      minHeight: 8,
+                                      backgroundColor: const Color(0xFFEFF3FB),
+                                      color: e.value.fold<double>(0, (a, b) => a + b.pct) /
+                                                  e.value.length >=
+                                              60
+                                          ? const Color(0xFF16A34A)
+                                          : const Color(0xFFDC2626),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          const SizedBox(height: 6),
+                        ],
                         for (final r in rows)
                           Container(
                             margin: const EdgeInsets.only(bottom: 10),
