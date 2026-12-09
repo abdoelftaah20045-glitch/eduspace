@@ -115,6 +115,7 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
     );
     if (ok != true) return;
     if (title.text.trim().isEmpty || link.text.trim().isEmpty) {
+      if (!mounted) return;
       _snack(S.of(context).t('bk_required'));
       return;
     }
@@ -167,6 +168,7 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
     try {
       final rows = parseTable(f.name, bytes);
       if (rows.isEmpty) {
+        if (!mounted) return;
         _snack(S.of(context).t('bk_empty_file'));
         return;
       }
@@ -186,6 +188,7 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
       final iV = col(['cover_url', 'cover', 'الغلاف']);
       final iG = col(['language', 'lang', 'اللغة']);
       if (iT < 0 || iL < 0) {
+        if (!mounted) return;
         _snack(S.of(context).t('bk_cols'));
         return;
       }
@@ -215,8 +218,10 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
           skipped++;
         }
       }
+      if (!mounted) return;
       _snack(S.of(context).t('bk_added').replaceAll('{a}', '$added').replaceAll('{s}', '$skipped'));
     } catch (e) {
+      if (!mounted) return;
       _snack(S.of(context).t('bk_read_fail'));
     } finally {
       if (mounted) setState(() => _busy = false);

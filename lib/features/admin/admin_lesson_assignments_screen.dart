@@ -91,8 +91,10 @@ class _AdminLessonAssignmentsScreenState extends State<AdminLessonAssignmentsScr
         'setting_key': 'assignment_defaults',
         'setting_value': {'hours': h},
       }, onConflict: 'tenant_id,setting_key');
+      if (!mounted) return;
       _snack(S.of(context).t('la_saved'));
     } catch (_) {
+      if (!mounted) return;
       _snack(S.of(context).t('la_error'));
     }
   }
@@ -106,6 +108,7 @@ class _AdminLessonAssignmentsScreenState extends State<AdminLessonAssignmentsScr
       await _c.from('assignments').update(patch).eq('id', r['id']);
       await _load();
     } catch (_) {
+      if (!mounted) return;
       _snack(S.of(context).t('la_error'));
     }
   }
@@ -120,6 +123,7 @@ class _AdminLessonAssignmentsScreenState extends State<AdminLessonAssignmentsScr
           .eq('tenant_id', TenantContext.id);
       await _load();
     } catch (_) {
+      if (!mounted) return;
       _snack(S.of(context).t('la_error'));
     }
   }
