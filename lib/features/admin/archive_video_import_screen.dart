@@ -141,12 +141,13 @@ class _ArchiveVideoImportScreenState extends State<ArchiveVideoImportScreen> {
   /// Returns a short status text.
   Future<String> _importOne(_Item it) async {
     final db = Supabase.instance.client;
+    final s = S.of(context);
     final meta = await _json(Uri.https('archive.org', '/metadata/${it.id}'));
     final md = (meta['metadata'] as Map?) ?? const {};
     final lic = _s(md['licenseurl']);
-    if (!_licenseOk(lic)) return S.of(context).t('av_lic_reject');
+    if (!_licenseOk(lic)) return s.t('av_lic_reject');
     if (_s(md['access-restricted-item']).toLowerCase() == 'true') {
-      return S.of(context).t('av_lic_restricted');
+      return s.t('av_lic_restricted');
     }
     // Video files: one per base name, best derivative first.
     const pref = ['h.264', 'mpeg4', 'h.264 ia', '512kb mpeg4'];
@@ -165,7 +166,7 @@ class _ArchiveVideoImportScreenState extends State<ArchiveVideoImportScreen> {
     }
     final files = best.values.toList()
       ..sort((a, b) => '${a['name']}'.compareTo('${b['name']}'));
-    if (files.isEmpty) return S.of(context).t('av_no_mp4');
+    if (files.isEmpty) return s.t('av_no_mp4');
 
     final title = _s(md['title']).isEmpty ? it.id : _s(md['title']);
     final creator = _s(md['creator']);
@@ -175,14 +176,14 @@ class _ArchiveVideoImportScreenState extends State<ArchiveVideoImportScreen> {
         .select('course_id')
         .ilike('media_url', '%archive.org/download/${it.id}/%')
         .limit(1);
-    if ((dupe as List).isNotEmpty) return S.of(context).t('av_dupe');
+    if ((dupe as List).isNotEmpty) return s.t('av_dupe');
     final same = await db
         .from('courses')
         .select('id')
         .ilike('title', title.replaceAll(RegExp(r'[%_]'), ' '))
         .ilike('instructor_name', creator.isEmpty ? '%' : creator.replaceAll(RegExp(r'[%_]'), ' '))
         .limit(1);
-    if ((same as List).isNotEmpty) return S.of(context).t('av_same_course');
+    if ((same as List).isNotEmpty) return s.t('av_same_course');
 
     double secs(dynamic v) {
       final t = '${v ?? ''}';
@@ -198,14 +199,14 @@ class _ArchiveVideoImportScreenState extends State<ArchiveVideoImportScreen> {
 
     final total = files.fold<double>(0, (a, f) => a + secs(f['length']));
     final hours = total / 3600;
-    final note = S.of(context)
+    final note = s
         .t('av_source')
         .replaceAll('{l}', _licenseName(lic))
         .replaceAll('{id}', it.id);
     final base = <String, dynamic>{
       'title': title,
       'description': _s(md['description']).replaceAll(RegExp(r'<[^>]*>'), ' ').trim().isEmpty
-          ? '${creator.isEmpty ? '' : '$creator - '}${S.of(context).t('av_lessons_n').replaceAll('{n}', '${files.length}')}'
+          ? '${creator.isEmpty ? '' : '$creator - '}${s.t('av_lessons_n').replaceAll('{n}', '${files.length}')}'
           : _s(md['description']).replaceAll(RegExp(r'<[^>]*>'), ' ').trim(),
       'field': '',
       'instructor_name': creator,
@@ -252,7 +253,7 @@ class _ArchiveVideoImportScreenState extends State<ArchiveVideoImportScreen> {
       } catch (_) {}
       rethrow;
     }
-    return S.of(context).t('av_done_draft').replaceAll('{n}', '${files.length}');
+    return s.t('av_done_draft').replaceAll('{n}', '${files.length}');
   }
 
   Future<void> _importAll() async {
