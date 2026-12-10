@@ -132,7 +132,12 @@ class _AdminInstructorsScreenState extends State<AdminInstructorsScreen> {
           'tenant_id': TenantContext.id,
         });
       } else {
-        await _c.from('instructors').update(data).eq('id', cur['id']);
+        final saved = await _c
+            .from('instructors')
+            .update(data)
+            .eq('id', cur['id'])
+            .select('id');
+        if ((saved as List).isEmpty) throw Exception('instructor not saved');
         await _c
             .from('courses')
             .update({

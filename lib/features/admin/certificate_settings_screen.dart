@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/l10n.dart';
 import '../../core/tenant.dart';
 import '../certificates/data/certificates_repo.dart';
+import '../tenancy/data/tenancy_repo.dart';
 import 'data/admin_repo.dart';
 
 SupabaseClient get _c => Supabase.instance.client;
@@ -95,9 +96,10 @@ class _CertificateSettingsScreenState extends State<CertificateSettingsScreen> {
     try {
       final url = await AdminRepository.uploadCourseCover(
           fileName: f.name, bytes: await f.readAsBytes());
-      await _c
+      final saved = await _c
           .from('tenants')
-          .update({'logo_key': url}).eq('id', TenantContext.id);
+          .update({'logo_key': url}).eq('id', TenantContext.id).select('id');
+      if ((saved as List).isEmpty) throw Exception('tenant logo not saved');
       CertificatesRepository.forgetOrgLogo();
       if (mounted) setState(() => _orgLogo = url);
       _toast('saved_ok');
@@ -110,9 +112,10 @@ class _CertificateSettingsScreenState extends State<CertificateSettingsScreen> {
   Future<void> _removeOrgLogo() async {
     setState(() => _busy = true);
     try {
-      await _c
+      final cleared = await _c
           .from('tenants')
-          .update({'logo_key': null}).eq('id', TenantContext.id);
+          .update({'logo_key': null}).eq('id', TenantContext.id).select('id');
+      if ((cleared as List).isEmpty) throw Exception('tenant logo not cleared');
       CertificatesRepository.forgetOrgLogo();
       if (mounted) setState(() => _orgLogo = '');
     } catch (_) {
@@ -166,14 +169,16 @@ class _CertificateSettingsScreenState extends State<CertificateSettingsScreen> {
       if (ex.isEmpty) {
         await _c.from('certificate_settings').insert(values);
       } else {
-        await _c
+        final saved = await _c
             .from('certificate_settings')
             .update(values)
-            .eq('id', ex.first['id']);
+            .eq('id', ex.first['id'])
+            .select('id');
+        if ((saved as List).isEmpty) throw Exception('certificate settings not saved');
       }
       _toast('saved_ok');
-    } catch (_) {
-      _toast('pay_sql_needed');
+    } catch (e) {
+      _toast(TenancyRepository.isMissingSchema(e) ? 'pay_sql_needed' : 'generic_error');
     }
     if (mounted) setState(() => _busy = false);
   }
