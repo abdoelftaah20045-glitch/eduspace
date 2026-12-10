@@ -107,9 +107,12 @@ class LibraryRepository {
 
   /// Renames a folder. RLS limits it to the organization's admins.
   static Future<void> renameFolder(String id, String name) async {
-    await _c
+    final done = await _c
         .from('library_folders')
-        .update({'name': name.trim()}).eq('id', id);
+        .update({'name': name.trim()})
+        .eq('id', id)
+        .select('id');
+    if ((done as List).isEmpty) throw Exception('folder not renamed');
   }
 
   /// Moves a folder under another folder, or to the top level when [parentId]
@@ -122,9 +125,12 @@ class LibraryRepository {
         throw Exception('a folder cannot be moved inside itself');
       }
     }
-    await _c
+    final done = await _c
         .from('library_folders')
-        .update({'parent_id': parentId}).eq('id', id);
+        .update({'parent_id': parentId})
+        .eq('id', id)
+        .select('id');
+    if ((done as List).isEmpty) throw Exception('folder not moved');
   }
 
   /// Deletes a folder. Its subfolders go with it; files inside are kept and

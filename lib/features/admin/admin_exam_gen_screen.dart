@@ -141,12 +141,34 @@ class _AdminExamGenScreenState extends State<AdminExamGenScreen> {
   }
 
   Future<void> _stop(String id) async {
-    await _c.from('exam_gen_jobs').update({'stop': true, 'status': 'stopped'}).eq('id', id);
+    try {
+      final done = await _c
+          .from('exam_gen_jobs')
+          .update({'stop': true, 'status': 'stopped'})
+          .eq('id', id)
+          .select('id');
+      if ((done as List).isEmpty) throw Exception('job not stopped');
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _msg = _t('generic_error'));
+    }
+    if (!mounted) return;
     await _loadJobs();
   }
 
   Future<void> _resume(String id) async {
-    await _c.from('exam_gen_jobs').update({'stop': false, 'status': 'queued', 'paused_until': null, 'busy_until': null}).eq('id', id);
+    try {
+      final done = await _c
+          .from('exam_gen_jobs')
+          .update({'stop': false, 'status': 'queued', 'paused_until': null, 'busy_until': null})
+          .eq('id', id)
+          .select('id');
+      if ((done as List).isEmpty) throw Exception('job not resumed');
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _msg = _t('generic_error'));
+    }
+    if (!mounted) return;
     await _loadJobs();
   }
 
