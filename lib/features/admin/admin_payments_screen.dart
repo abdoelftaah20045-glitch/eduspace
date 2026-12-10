@@ -412,11 +412,11 @@ class _CouponsTabState extends State<_CouponsTab> {
                       throw Exception('coupon not updated');
                     }
                   } catch (e) {
-                    if (!mounted) return;
+                    if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                         content: Text(S.of(context).t('generic_error'))));
                   }
-                  if (!mounted) return;
+                  if (!context.mounted) return;
                   _load();
                 },
               ),
