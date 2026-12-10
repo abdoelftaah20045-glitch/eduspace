@@ -150,9 +150,12 @@ class _AdminInstructorsScreenState extends State<AdminInstructorsScreen> {
 
   Future<void> _toggle(Map<String, dynamic> i) async {
     try {
-      await _c
+      final done = await _c
           .from('instructors')
-          .update({'is_active': !(i['is_active'] == true)}).eq('id', i['id']);
+          .update({'is_active': !(i['is_active'] == true)})
+          .eq('id', i['id'])
+          .select('id');
+      if ((done as List).isEmpty) throw Exception('instructor not updated');
       await _load();
     } catch (_) {
       if (!mounted) return;

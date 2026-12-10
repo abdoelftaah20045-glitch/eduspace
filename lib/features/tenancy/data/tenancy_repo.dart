@@ -98,7 +98,12 @@ class TenancyRepository {
   }
 
   static Future<void> assignPlan(String tenantId, String? planId) async {
-    await _c.from('tenants').update({'plan_id': planId}).eq('id', tenantId);
+    final done = await _c
+        .from('tenants')
+        .update({'plan_id': planId})
+        .eq('id', tenantId)
+        .select('id');
+    if ((done as List).isEmpty) throw Exception('plan not changed');
   }
 
   /// Plan name and limits for one tenant. Null when part80 is not run yet.

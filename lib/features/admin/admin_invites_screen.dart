@@ -104,9 +104,12 @@ class _AdminInvitesScreenState extends State<AdminInvitesScreen> {
 
   Future<void> _revoke(Map<String, dynamic> i) async {
     try {
-      await _c
+      final done = await _c
           .from('invitations')
-          .update({'status': 'revoked'}).eq('id', i['id']);
+          .update({'status': 'revoked'})
+          .eq('id', i['id'])
+          .select('id');
+      if ((done as List).isEmpty) throw Exception('invitation not revoked');
       await _load();
     } catch (_) {
       if (mounted) {

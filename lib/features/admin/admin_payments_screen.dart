@@ -402,9 +402,21 @@ class _CouponsTabState extends State<_CouponsTab> {
               trailing: Switch(
                 value: r['active'] == true,
                 onChanged: (v) async {
-                  await _c
-                      .from('coupons')
-                      .update({'active': v}).eq('id', r['id']);
+                  try {
+                    final done = await _c
+                        .from('coupons')
+                        .update({'active': v})
+                        .eq('id', r['id'])
+                        .select('id');
+                    if ((done as List).isEmpty) {
+                      throw Exception('coupon not updated');
+                    }
+                  } catch (e) {
+                    if (!mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text(S.of(context).t('generic_error'))));
+                  }
+                  if (!mounted) return;
                   _load();
                 },
               ),

@@ -164,7 +164,9 @@ class LivesRepository {
   }
 
   static Future<void> update(String id, Map<String, dynamic> values) async {
-    await _c.from('live_sessions').update(values).eq('id', id);
+    final done =
+        await _c.from('live_sessions').update(values).eq('id', id).select('id');
+    if ((done as List).isEmpty) throw Exception('live session not updated');
   }
 
   static Future<void> delete(String id) async {
