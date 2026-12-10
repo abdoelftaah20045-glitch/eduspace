@@ -40,11 +40,14 @@ class ServerImport {
   }
 
   /// Runs batches right away while work remains (the cron does the rest).
+  /// The loop stops unless the server answers with a positive count: a function
+  /// that returns void or null would otherwise be called forty times on every
+  /// poll, and the imports screen polls every five seconds.
   static Future<void> kick() async {
     try {
       for (var i = 0; i < 40; i++) {
         final n = await _c.rpc('kick_import_jobs');
-        if (n is int && n == 0) break;
+        if (n is! int || n <= 0) break;
       }
     } catch (_) {}
   }

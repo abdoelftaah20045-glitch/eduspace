@@ -104,7 +104,10 @@ class CourseWatch {
       if ((rows as List).isEmpty) return;
       for (var i = 0; i < 40; i++) {
         final n = await db.rpc('kick_import_jobs');
-        if (n is int && n == 0) break;
+        // Keep going only while the server reports that it did work: a function
+        // that returns void or null would otherwise be called forty times on
+        // every fifteen-minute wake.
+        if (n is! int || n <= 0) break;
       }
     } catch (_) {}
   }
