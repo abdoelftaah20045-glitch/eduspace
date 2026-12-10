@@ -281,7 +281,12 @@ class AssignmentsRepository {
 
   static Future<void> updateAssignment(
       String id, Map<String, dynamic> values) async {
-    await _c.from('assignments').update(values).eq('id', id);
+    final rows = await _c
+        .from('assignments')
+        .update(values)
+        .eq('id', id)
+        .select('id');
+    if ((rows as List).isEmpty) throw Exception('assignment not updated');
   }
 
   static Future<void> deleteAssignment(String id) async {
@@ -289,14 +294,16 @@ class AssignmentsRepository {
     if ((done as List).isEmpty) throw Exception('assignment not deleted');
   }
 
-  /// Grade a submission and notify the student.
+  /// Grade a submission and notify the student. The row is read back first:
+  /// a refused update used to leave the submission ungraded while the student
+  /// still got the "your assignment was graded" notification.
   static Future<void> grade({
     required Submission submission,
     required double score,
     String? feedback,
     String? assignmentTitle,
   }) async {
-    await _c.from('assignment_submissions').update({
+    final saved = await _c.from('assignment_submissions').update({
       'status': 'graded',
       'score': score,
       'feedback':
@@ -304,7 +311,8 @@ class AssignmentsRepository {
       'graded_by': _c.auth.currentUser?.id,
       'graded_at': DateTime.now().toIso8601String(),
       'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', submission.id);
+    }).eq('id', submission.id).select('id');
+    if ((saved as List).isEmpty) throw Exception('submission not graded');
     try {
       await _c.from('notifications').insert({
         'user_id': submission.userId,
