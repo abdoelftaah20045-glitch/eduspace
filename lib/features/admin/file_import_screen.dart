@@ -316,21 +316,21 @@ class _FileImportScreenState extends State<FileImportScreen> {
     final skip = _job.rows.where((r) => r.status == 'skip').length;
     final err = _job.rows.where((r) => r.status == 'err').length;
     final pending = _job.rows.where((r) => r.status == 'wait' || r.status == 'run' || r.status == 'err');
-    final _running = _job.running;
-    final _done = _job.done;
-    final _progress = _job.progress;
-    final _withDesc = _job.withDesc;
-    final _fileName = _job.fileName;
+    final running = _job.running;
+    final done = _job.done;
+    final progress = _job.progress;
+    final withDesc = _job.withDesc;
+    final fileName = _job.fileName;
     return Scaffold(
       appBar: AppBar(title: Text(s.t('fi_title')), actions: [
         if (_job.rows.isNotEmpty)
           FilledButton(
-              onPressed: _running
+              onPressed: running
                   ? _job.stop
                   : (pending.isEmpty
                       ? null
                       : () => _startOrReview()),
-              child: Text(_running ? s.t('bg_stop') : s.t('yt_import_btn'))),
+              child: Text(running ? s.t('bg_stop') : s.t('yt_import_btn'))),
         TextButton.icon(
           onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => const ImportReviewScreen())),
@@ -345,13 +345,13 @@ class _FileImportScreenState extends State<FileImportScreen> {
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed: _running
+                onPressed: running
                     ? _job.stop
                     : (pending.isEmpty
                         ? null
                         : () => _startOrReview()),
                 icon: const Icon(Icons.cloud_download_outlined),
-                label: Text(_running ? s.t('bg_stop') : s.t('yt_import_btn')),
+                label: Text(running ? s.t('bg_stop') : s.t('yt_import_btn')),
               ),
             ),
             const SizedBox(height: 12),
@@ -365,7 +365,7 @@ class _FileImportScreenState extends State<FileImportScreen> {
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 8, children: [
             FilledButton.icon(
-                onPressed: _running ? null : _pick,
+                onPressed: running ? null : _pick,
                 icon: const Icon(Icons.upload_file),
                 label: Text(s.t('fi_pick'))),
             OutlinedButton.icon(
@@ -375,8 +375,8 @@ class _FileImportScreenState extends State<FileImportScreen> {
           ]),
           SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              value: _withDesc,
-              onChanged: _running ? null : (v) => _job.setWithDesc(v),
+              value: withDesc,
+              onChanged: running ? null : (v) => _job.setWithDesc(v),
               title: Text(s.t('yt_with_desc')),
               subtitle: Text(s.t('yt_with_desc_sub'))),
           if (_error.isNotEmpty)
@@ -385,29 +385,29 @@ class _FileImportScreenState extends State<FileImportScreen> {
                 child: Text(_error,
                     style: TextStyle(color: Theme.of(context).colorScheme.error))),
           if (_job.rows.isNotEmpty) ...[
-            Text('$_fileName: ${_job.rows.length} ${s.t('fi_rows')}',
+            Text('$fileName: ${_job.rows.length} ${s.t('fi_rows')}',
                 style: const TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             LinearProgressIndicator(
-                value: _job.rows.isEmpty ? 0 : _done / _job.rows.length),
+                value: _job.rows.isEmpty ? 0 : done / _job.rows.length),
             const SizedBox(height: 4),
             Text(
-                '$_done/${_job.rows.length}  ${s.t('fi_ok')}: $ok  ${s.t('fi_skipped')}: $skip  ${s.t('fi_errors')}: $err'),
-            if (_progress.isNotEmpty)
-              Text(decodeHtml(_progress),
+                '$done/${_job.rows.length}  ${s.t('fi_ok')}: $ok  ${s.t('fi_skipped')}: $skip  ${s.t('fi_errors')}: $err'),
+            if (progress.isNotEmpty)
+              Text(decodeHtml(progress),
                   style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
             const SizedBox(height: 8),
             Row(children: [
               Expanded(
                   child: FilledButton(
                       onPressed:
-                          _running || pending.isEmpty
+                          running || pending.isEmpty
                           ? null
                           : () => _startOrReview(),
                       child: Text(err > 0 && ok + skip + err == _job.rows.length
                           ? s.t('fi_retry')
                           : s.t('yt_import_btn')))),
-              if (_running) ...[
+              if (running) ...[
                 const SizedBox(width: 8),
                 OutlinedButton(
                     onPressed: _job.stop, child: Text(s.t('bg_stop'))),

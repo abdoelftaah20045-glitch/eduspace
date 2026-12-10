@@ -384,7 +384,7 @@ class _AdminLessonLinksScreenState extends State<AdminLessonLinksScreen> {
         if (_sugg.isNotEmpty) ...[
           const SizedBox(height: 16),
           Text(S.of(context).t('ll_sugg_head'),
-              style: TextStyle(fontWeight: FontWeight.w800)),
+              style: const TextStyle(fontWeight: FontWeight.w800)),
           Row(children: [
             TextButton(onPressed: () => _decideAll(true), child: Text(S.of(context).t('ll_add_all').replaceAll('{n}', '${_sugg.length}'))),
             TextButton(onPressed: _autoAccept, child: Text(S.of(context).t('ll_auto'))),

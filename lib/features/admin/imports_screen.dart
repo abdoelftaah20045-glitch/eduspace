@@ -141,7 +141,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
                 padding: const EdgeInsets.all(14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(S.of(context).t('im_books_title'),
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                   const SizedBox(height: 8),
                   if (_booksDown) ...[
                     Row(children: [
@@ -290,7 +290,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
                 padding: const EdgeInsets.all(14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(S.of(context).t('im_courses_title'),
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                   const SizedBox(height: 8),
                   if (total == 0)
                     Text(S.of(context).t('im_nothing'))

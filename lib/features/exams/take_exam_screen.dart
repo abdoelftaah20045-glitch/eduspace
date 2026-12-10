@@ -2,7 +2,6 @@ import 'exam_result_screen.dart';
 import 'dart:async';
 import 'dart:convert';
 
-import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';

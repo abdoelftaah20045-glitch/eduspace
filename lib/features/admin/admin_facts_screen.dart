@@ -128,7 +128,7 @@ class _AdminFactsScreenState extends State<AdminFactsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        content: Text(s.t('delete') + '?'),
+        content: Text('${s.t('delete')}?'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),

@@ -199,7 +199,7 @@ class CertificateCard extends StatelessWidget {
             color: Colors.white, borderRadius: BorderRadius.circular(16 * k)),
         child: Column(children: [
           Padding(
-            padding: EdgeInsets.all(14 * k),
+            padding: const EdgeInsets.all(14 * k),
             child: SizedBox(
               width: 212 * k,
               height: 212 * k,
@@ -207,7 +207,7 @@ class CertificateCard extends StatelessWidget {
             ),
           ),
           Text(cert.certificateNumber,
-              style: TextStyle(
+              style: const TextStyle(
                   fontSize: 22 * k,
                   fontWeight: FontWeight.bold,
                   color: _navy)),

@@ -315,7 +315,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
           ]),
         );
     final parts = <String, List<Widget>>{};
-    List<Widget> _part(String id, List<Widget> w) {
+    List<Widget> partSection(String id, List<Widget> w) {
       parts[id] = w;
       return const [];
     }
@@ -436,7 +436,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
             ],
           ),
         ),
-        ..._part('course.progress', [
+        ...partSection('course.progress', [
         if (details.enrolled)
           Container(
             margin: const EdgeInsets.fromLTRB(4, 16, 4, 0),
@@ -479,7 +479,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
             ),
           ),
         ]),
-        ..._part('course.stats', [
+        ...partSection('course.stats', [
         Container(
           margin: const EdgeInsets.fromLTRB(4, 16, 4, 0),
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
@@ -509,7 +509,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
           ]),
         ),
         ]),
-        ..._part('course.learn', [
+        ...partSection('course.learn', [
         if (learn.isNotEmpty) ...[
           h(s.t('cd_learn')),
           Container(
@@ -538,7 +538,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
           ),
         ],
         ]),
-        ..._part('course.skills', [
+        ...partSection('course.skills', [
         if (course.skills.isNotEmpty) ...[
           h(s.t('cd_skills').split(' (').first),
           Padding(
@@ -561,7 +561,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
           ),
         ],
         ]),
-        ..._part('course.about', [
+        ...partSection('course.about', [
         if (course.description.isNotEmpty) ...[
           h(s.t('cd_about')),
           Padding(
@@ -571,7 +571,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
           ),
         ],
         ]),
-        ..._part('course.syllabus', [
+        ...partSection('course.syllabus', [
         h(s.t('cd_syllabus')),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
@@ -598,13 +598,13 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
           );
         }),
         ]),
-        ..._part('course.files', [
+        ...partSection('course.files', [
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
             child: CourseFiles(lessons: allLessons),
           ),
         ]),
-        ..._part('course.schedule', [
+        ...partSection('course.schedule', [
         if (_lives.isNotEmpty) ...[
           h(s.t('cd_weekly')),
           for (var i = 0; i < _lives.length; i++)
@@ -637,7 +637,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
             }),
         ],
         ]),
-        ..._part('course.instructor', [
+        ...partSection('course.instructor', [
         if ((course.instructorName ?? '').isNotEmpty) ...[
           h(s.t('cd_instructor')),
           Card(
@@ -655,7 +655,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
           ),
         ],
         ]),
-        ..._part('course.details', [
+        ...partSection('course.details', [
         h(s.t('cd_details')),
         Card(
           margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -683,7 +683,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
           ),
         ),
         ]),
-        ..._part('course.reviews', [
+        ...partSection('course.reviews', [
         h(s.t('cd_reviews')),
         ReviewsSection(
           courseId: widget.courseId,

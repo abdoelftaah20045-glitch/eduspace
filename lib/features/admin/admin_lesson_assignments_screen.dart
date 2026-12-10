@@ -160,7 +160,7 @@ class _AdminLessonAssignmentsScreenState extends State<AdminLessonAssignmentsScr
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(S.of(context).t('la_default_hours'),
-                  style: TextStyle(fontWeight: FontWeight.w700)),
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               Row(children: [
                 SizedBox(
@@ -174,7 +174,7 @@ class _AdminLessonAssignmentsScreenState extends State<AdminLessonAssignmentsScr
               ]),
               const SizedBox(height: 8),
               Text(S.of(context).t('la_override'),
-                  style: TextStyle(fontSize: 12)),
+                  style: const TextStyle(fontSize: 12)),
             ]),
           ),
         ),

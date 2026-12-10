@@ -107,9 +107,9 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
       final firstByKey = <String, String>{};
       for (final c in courses) {
         final id = '${c['id']}';
-        final tk = '${c['title']}'.trim().toLowerCase() +
-            '|' +
-            '${c['instructor_name'] ?? ''}'.trim().toLowerCase();
+        final titleKey = '${c['title']}'.trim().toLowerCase();
+        final teacherKey = '${c['instructor_name'] ?? ''}'.trim().toLowerCase();
+        final tk = '$titleKey|$teacherKey';
         final f = firstByKey['t$tk'];
         if (f == null) {
           firstByKey['t$tk'] = id;
@@ -326,16 +326,16 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
       : [for (final g in _videoGroups) if (g.any((r) => matchesAny(_query, r))) g];
 
   Widget _courses() {
-    final _courseGroups = _shownCourses;
-    if (_courseGroups.isEmpty) {
+    final groups = _shownCourses;
+    if (groups.isEmpty) {
       return Center(
           child: Text(_query.isEmpty ? _t('dp_no_courses') : _t('search_none')));
     }
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 24),
-      itemCount: _courseGroups.length,
+      itemCount: groups.length,
       itemBuilder: (_, i) {
-        final g = _courseGroups[i];
+        final g = groups[i];
         return _groupCard(_t('dp_copies', {'t': '${g.first['title']}', 'n': '${g.length}'}), [
           for (var j = 0; j < g.length; j++)
             ListTile(
@@ -357,8 +357,8 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
   }
 
   Widget _videos() {
-    final _videoGroups = _shownVideos;
-    if (_videoGroups.isEmpty) {
+    final groups = _shownVideos;
+    if (groups.isEmpty) {
       return Center(
           child: Text(_query.isEmpty
               ? S.of(context).t('bv_none_dup')
@@ -366,9 +366,9 @@ class _AdminDuplicatesScreenState extends State<AdminDuplicatesScreen> {
     }
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 24),
-      itemCount: _videoGroups.length,
+      itemCount: groups.length,
       itemBuilder: (_, i) {
-        final g = _videoGroups[i];
+        final g = groups[i];
         return _groupCard(_t('dp_times', {'t': '${g.first['title']}', 'n': '${g.length}'}), [
           for (var j = 0; j < g.length; j++)
             ListTile(

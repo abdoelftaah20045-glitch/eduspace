@@ -220,14 +220,14 @@ class _CustomSourceEditorState extends State<CustomSourceEditor> {
     });
     try {
       final rows = await s.search('nursing');
+      final preview = rows
+          .take(3)
+          .map((r) =>
+              '- ${r['title']} | ${r['author']} | ${r['license']} | ${r['link']}')
+          .join('\n');
       setState(() => _test = rows.isEmpty
           ? 'Connected, but 0 books mapped. Check the results path and the title/link paths.'
-          : '${rows.length} books. First:\n' +
-              rows
-                  .take(3)
-                  .map((r) =>
-                      '- ${r['title']} | ${r['author']} | ${r['license']} | ${r['link']}')
-                  .join('\n'));
+          : '${rows.length} books. First:\n$preview');
     } catch (e) {
       setState(() => _test = 'Failed: $e');
     } finally {

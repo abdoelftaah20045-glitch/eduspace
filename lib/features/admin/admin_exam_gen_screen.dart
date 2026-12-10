@@ -230,8 +230,8 @@ class _AdminExamGenScreenState extends State<AdminExamGenScreen> {
               decoration: InputDecoration(labelText: _t('eg_language')),
               items: [
                 DropdownMenuItem(value: 'auto', child: Text(_t('eg_lang_auto'))),
-                DropdownMenuItem(value: 'ar', child: Text('عربي')),
-                DropdownMenuItem(value: 'en', child: Text('English')),
+                const DropdownMenuItem(value: 'ar', child: const Text('عربي')),
+                const DropdownMenuItem(value: 'en', child: const Text('English')),
               ],
               onChanged: (v) => setState(() => _lang = v ?? 'auto'),
             ),
@@ -248,7 +248,7 @@ class _AdminExamGenScreenState extends State<AdminExamGenScreen> {
         const Divider(height: 24),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text(_t('eg_jobs'), style: TextStyle(fontWeight: FontWeight.w800)),
+          child: Text(_t('eg_jobs'), style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
         for (final j in _jobs) _jobTile(j),
         if (_jobs.isEmpty)

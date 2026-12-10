@@ -243,7 +243,7 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
                             final c = shown[i];
                             final p = (c.progressPercent ?? 0).clamp(0, 100);
                             final done = p >= 100;
-                            final green = const Color(0xFF16A34A);
+                            const green = Color(0xFF16A34A);
                             return InkWell(
                               borderRadius: BorderRadius.circular(20),
                               onLongPress: () => _sheet(c),

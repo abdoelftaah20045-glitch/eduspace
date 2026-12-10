@@ -264,7 +264,7 @@ class _AdminBlockedVideosScreenState extends State<AdminBlockedVideosScreen> {
             padding: const EdgeInsets.all(12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(S.of(context).t('bv_daily'),
-                  style: TextStyle(fontWeight: FontWeight.bold)),
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),
               Text(_run == null
                   ? S.of(context).t('bv_never')
@@ -273,7 +273,7 @@ class _AdminBlockedVideosScreenState extends State<AdminBlockedVideosScreen> {
                       '${S.of(context).t('bv_counts').replaceAll('{c}', '${_run!['checked']}').replaceAll('{h}', '${_run!['hidden']}').replaceAll('{r}', '${_run!['restored']}').replaceAll('{e}', '${_run!['embed_blocked']}')}'),
               if (_run == null || DateTime.tryParse('${_run!['started_at']}') == null || DateTime.now().difference(DateTime.parse('${_run!['started_at']}')).inHours >= 25)
                 Text(S.of(context).t('bv_stale'),
-                    style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+                    style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
               if (_kicked) Text(S.of(context).t('bv_kicked')),
               Row(children: [
                 TextButton(onPressed: _runNow, child: Text(S.of(context).t('bv_run_now'))),

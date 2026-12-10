@@ -351,7 +351,7 @@ class _AdminAiQuizScreenState extends State<AdminAiQuizScreen> {
         Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Text(_t('aq_server_note'),
-              style: TextStyle(fontSize: 12)),
+              style: const TextStyle(fontSize: 12)),
         ),
     ]);
   }

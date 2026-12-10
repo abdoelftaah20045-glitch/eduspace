@@ -88,7 +88,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
           children: [
             pw.Text(s.t('receipt_title'),
                 style:
-                    pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
+                    const pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
             pw.SizedBox(height: 14),
             pw.Text('${s.t('ord_number')}: $no'),
             pw.Text('${s.t('ord_date')}: $date'),

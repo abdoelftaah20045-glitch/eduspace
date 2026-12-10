@@ -21,7 +21,7 @@ class AboutScreen extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
         children: [
           const SizedBox(height: 12),
-          Center(
+          const Center(
             child: const AppLogo(size: 84),
           ),
           const SizedBox(height: 12),

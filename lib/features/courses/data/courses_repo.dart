@@ -195,9 +195,9 @@ class CoursesRepository {
     final byKey = <String, Map<String, dynamic>>{};
     final order = <String>[];
     for (final m in rows) {
-      final k = '${m['title']}'.trim().toLowerCase() +
-          '|' +
-          '${m['instructor_name'] ?? ''}'.trim().toLowerCase();
+      final titleKey = '${m['title']}'.trim().toLowerCase();
+      final teacherKey = '${m['instructor_name'] ?? ''}'.trim().toLowerCase();
+      final k = '$titleKey|$teacherKey';
       final old = byKey[k];
       if (old == null) {
         byKey[k] = m;

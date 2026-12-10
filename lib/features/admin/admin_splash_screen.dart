@@ -153,7 +153,7 @@ class _AdminSplashScreenState extends State<AdminSplashScreen> {
         const SizedBox(height: 12),
         Text(
             S.of(context).t('spl_note'),
-            style: TextStyle(fontSize: 12)),
+            style: const TextStyle(fontSize: 12)),
       ]),
     );
   }

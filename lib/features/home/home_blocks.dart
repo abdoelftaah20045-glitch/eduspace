@@ -679,7 +679,7 @@ Map<String, dynamic>? homeSectionBlock(String id) {
 /// A block's `at` is the number of built-in sections before it (0 = top).
 List<Widget> mergeHomeBlocks(List<List<Widget>> sections) {
   final source = RemoteUi.homeBlocksSet ? RemoteUi.homeBlocks : defaultHomeBlocks;
-  final hasHero = true; // the hero carousel is always on top, banners feed into it
+  const hasHero = true; // the hero carousel is always on top, banners feed into it
   final blocks = [
     if (!source.any((b) => b['type'] == 'hero'))
       <String, dynamic>{'id': 'auto_hero', 'type': 'hero', 'at': 0},
