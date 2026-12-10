@@ -58,7 +58,7 @@ class _CourseEditScreenState extends State<CourseEditScreen> {
       text: widget.course?['prerequisites'] as String? ?? '');
   late String _level = widget.course?['level'] as String? ?? 'all_levels';
   late String _status = widget.course?['status'] as String? ?? 'draft';
-  late String _currency =
+  late final String _currency =
       widget.course?['currency'] as String? ?? 'EGP';
   late DateTime? _from = widget.course?['available_at'] != null
       ? DateTime.tryParse(widget.course!['available_at'].toString())?.toLocal()

@@ -143,7 +143,7 @@ class _RequiredProfileGate extends StatefulWidget {
 }
 
 class _RequiredProfileGateState extends State<_RequiredProfileGate> {
-  late Future<bool> _needs = _check();
+  late final Future<bool> _needs = _check();
   bool _skipped = false;
 
   Future<bool> _check() async {

@@ -362,9 +362,9 @@ class _YoutubeImportScreenState extends State<YoutubeImportScreen> {
   String _sq = '';
   final List<String> _errors = [];
   bool _loading = false;
-  bool _importing = false;
+  final bool _importing = false;
   bool _withDesc = true;
-  String _progress = '';
+  final String _progress = '';
 
   @override
   void dispose() {
