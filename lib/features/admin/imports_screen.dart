@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/l10n.dart';
 import '../../core/tenant.dart';
+import '../tenancy/data/tenancy_repo.dart';
 import 'import_job.dart';
 import 'server_import.dart';
 
@@ -20,6 +21,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
   SupabaseClient get _c => Supabase.instance.client;
   Map<String, dynamic>? _books;
   bool _booksMissing = false;
+  bool _booksDown = false;
   List<Map<String, dynamic>> _jobs = const [];
   List<Map<String, dynamic>> _plJobs = const [];
   Timer? _t;
@@ -55,10 +57,16 @@ class _ImportsScreenState extends State<ImportsScreen> {
       if (!mounted) return;
       setState(() {
         _books = r is Map ? Map<String, dynamic>.from(r) : null;
-        _booksMissing = r == null;
+        _booksMissing = r is! Map;
+        _booksDown = false;
       });
-    } catch (_) {
-      if (mounted) setState(() => _booksMissing = true);
+    } catch (e) {
+      if (!mounted) return;
+      final missing = TenancyRepository.isMissingSchema(e);
+      setState(() {
+        _booksMissing = missing;
+        _booksDown = !missing;
+      });
     }
   }
 
@@ -135,10 +143,21 @@ class _ImportsScreenState extends State<ImportsScreen> {
                   Text(S.of(context).t('im_books_title'),
                       style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                   const SizedBox(height: 8),
+                  if (_booksDown) ...[
+                    Row(children: [
+                      Icon(Icons.wifi_off_rounded, size: 16, color: scheme.error),
+                      const SizedBox(width: 6),
+                      Expanded(
+                          child: Text(S.of(context).t('generic_error'),
+                              style: TextStyle(fontSize: 12, color: scheme.error))),
+                      TextButton(onPressed: () => _poll(), child: Text(s.t('retry'))),
+                    ]),
+                    const SizedBox(height: 6),
+                  ],
                   if (_booksMissing)
                     Text(S.of(context).t('im_need_p42'))
                   else if (_books == null)
-                    const LinearProgressIndicator()
+                    _booksDown ? const SizedBox.shrink() : const LinearProgressIndicator()
                   else ...[
                     Text(S.of(context).t('im_books_count').replaceAll('{b}', '${_books!['books']}').replaceAll('{r}', '${_books!['review']}')),
                     const SizedBox(height: 8),
