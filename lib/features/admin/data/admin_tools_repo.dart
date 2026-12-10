@@ -140,7 +140,8 @@ class AdminToolsRepository {
   }
 
   static Future<void> deleteCategory(String id) async {
-    await _c.from('categories').delete().eq('id', id);
+    final done = await _c.from('categories').delete().eq('id', id).select('id');
+    if ((done as List).isEmpty) throw Exception('category not deleted');
     await log('category.delete', entity: 'category', entityId: id);
   }
 

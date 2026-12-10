@@ -305,7 +305,9 @@ class AdminRepository {
   }
 
   static Future<void> deleteSection(String id) async {
-    await _c.from('course_sections').delete().eq('id', id);
+    final done =
+        await _c.from('course_sections').delete().eq('id', id).select('id');
+    if ((done as List).isEmpty) throw Exception('section not deleted');
   }
 
   static Future<void> moveSection(String id, int newOrder) async {

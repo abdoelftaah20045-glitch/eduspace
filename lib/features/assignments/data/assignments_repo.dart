@@ -285,7 +285,8 @@ class AssignmentsRepository {
   }
 
   static Future<void> deleteAssignment(String id) async {
-    await _c.from('assignments').delete().eq('id', id);
+    final done = await _c.from('assignments').delete().eq('id', id).select('id');
+    if ((done as List).isEmpty) throw Exception('assignment not deleted');
   }
 
   /// Grade a submission and notify the student.
