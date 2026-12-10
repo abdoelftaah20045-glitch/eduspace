@@ -10,6 +10,19 @@ import 'bg_guard.dart';
 import 'l10n.dart';
 import 'recovery.dart';
 
+/// The update notes come from ci/release_notes.txt, which can carry one line
+/// per language ("[en] ...", "[ar] ..."). Pick the reader's language, fall
+/// back to English, and show the text unchanged when it has no markers.
+String localizedNotes(String notes, String lang) {
+  final tagged = <String, String>{};
+  for (final line in notes.split('\n')) {
+    final m = RegExp(r'^\s*\[(ar|en|fr|de|es)\]\s*(.+)$').firstMatch(line);
+    if (m != null) tagged[m.group(1)!] = m.group(2)!.trim();
+  }
+  if (tagged.isEmpty) return notes;
+  return tagged[lang] ?? tagged['en'] ?? tagged.values.first;
+}
+
 /// Build number baked in by CI (--dart-define=APP_BUILD=<run number>).
 /// 0 for builds made before self-update existed, so they always see the
 /// newest build as an update.
@@ -172,7 +185,8 @@ class _UpdateDialogState extends State<_UpdateDialog> {
             : '${s.t('update_body')}  (${widget.version})'),
         if (widget.notes.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text(widget.notes, style: Theme.of(context).textTheme.bodySmall),
+          Text(localizedNotes(widget.notes, s.locale.languageCode),
+              style: Theme.of(context).textTheme.bodySmall),
         ],
         if (_busy) ...[
           const SizedBox(height: 16),
@@ -333,7 +347,9 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         if (widget.notes.isNotEmpty)
-                          Text(widget.notes,
+                          Text(
+                              localizedNotes(
+                                  widget.notes, s.locale.languageCode),
                               style: Theme.of(context)
                                   .textTheme
                                   .bodyMedium

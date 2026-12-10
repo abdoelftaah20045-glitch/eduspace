@@ -1,9 +1,2 @@
-الجديد في هذا التحديث:
-• شاشة "اشتراكي" في القائمة: تعرف منها اشتراكك فاضل فيه كام يوم، وامتى ينتهي، والباقات المتاحة
-• الامتحان: الوقت بيتحسب من الساعة، فلو قفلت التطبيق ورجعت مش هتاخد وقت زيادة
-• لو دوست رجوع وأنت في نص الامتحان، التطبيق بيسألك الأول قبل ما إجاباتك تضيع
-• لو التسليم حصل فيه خطأ، بيظهرلك "إعادة المحاولة" على طول
-• المناقشات والمراجعات والملفات المحمّلة: لو التحميل فشل بتشوف رسالة وزرار "إعادة المحاولة" بدل صفحة فاضية
-• صور الامتحانات وأغلفة الكتب وصور لوحة المتصدرين بتظهر أسرع وبتبقى محفوظة على الجهاز
-• لوحة الأدمن: شاشات الامتحانات والطلاب والدعم والتسليمات بتقولك لو التحميل فشل بدل ما تبان فاضية
-• تحسينات وإصلاحات عامة
+[ar] الجديد في هذا التحديث: • شاشة "اشتراكي" في القائمة: تعرف منها اشتراكك فاضل فيه كام يوم، وامتى ينتهي، والباقات المتاحة • الامتحان: الوقت بيتحسب من الساعة، فلو قفلت التطبيق ورجعت مش هتاخد وقت زيادة • لو دوست رجوع وأنت في نص الامتحان، التطبيق بيسألك الأول قبل ما إجاباتك تضيع • لو التسليم حصل فيه خطأ، بيظهرلك "إعادة المحاولة" على طول • المناقشات والمراجعات والملفات المحمّلة: لو التحميل فشل بتشوف رسالة وزرار "إعادة المحاولة" بدل صفحة فاضية • صور الامتحانات وأغلفة الكتب وصور لوحة المتصدرين بتظهر أسرع وبتبقى محفوظة على الجهاز • لوحة الأدمن: شاشات الامتحانات والطلاب والدعم والتسليمات بتقولك لو التحميل فشل بدل ما تبان فاضية • الحفظ في إعدادات الشهادة وبيانات المدرّس بقى يقولك لو ما اتحفظش بدل ما يقول "تم" وهو ماحفظش • تسجيل الخروج بقى يمسح المؤسسة المختارة، فلو حد تاني سجّل دخول على نفس التليفون مش هيشوف شاشات فاضية • تحسينات وإصلاحات عامة
+[en] What's new: • A "My subscription" screen in the menu: days left, the end date and the available plans • Exams: the timer now runs on the wall clock, so closing the app does not buy extra time • Pressing back in the middle of an exam asks before your answers are lost • A failed submit shows Retry right away • Discussions, reviews and downloads show an error with a Retry button instead of an empty page • Exam images, book covers and leaderboard pictures load faster and stay on the device • Admin: the exams, students, support and submissions screens say when loading failed instead of looking empty • Certificate settings and instructor profiles now say when a save did not go through instead of claiming it did • Signing out clears the chosen organization, so the next account on the same phone does not open on empty screens • General fixes and improvements
