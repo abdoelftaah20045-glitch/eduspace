@@ -18,7 +18,9 @@ bool rightsOk(String lic, String? url, String source) {
   if (RegExp(r'creativecommons\.org/licenses/by(-sa)?/').hasMatch(u)) return true;
   if (u.contains('creativecommons.org/')) return false;
   if (RegExp(r'creativecommons\.org/publicdomain/(zero|mark)/').hasMatch(t) ||
-      RegExp(r'creativecommons\.org/licenses/by(-sa)?/').hasMatch(t)) return true;
+      RegExp(r'creativecommons\.org/licenses/by(-sa)?/').hasMatch(t)) {
+    return true;
+  }
   if (t.isEmpty ||
       RegExp(r'non ?-?commercial|no ?-?deriv|\bnc\b|\bnd\b|by-nc|by-nd|all rights|unknown|review|licen[cs]e per|verify|/|\bor\b').hasMatch(t)) {
     return false;

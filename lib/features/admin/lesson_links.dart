@@ -287,10 +287,12 @@ class _AdminLessonLinksScreenState extends State<AdminLessonLinksScreen> {
       }
     }
     await _loadSugg();
-    if (mounted) setState(() => _msg = S.of(context)
+    if (mounted) {
+      setState(() => _msg = S.of(context)
           .t('ll_auto_done')
           .replaceAll('{a}', '$ok')
           .replaceAll('{k}', '$kept'));
+    }
   }
 
   @override

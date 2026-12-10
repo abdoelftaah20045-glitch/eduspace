@@ -110,10 +110,12 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
       });
       CoursesRepository.fetchMembers(widget.courseId).then((m) {
         _membersCache[widget.courseId] = m;
-        if (mounted) setState(() {
-          _members = m.n;
-          _avatars = m.avatars;
-        });
+        if (mounted) {
+          setState(() {
+            _members = m.n;
+            _avatars = m.avatars;
+          });
+        }
       });
       CoursesRepository.fetchCourseLives(widget.courseId).then((r) {
         _livesCache[widget.courseId] = r;

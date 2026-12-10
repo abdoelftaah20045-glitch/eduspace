@@ -165,15 +165,15 @@ class CertificateCard extends StatelessWidget {
     final out = <Widget>[];
     // Signature (app name) and date lines.
     final showSig = RemoteUi.visible('cert.signature');
-    if (showSig) out.add(Positioned(
-      left: (690 - 150) * k,
-      top: (1210 - 215) * k,
-      width: 300 * k,
-      height: 200 * k,
-      child: Image.asset(
-          'assets/brand/sig_en.png',
-          fit: BoxFit.contain),
-    ));
+    if (showSig) {
+      out.add(Positioned(
+        left: (690 - 150) * k,
+        top: (1210 - 215) * k,
+        width: 300 * k,
+        height: 200 * k,
+        child: Image.asset('assets/brand/sig_en.png', fit: BoxFit.contain),
+      ));
+    }
     for (final x in showSig ? [690.0, 1350.0] : [1350.0]) {
       out.add(Positioned(
           left: (x - 150) * k,
@@ -189,31 +189,33 @@ class CertificateCard extends StatelessWidget {
     out.add(_t(_ar ? 'التاريخ $_date' : 'Date: $_date', 1225, 30, dark,
         family: fam, cx: 1350));
     // QR + number.
-    if (RemoteUi.visible('cert.qr')) out.add(Positioned(
-      left: 120 * k,
-      top: 1060 * k,
-      width: 240 * k,
-      height: 270 * k,
-      child: Container(
-        decoration: BoxDecoration(
-            color: Colors.white, borderRadius: BorderRadius.circular(16 * k)),
-        child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.all(14 * k),
-            child: SizedBox(
-              width: 212 * k,
-              height: 212 * k,
-              child: CustomPaint(painter: _QrPainter(verifyUrl)),
+    if (RemoteUi.visible('cert.qr')) {
+      out.add(Positioned(
+        left: 120 * k,
+        top: 1060 * k,
+        width: 240 * k,
+        height: 270 * k,
+        child: Container(
+          decoration: BoxDecoration(
+              color: Colors.white, borderRadius: BorderRadius.circular(16 * k)),
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.all(14 * k),
+              child: SizedBox(
+                width: 212 * k,
+                height: 212 * k,
+                child: CustomPaint(painter: _QrPainter(verifyUrl)),
+              ),
             ),
-          ),
-          Text(cert.certificateNumber,
-              style: const TextStyle(
-                  fontSize: 22 * k,
-                  fontWeight: FontWeight.bold,
-                  color: _navy)),
-        ]),
-      ),
-    ));
+            Text(cert.certificateNumber,
+                style: const TextStyle(
+                    fontSize: 22 * k,
+                    fontWeight: FontWeight.bold,
+                    color: _navy)),
+          ]),
+        ),
+      ));
+    }
     if (decorated) {
       out.add(Positioned.fill(child: CustomPaint(painter: _MedalPainter())));
       out.add(Positioned(

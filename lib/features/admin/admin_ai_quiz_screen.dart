@@ -309,10 +309,12 @@ class _AdminAiQuizScreenState extends State<AdminAiQuizScreen> {
     } catch (e) {
       out = _t('aq_diag_fail', {'e': '$e'});
     }
-    if (mounted) setState(() {
-      _diagBusy = false;
-      _diagText = out;
-    });
+    if (mounted) {
+      setState(() {
+        _diagBusy = false;
+        _diagText = out;
+      });
+    }
   }
 
   Widget _topAction() {
