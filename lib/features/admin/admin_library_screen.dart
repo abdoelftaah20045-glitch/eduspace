@@ -263,8 +263,12 @@ class _LibrarySheetState extends State<_LibrarySheet> {
   }
 
   Future<void> _loadFolders() async {
-    final f = await LibraryRepository.fetchFolders();
-    if (mounted) setState(() => _folders = f);
+    try {
+      final f = await LibraryRepository.fetchFolders();
+      if (mounted) setState(() => _folders = f);
+    } catch (_) {
+      // The folder picker just stays empty; the upload reports its own error.
+    }
   }
 
   Future<void> _newFolder() async {

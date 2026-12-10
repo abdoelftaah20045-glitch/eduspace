@@ -340,6 +340,7 @@ class _PlanDialogState extends State<_PlanDialog> {
   Map<String, dynamic>? _usage;
   String? _selected;
   bool _loaded = false;
+  bool _loadFailed = false;
   bool _saving = false;
 
   @override
@@ -350,15 +351,21 @@ class _PlanDialogState extends State<_PlanDialog> {
 
   Future<void> _load() async {
     final id = widget.tenant['id'] as String;
-    final plans = await TenancyRepository.fetchPlans();
-    final usage = await TenancyRepository.fetchUsage(id);
-    if (!mounted) return;
-    setState(() {
-      _plans = plans;
-      _usage = usage;
-      _selected = widget.tenant['plan_id'] as String?;
-      _loaded = true;
-    });
+    try {
+      final plans = await TenancyRepository.fetchPlans();
+      final usage = await TenancyRepository.fetchUsage(id);
+      if (!mounted) return;
+      setState(() {
+        _plans = plans;
+        _usage = usage;
+        _selected = widget.tenant['plan_id'] as String?;
+      });
+    } catch (_) {
+      // Say the plans could not be read rather than spinning for ever.
+      if (mounted) setState(() => _loadFailed = true);
+    } finally {
+      if (mounted) setState(() => _loaded = true);
+    }
   }
 
   Future<void> _save() async {
@@ -384,7 +391,11 @@ class _PlanDialogState extends State<_PlanDialog> {
       content: !_loaded
           ? const SizedBox(
               height: 80, child: Center(child: CircularProgressIndicator()))
-          : Column(
+          : _loadFailed
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Text(s.t('generic_error')))
+              : Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -421,7 +432,7 @@ class _PlanDialogState extends State<_PlanDialog> {
             onPressed: _saving ? null : () => Navigator.of(context).pop(false),
             child: Text(s.t('cancel'))),
         FilledButton(
-            onPressed: _saving || !_loaded ? null : _save,
+            onPressed: _saving || !_loaded || _loadFailed ? null : _save,
             child: Text(s.t('save'))),
       ],
     );

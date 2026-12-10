@@ -27,16 +27,21 @@ class _AdminFactsScreenState extends State<AdminFactsScreen> {
   }
 
   Future<void> _load() async {
-    final raw = await TenantSettingsCache.value(DailyFacts.key);
-    final r = await DailyFacts.load();
-    if (!mounted) return;
-    setState(() {
-      _items = [...r.items];
-      // A list that was never saved yet starts switched on, so the first fact
-      // an admin adds is visible without a second tap.
-      _visible = raw is Map ? raw['visible'] != false : true;
-      _loading = false;
-    });
+    try {
+      final raw = await TenantSettingsCache.value(DailyFacts.key);
+      final r = await DailyFacts.load();
+      if (!mounted) return;
+      setState(() {
+        _items = [...r.items];
+        // A list that was never saved yet starts switched on, so the first fact
+        // an admin adds is visible without a second tap.
+        _visible = raw is Map ? raw['visible'] != false : true;
+      });
+    } catch (_) {
+      // Show an empty, usable list instead of a spinner that never stops.
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   Future<void> _persist() async {

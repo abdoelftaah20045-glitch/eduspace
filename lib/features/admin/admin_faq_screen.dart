@@ -30,12 +30,23 @@ class _AdminFaqScreenState extends State<AdminFaqScreen> {
     });
   }
 
-  Future<void> _persist() async {
+  /// Saves the help-center list. Returns false when the write did not go
+  /// through, so the caller never reports a save that did not happen.
+  Future<bool> _persist() async {
     RemoteUi.faq = _items;
     RemoteUi.version.value++;
     try {
       await AdminToolsRepository.saveSetting('ui_faq', {'items': _items});
-    } catch (_) {}
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _saveFailed() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(S.of(context).t('generic_error'))));
   }
 
   String _first(dynamic m) {
@@ -106,7 +117,7 @@ class _AdminFaqScreenState extends State<AdminFaqScreen> {
         _items[index] = item;
       }
     });
-    await _persist();
+    if (!await _persist()) _saveFailed();
   }
 
   Future<void> _loadDefaults() async {
@@ -120,11 +131,10 @@ class _AdminFaqScreenState extends State<AdminFaqScreen> {
           }
       ];
     });
-    await _persist();
-    if (mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(s.t('saved'))));
-    }
+    final ok = await _persist();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(s.t(ok ? 'saved' : 'generic_error'))));
   }
 
   @override
@@ -158,7 +168,7 @@ class _AdminFaqScreenState extends State<AdminFaqScreen> {
                         icon: const Icon(Icons.delete_outline),
                         onPressed: () async {
                           setState(() => _items.removeAt(i));
-                          await _persist();
+                          if (!await _persist()) _saveFailed();
                         },
                       ),
                     ),

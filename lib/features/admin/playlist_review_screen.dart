@@ -113,19 +113,26 @@ class _PlaylistReviewScreenState extends State<PlaylistReviewScreen> {
 
   Future<void> _load() async {
     final urls = [for (final r in _rows) r.url];
-    for (var i = 0; i < urls.length; i += 30) {
-      final chunk = urls.sublist(i, i + 30 > urls.length ? urls.length : i + 30);
-      final res = await ServerPlaylist.preview(chunk);
-      if (res == null) {
-        _noPreview = true;
-        break;
+    try {
+      for (var i = 0; i < urls.length; i += 30) {
+        final chunk =
+            urls.sublist(i, i + 30 > urls.length ? urls.length : i + 30);
+        final res = await ServerPlaylist.preview(chunk);
+        if (res == null) {
+          _noPreview = true;
+          break;
+        }
+        for (final m in res) {
+          _info['${m['url']}'] = m;
+        }
+        if (mounted) setState(() {});
       }
-      for (final m in res) {
-        _info['${m['url']}'] = m;
-      }
-      if (mounted) setState(() {});
+    } catch (_) {
+      // A failed preview used to leave the progress bar running for good.
+      _noPreview = true;
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
-    if (mounted) setState(() => _loading = false);
   }
 
   String _autoSource(ImportRow r) {
