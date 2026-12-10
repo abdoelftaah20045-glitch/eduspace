@@ -3,7 +3,6 @@ import '../../core/maintenance.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/pressable.dart';
 import 'package:intl/intl.dart';
 
@@ -348,14 +347,7 @@ class _LiveDetailScreenState extends State<LiveDetailScreen> {
             FilledButton.icon(
               onPressed: l.canJoinNow
                   ? () {
-                      final uid = Supabase.instance.client.auth.currentUser?.id;
-                      if (uid != null) {
-                        Supabase.instance.client
-                            .from('live_attendance')
-                            .upsert({'live_id': l.id, 'user_id': uid},
-                                onConflict: 'live_id,user_id')
-                            .then((_) {}, onError: (_) {});
-                      }
+                      LivesRepository.reserve(l.id).catchError((_) {});
                       Navigator.of(context).push(MaterialPageRoute(
                           builder: (_) => LiveRoomScreen(session: l)));
                     }

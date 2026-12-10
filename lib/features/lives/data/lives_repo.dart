@@ -113,12 +113,22 @@ class LivesRepository {
     }
   }
 
+  /// Marks this student as attending [liveId]. The table lets a student insert
+  /// their own row but has no update policy, so this must not be an upsert: the
+  /// second call would hit the primary key and be refused. A duplicate key here
+  /// means the row is already there, which is exactly what we wanted.
   static Future<void> reserve(String liveId) async {
     final uid = _c.auth.currentUser?.id;
     if (uid == null) return;
-    await _c
-        .from('live_attendance')
-        .upsert({'live_id': liveId, 'user_id': uid}, onConflict: 'live_id,user_id');
+    try {
+      await _c
+          .from('live_attendance')
+          .insert({'live_id': liveId, 'user_id': uid});
+    } catch (e) {
+      final m = '$e';
+      if (m.contains('23505') || m.toLowerCase().contains('duplicate key')) return;
+      rethrow;
+    }
   }
 
   /// Admin: every session, newest first.
