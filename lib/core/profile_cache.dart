@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'disk_cache.dart';
+import 'scoped_cache.dart';
 
 /// The signed-in user's own profile row, fetched once and shared by the
 /// auth gate, Home header and Profile page (kept 2 minutes, dropped after
@@ -21,8 +22,25 @@ class ProfileCache {
   }
 
   /// The last profile row known, without waiting for anything: the header and
-  /// the profile page use it on a cold start.
-  static Map<String, dynamic>? get cached => _row;
+  /// the profile page use it on a cold start. Only for the account that loaded
+  /// it: after a sign-out on a shared phone the next person must not see the
+  /// previous profile (name, photo, phone) in the header.
+  static Map<String, dynamic>? get cached {
+    _hook();
+    final uid = Supabase.instance.client.auth.currentUser?.id;
+    if (uid == null || _uid != uid) return null;
+    return _row;
+  }
+
+  static bool _hooked = false;
+
+  /// Drops the row on sign-out and when the user changes, the same way the
+  /// list caches do.
+  static void _hook() {
+    if (_hooked) return;
+    _hooked = true;
+    ScopedCache.onClear(clear);
+  }
 
   /// Fills the memory cache from the copy saved on the device, so the name and
   /// avatar are on screen before the network answers.
