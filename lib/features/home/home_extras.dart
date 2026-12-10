@@ -372,30 +372,32 @@ class HomeVideos extends StatefulWidget {
           }
         } catch (_) {}
       }
-      if (r.length < 6) try {
-        // Many different courses: pick random published courses first, then a
-        // few lessons from each, so the pool is never one course's videos.
-        final cr = await CoursesRepository.fetchCourses(limit: 150);
-        final ids = [for (final c in cr) c.id]..shuffle(math.Random());
-        final pick = ids.take(90).toList();
-        if (pick.isNotEmpty) {
-          final lr = await db
-              .from('lessons')
-              .select('id,title,course_id,media_url,courses(title)')
-              .inFilter('course_id', pick)
-              .not('media_url', 'is', null)
-              .limit(1500);
-          final per = <String, int>{};
-          final all = List<Map<String, dynamic>>.from(lr as List)..shuffle(math.Random());
-          for (final x in all) {
-            if (yt('${x['media_url']}') == null) continue;
-            final k = '${x['course_id']}';
-            if ((per[k] ?? 0) >= 3) continue;
-            per[k] = (per[k] ?? 0) + 1;
-            r.add(x);
+      if (r.length < 6) {
+        try {
+          // Many different courses: pick random published courses first, then a
+          // few lessons from each, so the pool is never one course's videos.
+          final cr = await CoursesRepository.fetchCourses(limit: 150);
+          final ids = [for (final c in cr) c.id]..shuffle(math.Random());
+          final pick = ids.take(90).toList();
+          if (pick.isNotEmpty) {
+            final lr = await db
+                .from('lessons')
+                .select('id,title,course_id,media_url,courses(title)')
+                .inFilter('course_id', pick)
+                .not('media_url', 'is', null)
+                .limit(1500);
+            final per = <String, int>{};
+            final all = List<Map<String, dynamic>>.from(lr as List)..shuffle(math.Random());
+            for (final x in all) {
+              if (yt('${x['media_url']}') == null) continue;
+              final k = '${x['course_id']}';
+              if ((per[k] ?? 0) >= 3) continue;
+              per[k] = (per[k] ?? 0) + 1;
+              r.add(x);
+            }
           }
-        }
-      } catch (_) {}
+        } catch (_) {}
+      }
       if (r.length < 6) {
         try {
           r = await slice(math.Random().nextInt(1500));

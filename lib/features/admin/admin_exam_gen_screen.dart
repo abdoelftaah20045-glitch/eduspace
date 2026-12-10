@@ -230,8 +230,8 @@ class _AdminExamGenScreenState extends State<AdminExamGenScreen> {
               decoration: InputDecoration(labelText: _t('eg_language')),
               items: [
                 DropdownMenuItem(value: 'auto', child: Text(_t('eg_lang_auto'))),
-                const DropdownMenuItem(value: 'ar', child: const Text('عربي')),
-                const DropdownMenuItem(value: 'en', child: const Text('English')),
+                const DropdownMenuItem(value: 'ar', child: Text('عربي')),
+                const DropdownMenuItem(value: 'en', child: Text('English')),
               ],
               onChanged: (v) => setState(() => _lang = v ?? 'auto'),
             ),

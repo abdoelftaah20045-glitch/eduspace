@@ -22,7 +22,7 @@ class AboutScreen extends StatelessWidget {
         children: [
           const SizedBox(height: 12),
           const Center(
-            child: const AppLogo(size: 84),
+            child: AppLogo(size: 84),
           ),
           const SizedBox(height: 12),
           Center(
