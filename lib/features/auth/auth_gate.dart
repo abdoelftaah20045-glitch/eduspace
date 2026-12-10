@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/l10n.dart';
 import '../../core/profile_required.dart';
 import '../../core/recovery.dart';
+import '../../core/tenant.dart';
 import '../profile/edit_profile_screen.dart';
 import '../home/home_shell.dart';
 import 'account_status_screen.dart';
@@ -28,7 +29,14 @@ class AuthGate extends StatelessWidget {
           stream: Supabase.instance.client.auth.onAuthStateChange,
           builder: (context, snapshot) {
             final session = Supabase.instance.client.auth.currentSession;
-            if (session == null) return const _UnauthenticatedFlow();
+            if (session == null) {
+              // A sign-out must not leave the organization behind for the next
+              // account on this phone (see TenantContext.reset).
+              if (snapshot.data?.event == AuthChangeEvent.signedOut) {
+                TenantContext.instance.reset();
+              }
+              return const _UnauthenticatedFlow();
+            }
             return const _ProfileStatusLoader();
           },
         );

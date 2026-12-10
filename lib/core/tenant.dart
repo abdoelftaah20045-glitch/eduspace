@@ -33,4 +33,18 @@ class TenantContext {
 
   /// Current tenant id for query filters (short accessor for repos).
   static String get id => instance.currentId.value;
+
+  /// Drops the stored organization and goes back to the default one. A
+  /// sign-out has to do this: on a shared phone the next person would
+  /// otherwise keep filtering every list on the last person's organization
+  /// and see empty screens everywhere.
+  Future<void> reset() async {
+    currentId.value = defaultTenantId;
+    currentName.value = defaultTenantName;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('tenant_id');
+      await prefs.remove('tenant_name');
+    } catch (_) {}
+  }
 }
