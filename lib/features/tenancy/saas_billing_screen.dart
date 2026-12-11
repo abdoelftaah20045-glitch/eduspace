@@ -182,10 +182,13 @@ class _SaasBillingScreenState extends State<SaasBillingScreen> {
 
   Future<void> _setStatus(String id, String status) async {
     try {
-      await _c.from('saas_invoices').update({
+      // Read the row back: an update that matches nothing returns success, and
+      // the reload would then show the old status as if the change had stuck.
+      final done = await _c.from('saas_invoices').update({
         'status': status,
         'paid_at': status == 'paid' ? DateTime.now().toUtc().toIso8601String() : null,
-      }).eq('id', id);
+      }).eq('id', id).select('id');
+      if ((done as List).isEmpty) throw Exception('invoice not updated');
       await _load();
     } catch (_) {
       if (mounted) _err();
