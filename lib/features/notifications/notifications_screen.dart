@@ -250,13 +250,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           if (hasUnread)
             TextButton(
               onPressed: () async {
+                // Read before the await: after it the build context is only
+                // usable behind a guard the analyzer cannot see through here.
+                final messenger = ScaffoldMessenger.maybeOf(context);
+                final failed = S.of(context).t('generic_error');
                 try {
                   await NotificationsRepository.markAllRead();
                 } catch (_) {
-                  if (mounted) {
-                    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                        SnackBar(content: Text(S.of(context).t('generic_error'))));
-                  }
+                  messenger?.showSnackBar(SnackBar(content: Text(failed)));
                 }
                 await _load();
               },
