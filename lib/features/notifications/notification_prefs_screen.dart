@@ -15,6 +15,7 @@ class NotificationPrefsScreen extends StatefulWidget {
 class _NotificationPrefsScreenState extends State<NotificationPrefsScreen> {
   Map<String, bool>? _prefs;
   bool _saving = false;
+  bool _failed = false;
 
   static const _categories = [
     'announcements',
@@ -27,9 +28,20 @@ class _NotificationPrefsScreenState extends State<NotificationPrefsScreen> {
   @override
   void initState() {
     super.initState();
-    NotificationsRepository.fetchPrefs().then((p) {
-      if (mounted) setState(() => _prefs = p);
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _failed = false;
+      _prefs = null;
     });
+    try {
+      final p = await NotificationsRepository.fetchPrefs();
+      if (mounted) setState(() => _prefs = p);
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
   }
 
   Future<void> _save() async {
@@ -58,7 +70,19 @@ class _NotificationPrefsScreenState extends State<NotificationPrefsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(s.t('notification_prefs'))),
       body: prefs == null
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(
+              child: _failed
+                  ? Column(mainAxisSize: MainAxisSize.min, children: [
+                      Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(s.t('generic_error'),
+                            textAlign: TextAlign.center),
+                      ),
+                      FilledButton.tonal(
+                          onPressed: _load, child: Text(s.t('retry'))),
+                    ])
+                  : const CircularProgressIndicator(),
+            )
           : ListView(
               children: [
                 ..._categories.map((c) => SwitchListTile(

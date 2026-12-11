@@ -1,6 +1,8 @@
 import '../../../core/html_text.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../tenancy/data/tenancy_repo.dart';
+
 import '../../../core/disk_cache.dart';
 
 import '../../../core/tenant.dart';
@@ -164,8 +166,13 @@ class NotificationsRepository {
         for (final k in defaults.keys)
           k: (row[k] as bool?) ?? true,
       };
-    } catch (_) {
-      return defaults;
+    } catch (e) {
+      // A failed read must not come back as "everything on": the screen would
+      // show those as the saved values, and the next save would write them over
+      // the person's real choices. A table that is not there yet is the one
+      // case where the defaults are the honest answer.
+      if (TenancyRepository.isMissingSchema(e)) return defaults;
+      rethrow;
     }
   }
 
