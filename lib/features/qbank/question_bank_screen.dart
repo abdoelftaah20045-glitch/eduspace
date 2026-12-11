@@ -36,6 +36,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
   Map<String, _Q> _qs = {};
   Map<String, String> _banks = {};
   bool _loading = true;
+  bool _loadFailed = false;
   bool _marksMissing = false;
   String _tab = 'all';
 
@@ -90,7 +91,11 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
         } catch (_) {}
       }
       _qs = qs;
-    } catch (_) {}
+    } catch (_) {
+      // A failed read used to look like "no questions answered yet"; the screen
+      // now says the load failed and offers a retry.
+      _loadFailed = true;
+    }
     if (mounted) setState(() => _loading = false);
   }
 
@@ -196,7 +201,31 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                       style: theme.textTheme.bodySmall),
                 ),
               Expanded(
-                child: all.isEmpty
+                child: _loadFailed
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(s.t('generic_error'),
+                                  textAlign: TextAlign.center),
+                              const SizedBox(height: 12),
+                              FilledButton(
+                                onPressed: () {
+                                  setState(() {
+                                    _loading = true;
+                                    _loadFailed = false;
+                                  });
+                                  _load();
+                                },
+                                child: Text(s.t('retry')),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : all.isEmpty
                     ? Center(
                         child: Padding(
                           padding: const EdgeInsets.all(32),
