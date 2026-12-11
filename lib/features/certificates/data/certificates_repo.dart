@@ -9,6 +9,8 @@ import '../../../core/tenant.dart';
 
 import '../../courses/data/courses_repo.dart';
 
+import '../../tenancy/data/tenancy_repo.dart';
+
 class Certificate {
   Certificate({
     required this.id,
@@ -137,8 +139,11 @@ class CertificatesRepository {
     if (existing.length >= 2) return Certificate.fromMap(existing.first);
     if (details.percent < 100) return null;
     // Preferred path: the server checks the course rules (completion, exam
-    // grade, on/off) and issues. Falls back to a direct insert when the
-    // certificate SQL (part 13) has not been run yet.
+    // grade, on/off) and issues. Falls back to a direct insert only when the
+    // certificate SQL (part 13) has not been run yet: that same file drops the
+    // insert policy, so a deployment without the function is the only one where
+    // the insert below is even allowed. Any other failure means the server
+    // rules could not be checked, and nothing is written.
     try {
       final r = await _c.rpc('issue_certificate',
           params: {'p_course': details.course.id});
@@ -147,7 +152,12 @@ class CertificatesRepository {
             ? null
             : Certificate.fromMap(Map<String, dynamic>.from(r.first as Map));
       }
-    } catch (_) {}
+      return existing.isEmpty ? null : Certificate.fromMap(existing.first);
+    } catch (e) {
+      if (!TenancyRepository.isMissingSchema(e)) {
+        return existing.isEmpty ? null : Certificate.fromMap(existing.first);
+      }
+    }
     final metaName = (user.userMetadata?['full_name'] as String?)?.trim();
     final studentName = (metaName == null || metaName.isEmpty)
         ? (user.email ?? 'Student')
