@@ -25,6 +25,7 @@ class _CertificateSettingsScreenState extends State<CertificateSettingsScreen> {
   List<Map<String, dynamic>> _courses = [];
   String? _courseId; // null = all courses
   bool _loading = true;
+  bool _loadFailed = false;
   bool _enabled = true;
   String _template = '';
   String _color = 'dark';
@@ -52,7 +53,10 @@ class _CertificateSettingsScreenState extends State<CertificateSettingsScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _loadFailed = false;
+    });
     try {
       var q = _c
           .from('certificate_settings')
@@ -68,7 +72,12 @@ class _CertificateSettingsScreenState extends State<CertificateSettingsScreen> {
       _color = (r?['text_color'] ?? 'dark').toString();
       _position = (r?['text_position'] ?? 'center').toString();
       _minExam.text = '${r?['min_exam_percent'] ?? 0}';
-    } catch (_) {}
+    } catch (_) {
+      // Showing the defaults here would look exactly like a saved setting of
+      // "enabled, no template, min 0", and the next save would write them over
+      // whatever is really stored.
+      _loadFailed = true;
+    }
     await _loadOrgLogo();
     if (mounted) setState(() => _loading = false);
   }
@@ -226,6 +235,16 @@ class _CertificateSettingsScreenState extends State<CertificateSettingsScreen> {
             const Padding(
                 padding: EdgeInsets.all(24),
                 child: Center(child: CircularProgressIndicator()))
+          else if (_loadFailed)
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(children: [
+                Text(s.t('generic_error'), textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                FilledButton.tonal(
+                    onPressed: _load, child: Text(s.t('retry'))),
+              ]),
+            )
           else ...[
             SwitchListTile(
               value: _enabled,
