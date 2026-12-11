@@ -30,6 +30,7 @@ class _ExamReviewScreenState extends State<ExamReviewScreen> {
   }
 
   Future<void> _load() async {
+    if (_failed) setState(() => _failed = false);
     try {
       final data = await ExamsRepository.fetchReview(widget.exam);
       if (!mounted) return;
@@ -78,7 +79,16 @@ class _ExamReviewScreenState extends State<ExamReviewScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(s.t('review_answers'))),
       body: _failed
-          ? Center(child: Text(s.t('generic_error')))
+          ? Center(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(s.t('generic_error'), textAlign: TextAlign.center),
+                ),
+                FilledButton.tonal(
+                    onPressed: _load, child: Text(s.t('retry'))),
+              ]),
+            )
           : questions == null
               ? const Center(child: CircularProgressIndicator())
               : ListView.builder(
