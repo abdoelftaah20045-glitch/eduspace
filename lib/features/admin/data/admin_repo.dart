@@ -354,7 +354,11 @@ class AdminRepository {
   }
 
   static Future<void> deleteLesson(String id) async {
-    await _c.from('lessons').delete().eq('id', id);
+    // A delete that matches no row (already gone, or refused by a policy)
+    // returns success, so the row is read back: the caller reports a deletion
+    // that happened instead of one that did not.
+    final done = await _c.from('lessons').delete().eq('id', id).select('id');
+    if ((done as List).isEmpty) throw Exception('lesson not deleted');
   }
 
   static Future<void> moveLesson(String id, int newOrder) async {

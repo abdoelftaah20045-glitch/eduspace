@@ -269,7 +269,15 @@ class _SectionCard extends StatelessWidget {
                       ),
                     );
                     if (ok != true) return;
-                    await AdminRepository.deleteLesson(l['id'] as String);
+                    try {
+                      await AdminRepository.deleteLesson(l['id'] as String);
+                    } catch (_) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                            SnackBar(content: Text(s.t('generic_error'))));
+                      }
+                      return;
+                    }
                     onChanged();
                   },
                 ),
