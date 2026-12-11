@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/l10n.dart';
 import '../../core/tenant.dart';
+import '../tenancy/data/tenancy_repo.dart';
 
 /// Short written assignment under a lesson. The clock starts when the student
 /// taps "start"; the deadline length comes from the admin (lesson, course or
@@ -28,6 +29,7 @@ class _LessonAssignmentCardState extends State<LessonAssignmentCard> {
   DateTime? _started;
   bool _allowLate = false;
   bool _busy = false;
+  bool _failed = false;
   List<TextEditingController> _ctrls = [];
   Timer? _tick;
 
@@ -87,7 +89,14 @@ class _LessonAssignmentCardState extends State<LessonAssignmentCard> {
         _ctrls = [for (final _ in _questions) TextEditingController()];
       });
       if (started != null) await _window();
-    } catch (_) {}
+    } catch (e) {
+      // A missing table means the feature is not set up yet, and the card stays
+      // hidden as documented. Anything else (no network) must not hide an
+      // assignment the student may owe: say it could not be loaded.
+      if (!TenancyRepository.isMissingSchema(e) && mounted) {
+        setState(() => _failed = true);
+      }
+    }
   }
 
   /// Starts the clock (first call) or reads it back.
@@ -171,6 +180,22 @@ class _LessonAssignmentCardState extends State<LessonAssignmentCard> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final a = _a;
+    if (a == null && _failed) {
+      return Card(
+        margin: const EdgeInsets.only(top: 8),
+        child: ListTile(
+          leading: const Icon(Icons.wifi_off_rounded),
+          title: Text(s.t('generic_error')),
+          trailing: TextButton(
+            onPressed: () {
+              setState(() => _failed = false);
+              _load();
+            },
+            child: Text(s.t('retry')),
+          ),
+        ),
+      );
+    }
     if (a == null) return const SizedBox.shrink();
     if (widget.locked) {
       return Card(
