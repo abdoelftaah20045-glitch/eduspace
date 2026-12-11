@@ -390,9 +390,14 @@ class _ProfileAvatarState extends State<_ProfileAvatar> {
       final base = client.storage.from('avatars').getPublicUrl(path);
       final url =
           '$base?v=${DateTime.now().millisecondsSinceEpoch}';
-      await client
+      final saved = await client
           .from('profiles')
-          .update({'avatar_url': url}).eq('id', uid);
+          .update({'avatar_url': url}).eq('id', uid).select('id');
+      // A refused update (a suspended account, for one) used to still say the
+      // photo was updated, and the old picture came back on the next load.
+      if ((saved as List).isEmpty) {
+        throw Exception('avatar not saved');
+      }
       ProfileCache.clear();
       if (mounted) {
         setState(() => _url = url);
