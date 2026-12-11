@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import 'l10n.dart';
@@ -307,11 +306,19 @@ class _InAppWebPlayerState extends State<InAppWebPlayer> {
                           style: const TextStyle(
                               color: Colors.white, fontSize: 14)),
                       const SizedBox(height: 16),
+                      // The spec is explicit: nothing opens outside the app, and
+                      // there is no "watch on YouTube" button. A dead video gets
+                      // a retry inside the player instead of a way out of it.
                       FilledButton.icon(
-                        onPressed: () => launchUrl(Uri.parse(widget.url),
-                            mode: LaunchMode.externalApplication),
-                        icon: const Icon(Icons.open_in_new),
-                        label: Text(S.of(context).t('watch_on_youtube')),
+                        onPressed: () {
+                          setState(() {
+                            _dead = false;
+                            _loading = true;
+                          });
+                          _c.reload();
+                        },
+                        icon: const Icon(Icons.refresh),
+                        label: Text(S.of(context).t('retry')),
                       ),
                     ],
                   ),
