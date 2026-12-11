@@ -17,6 +17,7 @@ class CoursesStrip extends StatefulWidget {
 
 class _CoursesStripState extends State<CoursesStrip> {
   List<Course>? _items;
+  bool _failed = false;
 
   @override
   void initState() {
@@ -32,7 +33,10 @@ class _CoursesStripState extends State<CoursesStrip> {
       if (mounted) setState(() => _items = c);
     }).catchError((_) {
       if (mounted && (_items == null || _items!.isEmpty)) {
-        setState(() => _items = const []);
+        setState(() {
+          _items = const [];
+          _failed = true;
+        });
       }
     });
   }
@@ -42,6 +46,11 @@ class _CoursesStripState extends State<CoursesStrip> {
     final s = S.of(context);
     final scheme = Theme.of(context).colorScheme;
     final items = _items;
+    // A failed load is not "no courses": hide the strip instead of telling a
+    // student they are not enrolled in anything.
+    if (_failed && (items == null || items.isEmpty)) {
+      return const SizedBox.shrink();
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
