@@ -368,6 +368,14 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                               style: const TextStyle(
                                   color: Colors.red, fontSize: 12)),
                         ],
+                        // The card is the variant a non-forced update uses, and
+                        // it installs the APK just like the dialog does: without
+                        // this line the person is never told to close and reopen.
+                        if (_installed) ...[
+                          const SizedBox(height: 12),
+                          Text(s.t('update_close_twice'),
+                              style: Theme.of(context).textTheme.bodySmall),
+                        ],
                       ],
                     ),
                   ),
