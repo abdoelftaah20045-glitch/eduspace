@@ -121,7 +121,15 @@ class NotificationsRepository {
   }
 
   static Future<void> markRead(String id) async {
-    await _c.from('notifications').update({'is_read': true}).eq('id', id);
+    // A refused or stale update matches no row and still reports success, so the
+    // row is read back: the screen would otherwise reload and show the unread
+    // dot again with no reason given.
+    final done = await _c
+        .from('notifications')
+        .update({'is_read': true})
+        .eq('id', id)
+        .select('id');
+    if ((done as List).isEmpty) throw Exception('notification not marked read');
   }
 
   static Future<void> markAllRead() async {

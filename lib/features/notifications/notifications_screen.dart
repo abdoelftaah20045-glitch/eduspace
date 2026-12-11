@@ -189,7 +189,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               ),
         onTap: () async {
           if (!n.isRead) {
-            await NotificationsRepository.markRead(n.id);
+            try {
+              await NotificationsRepository.markRead(n.id);
+            } catch (_) {
+              // The dot stays, so say why it did not clear instead of leaving a
+              // tap that appears to do nothing.
+              if (mounted) {
+                ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                    SnackBar(content: Text(S.of(context).t('generic_error'))));
+              }
+            }
+            if (!mounted) return;
             _load();
           }
           if (!mounted) return;
@@ -240,7 +250,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           if (hasUnread)
             TextButton(
               onPressed: () async {
-                await NotificationsRepository.markAllRead();
+                try {
+                  await NotificationsRepository.markAllRead();
+                } catch (_) {
+                  if (mounted) {
+                    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                        SnackBar(content: Text(S.of(context).t('generic_error'))));
+                  }
+                }
                 await _load();
               },
               child: Text(s.t('mark_all_read')),
