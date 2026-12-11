@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../core/admin_search.dart';
 import '../../core/l10n.dart';
+import '../../core/search_norm.dart';
 import '../exams/data/exam_models.dart';
 import 'data/admin_exams_repo.dart';
 import 'question_edit_screen.dart';
@@ -21,6 +23,7 @@ class ExamQuestionsScreen extends StatefulWidget {
 
 class _ExamQuestionsScreenState extends State<ExamQuestionsScreen> {
   List<ExamQuestion>? _questions;
+  String _q = '';
 
   @override
   void initState() {
@@ -92,16 +95,27 @@ class _ExamQuestionsScreenState extends State<ExamQuestionsScreen> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final qs = _questions;
+    // A search box over the questions of a long exam. The number on each card
+    // stays the question's place in the exam, not its place in the filter.
+    final shown = qs == null
+        ? const <int>[]
+        : [
+            for (var i = 0; i < qs.length; i++)
+              if (matchesSearch(_q, [qs[i].body, s.t('type_${qs[i].type}')])) i
+          ];
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.examTitle,
             maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
-      body: RefreshIndicator(
+      body: qs == null
+          ? const Center(child: CircularProgressIndicator())
+          : Column(children: [
+              AdminSearchField(onChanged: (v) => setState(() => _q = v)),
+              Expanded(
+                child: RefreshIndicator(
         onRefresh: _load,
-        child: qs == null
-            ? const Center(child: CircularProgressIndicator())
-            : ListView(
+        child: ListView(
                 padding: const EdgeInsets.fromLTRB(4, 16, 4, 32),
                 children: [
                   Row(
@@ -134,18 +148,20 @@ class _ExamQuestionsScreenState extends State<ExamQuestionsScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    '${s.t('questions_count')}: ${qs.length}',
+                    '${s.t('questions_count')}: ${_q.trim().isEmpty ? qs.length : '${shown.length} / ${qs.length}'}',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
-                  if (qs.isEmpty)
+                  if (shown.isEmpty)
                     Card(
                       child: Padding(
                         padding: const EdgeInsets.all(16),
-                        child: Text(s.t('empty_questions')),
+                        child: Text(_q.trim().isEmpty
+                            ? s.t('empty_questions')
+                            : s.t('lib_no_results')),
                       ),
                     ),
-                  ...List.generate(qs.length, (i) {
+                  ...shown.map((i) {
                     final q = qs[i];
                     return Card(
                       clipBehavior: Clip.antiAlias,
@@ -176,7 +192,9 @@ class _ExamQuestionsScreenState extends State<ExamQuestionsScreen> {
                   }),
                 ],
               ),
-      ),
+                ),
+              ),
+            ]),
     );
   }
 }
