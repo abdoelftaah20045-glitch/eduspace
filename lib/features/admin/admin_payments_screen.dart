@@ -23,11 +23,12 @@ class AdminPaymentsScreen extends StatefulWidget {
 }
 
 class _AdminPaymentsScreenState extends State<AdminPaymentsScreen> {
-  /// Coupons are the platform owner's (part94), so the tab is not offered to
-  /// an organization's admin. It starts visible and disappears only when the
-  /// server says this account is not the owner, so a database without part94
-  /// keeps the screen exactly as it is today.
-  bool _owner = true;
+  /// Coupons are the platform owner's (0093), so the tab is not offered to an
+  /// organization's admin. It starts closed and appears only once the server
+  /// says this account is the owner: showing it first meant every admin saw a
+  /// tab of the owner's coupons until the check came back, and kept it for
+  /// good when the check failed.
+  bool _owner = false;
 
   @override
   void initState() {

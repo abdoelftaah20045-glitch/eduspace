@@ -75,10 +75,9 @@ class AdminRepository {
     }
   }
 
-  /// True for the platform owner only (part94). Coupons are his, so an
-  /// organization's admin must not be offered them. Before part94 is run the
-  /// function does not exist and this answers true, which keeps the screen as
-  /// it is today instead of hiding a working tab.
+  /// True for the platform owner only (0093). Coupons, plans and invoices are
+  /// his, so an organization's admin must not be offered them. The check fails
+  /// closed: when the server cannot answer, nobody is treated as the owner.
   static bool? _ownerV;
   static DateTime? _ownerAt;
 
@@ -91,10 +90,10 @@ class AdminRepository {
     try {
       final r = await _c.rpc('is_platform_owner');
       _ownerV = r == true;
-    } catch (e) {
-      final t = e.toString();
-      _ownerV = t.contains('Could not find the function') ||
-          t.contains('does not exist');
+    } catch (_) {
+      // Hiding the owner tab on a database without the function is harmless;
+      // showing coupons, plans and invoices to every organization admin is not.
+      _ownerV = false;
     }
     _ownerAt = DateTime.now();
     return _ownerV!;
