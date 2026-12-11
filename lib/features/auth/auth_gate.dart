@@ -1,3 +1,4 @@
+import '../../core/app_state.dart';
 import '../../core/profile_cache.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -82,11 +83,21 @@ class _ProfileStatusLoaderState extends State<_ProfileStatusLoader> {
   }
 
   Future<Map<String, dynamic>?> _loadProfile() async {
+    Map<String, dynamic>? row;
     try {
-      return await ProfileCache.get();
+      row = await ProfileCache.get();
     } catch (_) {
-      return null;
+      row = null;
     }
+    // A device that never had a language picked for it follows the profile, so
+    // the same person gets the same language on a new phone.
+    final code = row?['locale'] as String?;
+    if (code != null &&
+        !AppState.instance.chosenOnThisDevice &&
+        S.supportedLocales.any((l) => l.languageCode == code)) {
+      await AppState.instance.setLocale(Locale(code), mirror: false);
+    }
+    return row;
   }
 
   @override
