@@ -133,12 +133,18 @@ class _RequestsTabState extends State<_RequestsTab> {
   }
 
   Future<void> _receipt(String path) async {
+    // Read both before the await: a refused or timed-out signed URL used to
+    // leave a tap that looked like a dead button.
+    final failed = S.of(context).t('generic_error');
+    final messenger = ScaffoldMessenger.maybeOf(context);
     try {
       final url = await _c.storage.from('receipts').createSignedUrl(path, 600);
       if (!mounted) return;
       // A payment receipt is private: read it in the app, not a browser.
       openAttachment(context, url: url, title: path.split('/').last);
-    } catch (_) {}
+    } catch (_) {
+      messenger?.showSnackBar(SnackBar(content: Text(failed)));
+    }
   }
 
   Future<void> _decide(String id, bool ok) async {
