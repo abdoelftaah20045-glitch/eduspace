@@ -361,7 +361,7 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
     // Leaving mid-exam throws away everything answered so far: ask first.
     return PopScope(
       canPop: false,
-      onPopInvoked: (didPop) async {
+      onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
         final leave = await showDialog<bool>(
           context: context,

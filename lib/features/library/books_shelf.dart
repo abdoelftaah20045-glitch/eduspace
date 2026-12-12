@@ -88,7 +88,7 @@ class BookCover extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(colors: [
-                  Colors.black.withOpacity(0.35),
+                  Colors.black.withValues(alpha: 0.35),
                   Colors.transparent,
                 ]),
               ),
@@ -282,7 +282,7 @@ class _BooksShelfScreenState extends State<BooksShelfScreen> {
                       child: DecoratedBox(
                         decoration: BoxDecoration(boxShadow: [
                           BoxShadow(
-                              color: Colors.black.withOpacity(0.4),
+                              color: Colors.black.withValues(alpha: 0.4),
                               blurRadius: 10,
                               offset: const Offset(2, 4)),
                         ]),
@@ -514,7 +514,7 @@ class _BookTile extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
                 boxShadow: [
                   BoxShadow(
-                      color: Colors.black.withOpacity(0.28),
+                      color: Colors.black.withValues(alpha: 0.28),
                       blurRadius: 8,
                       offset: const Offset(2, 4)),
                 ],
