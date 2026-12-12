@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:eduspace_app/core/l10n.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Every status the database can hold is shown to somebody as a label. The
