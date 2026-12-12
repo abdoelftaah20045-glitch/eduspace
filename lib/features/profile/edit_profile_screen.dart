@@ -32,6 +32,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   /// Required fields the last save found empty, so the form can point at them.
   Set<String> _missing = const {};
   bool _busy = false;
+  /// The interests write is optional (its column needs SQL part 25). When it
+  /// fails for any reason other than a missing column, the save says so
+  /// instead of reporting a clean save over data that was dropped.
+  bool _interestsFailed = false;
 
   SupabaseClient get _c => Supabase.instance.client;
 
@@ -153,10 +157,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           if (x.trim().isNotEmpty) x.trim()
       ];
       if (tags.isNotEmpty) {
-        // needs SQL part 25; ignored if the column does not exist yet
+        // Needs SQL part 25. A database without the column is expected and
+        // stays quiet; any other refusal means the interests were dropped, and
+        // the save reports it rather than showing a clean "saved".
         try {
-          await _c.from('profiles').update({'interests': tags}).eq('id', uid);
-        } catch (_) {}
+          final got = await _c
+              .from('profiles')
+              .update({'interests': tags})
+              .eq('id', uid)
+              .select('id');
+          if ((got as List).isEmpty) _interestsFailed = true;
+        } on PostgrestException catch (e) {
+          final noColumn = e.code == 'PGRST204' || e.code == '42703';
+          if (!noColumn) _interestsFailed = true;
+        } catch (_) {
+          _interestsFailed = true;
+        }
       }
       final saved = await _c.from('profiles').update({
         'full_name': _name.text.trim(),
@@ -181,7 +197,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       ProfileCache.clear();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(S.of(context).t('saved_ok'))),
+          SnackBar(
+              content: Text(S.of(context)
+                  .t(_interestsFailed ? 'pf_interests_failed' : 'saved_ok'))),
         );
         Navigator.of(context).pop();
       }

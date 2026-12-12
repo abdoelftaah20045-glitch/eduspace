@@ -497,6 +497,7 @@ class S {
     'mc_ongoing': {'ar': 'قيد الدراسة', 'en': 'Ongoing', 'fr': 'En cours', 'es': 'En curso', 'de': 'Laufend'},
     'mc_completed': {'ar': 'المكتملة', 'en': 'Completed', 'fr': 'Terminés', 'es': 'Completados', 'de': 'Abgeschlossen'},
     'pf_interests': {'ar': 'اهتماماتي', 'en': 'My interests', 'fr': 'Mes centres d\'intérêt', 'es': 'Mis intereses', 'de': 'Meine Interessen'},
+    'pf_interests_failed': {'ar': 'تم حفظ بياناتك، لكن الاهتمامات لم تُحفظ', 'en': 'Saved, but your interests were not', 'fr': 'Enregistré, mais vos centres d\'intérêt ne l\'ont pas été', 'es': 'Guardado, pero tus intereses no', 'de': 'Gespeichert, aber deine Interessen nicht'},
     'pf_interests_hint': {'ar': 'الاهتمامات (افصل بفاصلة)', 'en': 'Interests (comma separated)', 'fr': 'Centres d\'intérêt (séparés par des virgules)', 'es': 'Intereses (separados por comas)', 'de': 'Interessen (durch Komma getrennt)'},
     'pf_no_certs': {'ar': 'لسه معندكش شهادات. خلّص كورس وهتظهر هنا', 'en': 'No certificates yet. Finish a course and it shows here', 'fr': 'No certificates yet', 'es': 'No certificates yet', 'de': 'No certificates yet'},
     'pf_no_courses': {'ar': 'لسه مش مشترك في كورسات', 'en': 'You are not enrolled in any course yet', 'fr': 'No courses yet', 'es': 'No courses yet', 'de': 'No courses yet'},
