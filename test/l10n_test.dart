@@ -25,6 +25,20 @@ void main() {
     }
   });
 
+  test('no key leans on the Arabic fallback for a missing language', () {
+    // t() returns Arabic when a language has no line, so a key with only some
+    // languages still renders - in Arabic - for the others. Read the table
+    // itself: every key must carry a non-empty line in all five languages.
+    const langs = ['ar', 'en', 'fr', 'es', 'de'];
+    final broken = <String>[];
+    S.debugValues.forEach((key, byLang) {
+      for (final l in langs) {
+        if ((byLang[l] ?? '').trim().isEmpty) broken.add('$key/$l');
+      }
+    });
+    expect(broken, isEmpty, reason: 'missing: ${broken.join(', ')}');
+  });
+
   test('Arabic is the default fallback for unknown keys', () {
     expect(S(const Locale('ar')).t('no_such_key_xyz'), 'no_such_key_xyz');
   });

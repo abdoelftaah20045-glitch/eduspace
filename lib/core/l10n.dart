@@ -16,6 +16,10 @@ class S {
   /// All translation keys (used by tests).
   static Iterable<String> get debugKeys => _values.keys;
 
+  /// The raw table, so a test can see a missing language instead of the
+  /// Arabic fallback that t() would quietly hand back.
+  static Map<String, Map<String, String>> get debugValues => _values;
+
   static const supportedLocales = [
     Locale('ar'),
     Locale('en'),
