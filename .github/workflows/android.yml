@@ -27,6 +27,11 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
+          # Pinned on purpose: a floating `channel: stable` moved the SDK under
+          # the build and changed what the analyzer reports between two builds
+          # of the same commit. This is the version that built the patches
+          # running on devices today.
+          flutter-version: 3.50.3
           channel: stable
           cache: true
 
@@ -150,6 +155,15 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Keep the resolved dependency set
+        # pubspec.lock is committed, so this artifact is only there for the one
+        # time it has to be regenerated after a deliberate dependency bump.
+        uses: actions/upload-artifact@v4
+        with:
+          name: pubspec-lock
+          path: pubspec.lock
+          if-no-files-found: ignore
 
       - name: Static analysis (informational)
         run: flutter analyze
