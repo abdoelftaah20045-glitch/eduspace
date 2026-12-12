@@ -163,8 +163,10 @@ class _AdminLayoutScreenState extends State<AdminLayoutScreen> {
       out[it.id] = {'visible': _vis[it.id] ?? true, 'order': i};
     }
     try {
-      RemoteUi.setLayout(out);
+      // Applied only after the server took it: a refused save used to change
+      // the layout on this phone and revert on the next start, with no word.
       await AdminToolsRepository.saveSetting('ui_layout', out);
+      RemoteUi.setLayout(out);
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(s.t('saved'))));
@@ -213,10 +215,8 @@ class _AdminLayoutScreenState extends State<AdminLayoutScreen> {
         for (final e in RemoteUi.texts.entries) e.key: Map<String, String>.from(e.value),
       };
       next[it.label] = {...(next[it.label] ?? <String, String>{}), lang: v};
+      await AdminToolsRepository.saveSetting('ui_texts', next);
       RemoteUi.setTexts(next);
-      await AdminToolsRepository.saveSetting('ui_texts', {
-        for (final e in RemoteUi.texts.entries) e.key: e.value,
-      });
       if (mounted) setState(() {});
     } catch (_) {
       if (mounted) {
