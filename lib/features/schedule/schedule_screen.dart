@@ -134,7 +134,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
     Future<List<_Entry>> events() async {
       try {
-        await RemoteUi.load();
+        await RemoteUi.load(maxAge: 30);
         final out = <_Entry>[];
         for (final e in RemoteUi.events) {
           final d = DateTime.tryParse((e['at'] ?? '').toString())?.toLocal();

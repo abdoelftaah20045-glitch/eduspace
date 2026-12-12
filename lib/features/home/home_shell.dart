@@ -103,7 +103,7 @@ class _HomeShellState extends State<HomeShell> {
     Future.delayed(const Duration(seconds: 4), () {
       if (mounted) setState(() => _seen.addAll(const ['my', 'courses', 'exams', 'library', 'account']));
     });
-    RemoteUi.load().then((_) {
+    RemoteUi.load(maxAge: 30).then((_) {
       if (mounted) setState(() {});
     });
     // Admins: keep a running import moving and say when it finishes, even when
@@ -322,7 +322,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
         _avatarUrl = primed['avatar_url'] as String?;
       }
     }
-    RemoteUi.load().then((_) {
+    RemoteUi.load(maxAge: 30).then((_) {
       if (mounted) setState(() {});
     });
     // Start the independent requests together; the code below joins the

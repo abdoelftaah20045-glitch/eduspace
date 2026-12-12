@@ -111,9 +111,15 @@ class RemoteUi {
     return v == null ? null : Color(0xFF000000 | v);
   }
 
-  static Future<void> load() async {
+  /// Reads the tenant settings that drive the UI.
+  ///
+  /// [maxAge] is how stale a shared answer may be. Screens that only display
+  /// the settings pass a few seconds so opening one after another does not
+  /// fetch the same rows again; the admin screens that just saved pass 0,
+  /// because they are refreshing the thing they wrote.
+  static Future<void> load({int maxAge = 0}) async {
     try {
-      final rows = await TenantSettingsCache.rows(maxAge: 0);
+      final rows = await TenantSettingsCache.rows(maxAge: maxAge);
       for (final r in rows) {
         final v = r['setting_value'];
         if (v is! Map) continue;
