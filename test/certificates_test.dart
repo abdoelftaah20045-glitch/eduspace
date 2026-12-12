@@ -1,4 +1,5 @@
 import 'package:eduspace_app/features/certificates/data/certificates_repo.dart';
+import 'package:eduspace_app/features/certificates/qr_scan.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The certificate list groups the Arabic and English copies of the same
@@ -72,5 +73,19 @@ void main() {
     };
     expect(Certificate.fromMap(m).lang, 'ar');
     expect(Certificate.fromMap({...m, 'lang': 'en'}).lang, 'en');
+  });
+
+  test('a pasted verify link, a bare number and a QR text all give the number',
+      () {
+    const n = 'EDU-2026-AB12CD';
+    expect(
+        QrScan.numberFrom(
+            'https://x.supabase.co/rest/v1/rpc/verify_certificate'
+            '?apikey=k&p_number=$n'),
+        n);
+    expect(QrScan.numberFrom(n), n);
+    expect(QrScan.numberFrom('certificate $n issued'), n);
+    expect(QrScan.numberFrom('   '), isNull);
+    expect(QrScan.numberFrom('two words here'), isNull);
   });
 }

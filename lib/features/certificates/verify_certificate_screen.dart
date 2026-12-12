@@ -29,7 +29,11 @@ class _VerifyCertificateScreenState extends State<VerifyCertificateScreen> {
 
   Future<void> _verify() async {
     final s = S.of(context);
-    final number = _number.text.trim();
+    // The field takes a typed number, but the QR on a printed certificate is a
+    // link: pasting that link used to be sent to the function whole and come
+    // back as "not found". Pull the number out of whatever was pasted.
+    final typed = _number.text.trim();
+    final number = QrScan.numberFrom(typed) ?? typed;
     if (number.isEmpty) return;
     setState(() {
       _loading = true;
