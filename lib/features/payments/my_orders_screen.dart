@@ -104,7 +104,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       final dir = await getTemporaryDirectory();
       final f = File('${dir.path}/receipt_$no.pdf');
       await f.writeAsBytes(await doc.save());
-      await Share.shareXFiles([XFile(f.path)]);
+      await SharePlus.instance.share(ShareParams(files: [XFile(f.path)]));
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
     }

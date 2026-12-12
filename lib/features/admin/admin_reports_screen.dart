@@ -110,7 +110,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
       final dir = await getTemporaryDirectory();
       final f = File('${dir.path}/eduspace_report.csv');
       await f.writeAsString(sb.toString());
-      await Share.shareXFiles([XFile(f.path)]);
+      await SharePlus.instance.share(ShareParams(files: [XFile(f.path)]));
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context)

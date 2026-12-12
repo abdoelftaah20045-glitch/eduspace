@@ -107,7 +107,7 @@ class _CertificateViewScreenState extends State<CertificateViewScreen> {
       final file = File(
           '${dir.path}/certificate-${_cert.certificateNumber}.png');
       await file.writeAsBytes(bytes);
-      await Share.shareXFiles([XFile(file.path)]);
+      await SharePlus.instance.share(ShareParams(files: [XFile(file.path)]));
     } catch (_) {
       // Sharing failed: say so instead of leaving the tap looking dead.
       messenger.showSnackBar(SnackBar(content: Text(s.t('generic_error'))));

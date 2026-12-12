@@ -463,7 +463,7 @@ class _TenantDangerZoneScreenState extends State<TenantDangerZoneScreen> {
             : '${s.t('dz_export_incomplete')} ${shortfall.join(', ')}');
       }
       try {
-        await Share.shareXFiles([XFile(path)]);
+        await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
       } catch (_) {
         // Written and saved; a failed share does not undo the export.
       }
