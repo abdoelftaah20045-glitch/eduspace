@@ -189,19 +189,35 @@ class _AdminBooksReviewScreenState extends State<AdminBooksReviewScreen> {
     );
     if (!ok) return;
     setState(() => _busy = true);
+    // The bulk call reports success even when it changes nothing, so the rows
+    // are read back: a partial result must not be announced as a full one.
+    var changed = 0;
+    var failed = false;
     try {
       for (var i = 0; i < ids.length; i += 150) {
         final part = ids.sublist(i, i + 150 > ids.length ? ids.length : i + 150);
-        if (approve) {
-          await _c.from('library_items').update({'status': 'published'}).inFilter('id', part);
-        } else {
-          await _c.from('library_items').delete().inFilter('id', part);
-        }
+        final done = approve
+            ? await _c
+                .from('library_items')
+                .update({'status': 'published'})
+                .inFilter('id', part)
+                .select('id')
+            : await _c
+                .from('library_items')
+                .delete()
+                .inFilter('id', part)
+                .select('id');
+        changed += (done as List).length;
       }
+    } catch (_) {
+      failed = true;
+    }
+    if (failed || changed < ids.length) {
+      // Keep the selection: the admin can see what is left and try again.
+      _snack(_t('br_error'));
+    } else {
       _sel.clear();
       _snack(approve ? _t('br_published') : _t('br_deleted'));
-    } catch (_) {
-      _snack(_t('br_error'));
     }
     if (mounted) setState(() => _busy = false);
     await _load(counts: true);
