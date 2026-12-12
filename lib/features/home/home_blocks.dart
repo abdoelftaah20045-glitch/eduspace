@@ -473,7 +473,7 @@ class _HomeBlockState extends State<HomeBlock> {
         height: 206,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          cacheExtent: 2400,
+          scrollCacheExtent: 2400,
           itemCount: list.length,
           separatorBuilder: (_, __) => const SizedBox(width: 12),
           itemBuilder: (_, i) => SizedBox(width: 190, child: _card(context, list[i])),
@@ -646,7 +646,7 @@ class _HomeBlockState extends State<HomeBlock> {
           height: 190,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            cacheExtent: 2400,
+            scrollCacheExtent: 2400,
             itemCount: list.length,
             padding: const EdgeInsetsDirectional.only(end: 16),
             separatorBuilder: (_, __) => const SizedBox(width: 10),

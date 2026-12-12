@@ -48,7 +48,7 @@ Future<void> main() async {
   if (AppConfig.isConfigured) {
     await Supabase.initialize(
       url: AppConfig.supabaseUrl,
-      anonKey: AppConfig.supabaseAnonKey,
+      publishableKey: AppConfig.supabaseAnonKey,
       httpClient: DecodingHttpClient(NetStats.client),
       // PKCE flow so email confirmation / recovery links that open the app
       // via the eduspace:// deep link can be exchanged for a session.

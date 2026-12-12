@@ -90,7 +90,7 @@ class CourseWatch {
     } catch (_) {
       await Supabase.initialize(
         url: AppConfig.supabaseUrl,
-        anonKey: AppConfig.supabaseAnonKey,
+        publishableKey: AppConfig.supabaseAnonKey,
       );
     }
     final db = Supabase.instance.client;
@@ -119,7 +119,7 @@ class CourseWatch {
     } catch (_) {
       await Supabase.initialize(
         url: AppConfig.supabaseUrl,
-        anonKey: AppConfig.supabaseAnonKey,
+        publishableKey: AppConfig.supabaseAnonKey,
       );
     }
     final db = Supabase.instance.client;

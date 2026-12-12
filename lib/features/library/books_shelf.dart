@@ -204,7 +204,7 @@ class _BooksShelfScreenState extends State<BooksShelfScreen> {
       height: 44,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        cacheExtent: 2400,
+        scrollCacheExtent: 2400,
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         children: [
           for (final o in opts)
@@ -237,7 +237,7 @@ class _BooksShelfScreenState extends State<BooksShelfScreen> {
         height: 196,
         child: ListView(
           scrollDirection: Axis.horizontal,
-          cacheExtent: 2400,
+          scrollCacheExtent: 2400,
           padding: const EdgeInsets.symmetric(horizontal: 4),
           children: [
             for (final b in items)

@@ -339,7 +339,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
               height: 44,
               child: ListView(
                 scrollDirection: Axis.horizontal,
-                cacheExtent: 2400,
+                scrollCacheExtent: 2400,
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 children: [
                   _chip(s.t('cat_all'), _category.isEmpty,
@@ -354,7 +354,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
             height: 44,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              cacheExtent: 2400,
+              scrollCacheExtent: 2400,
               padding: const EdgeInsets.symmetric(horizontal: 4),
               children: [
                 _chip(s.t('cat_all'), _filter == 'all',
@@ -384,7 +384,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
               height: 128,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                cacheExtent: 2400,
+                scrollCacheExtent: 2400,
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 itemCount: cont.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 12),
