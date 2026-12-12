@@ -1,5 +1,6 @@
 import '../../core/net_stats.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../../core/cached_avatar.dart';
 import '../../core/in_app_player.dart';
@@ -473,7 +474,7 @@ class _HomeBlockState extends State<HomeBlock> {
         height: 206,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          cacheExtent: 2400,
+          scrollCacheExtent: const ScrollCacheExtent.pixels(2400),
           itemCount: list.length,
           separatorBuilder: (_, __) => const SizedBox(width: 12),
           itemBuilder: (_, i) => SizedBox(width: 190, child: _card(context, list[i])),
@@ -646,7 +647,7 @@ class _HomeBlockState extends State<HomeBlock> {
           height: 190,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            cacheExtent: 2400,
+            scrollCacheExtent: const ScrollCacheExtent.pixels(2400),
             itemCount: list.length,
             padding: const EdgeInsetsDirectional.only(end: 16),
             separatorBuilder: (_, __) => const SizedBox(width: 10),

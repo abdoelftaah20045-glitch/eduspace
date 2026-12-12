@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -204,7 +205,7 @@ class _BooksShelfScreenState extends State<BooksShelfScreen> {
       height: 44,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        cacheExtent: 2400,
+        scrollCacheExtent: const ScrollCacheExtent.pixels(2400),
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         children: [
           for (final o in opts)
@@ -237,7 +238,7 @@ class _BooksShelfScreenState extends State<BooksShelfScreen> {
         height: 196,
         child: ListView(
           scrollDirection: Axis.horizontal,
-          cacheExtent: 2400,
+          scrollCacheExtent: const ScrollCacheExtent.pixels(2400),
           padding: const EdgeInsets.symmetric(horizontal: 4),
           children: [
             for (final b in items)

@@ -3,6 +3,7 @@ import '../../core/net_stats.dart';
 import '../../core/scoped_cache.dart';
 import '../../core/maintenance.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import '../../core/pressable.dart';
 import 'books_shelf.dart';
 
@@ -237,7 +238,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               height: 48,
               child: ListView(
                 scrollDirection: Axis.horizontal,
-                cacheExtent: 2400,
+                scrollCacheExtent: const ScrollCacheExtent.pixels(2400),
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 children: [

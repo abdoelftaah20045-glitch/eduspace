@@ -1,5 +1,6 @@
 import '../../core/cached_avatar.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../../core/l10n.dart';
 import '../courses/course_details_screen.dart';
@@ -86,7 +87,7 @@ class _CoursesStripState extends State<CoursesStrip> {
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               scrollDirection: Axis.horizontal,
-              cacheExtent: 2400,
+              scrollCacheExtent: const ScrollCacheExtent.pixels(2400),
               itemCount: items.length,
               separatorBuilder: (_, __) => const SizedBox(width: 12),
               itemBuilder: (_, i) {

@@ -5,6 +5,7 @@ import '../../core/cached_avatar.dart';
 import '../../core/maintenance.dart';
 import 'price_view.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import '../../core/pressable.dart';
 
 import '../../core/l10n.dart';
@@ -339,7 +340,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
               height: 44,
               child: ListView(
                 scrollDirection: Axis.horizontal,
-                cacheExtent: 2400,
+                scrollCacheExtent: const ScrollCacheExtent.pixels(2400),
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 children: [
                   _chip(s.t('cat_all'), _category.isEmpty,
@@ -354,7 +355,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
             height: 44,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              cacheExtent: 2400,
+              scrollCacheExtent: const ScrollCacheExtent.pixels(2400),
               padding: const EdgeInsets.symmetric(horizontal: 4),
               children: [
                 _chip(s.t('cat_all'), _filter == 'all',
@@ -384,7 +385,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
               height: 128,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                cacheExtent: 2400,
+                scrollCacheExtent: const ScrollCacheExtent.pixels(2400),
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 itemCount: cont.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 12),

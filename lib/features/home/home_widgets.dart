@@ -1,6 +1,7 @@
 import '../../core/cached_avatar.dart';
 import '../courses/price_view.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import '../../core/remote_ui.dart';
 
 import '../../core/l10n.dart';
@@ -45,7 +46,7 @@ class CategoryChips extends StatelessWidget {
       height: 104,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        cacheExtent: 2400,
+        scrollCacheExtent: const ScrollCacheExtent.pixels(2400),
         itemCount: items.length,
         separatorBuilder: (_, __) => const SizedBox(width: 14),
         itemBuilder: (_, i) {
@@ -214,7 +215,7 @@ class TopMentors extends StatelessWidget {
       height: 108,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        cacheExtent: 2400,
+        scrollCacheExtent: const ScrollCacheExtent.pixels(2400),
         itemCount: list.length,
         separatorBuilder: (_, __) => const SizedBox(width: 14),
         itemBuilder: (_, i) {
