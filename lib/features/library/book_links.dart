@@ -84,3 +84,28 @@ class BookLinks {
     return palette[h % palette.length];
   }
 }
+
+/// Which books need a credit line under the cover.
+///
+/// The rule the library follows: a line for the licences that ask for
+/// attribution (CC BY, CC BY-SA, anything unknown), and for any book that
+/// names its source, because a source is named so it can be credited. A book
+/// released into the public domain or under CC0 asks for nothing, and printing
+/// a line there is clutter the reader has to scroll past.
+class BookCredit {
+  BookCredit._();
+
+  static bool needs(String source, String license) {
+    if (source.trim().isNotEmpty) return true;
+    final l = license.toLowerCase().trim();
+    if (l.isEmpty) return false;
+    if (l.contains('cc0') ||
+        l.contains('public domain') ||
+        l.contains('public-domain') ||
+        l == 'pd' ||
+        l.contains('no rights reserved')) {
+      return false;
+    }
+    return true;
+  }
+}

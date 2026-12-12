@@ -810,7 +810,7 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
     final it = widget.item;
     final src = it.source.trim();
     final lic = it.license.trim();
-    if (src.isEmpty && lic.isEmpty) return null;
+    if (!BookCredit.needs(src, lic)) return null;
     final s = S.of(context);
     if (src.isNotEmpty && lic.isNotEmpty) {
       return s
