@@ -57,12 +57,14 @@ class ExamsRepository {
               ? base.not('lesson_id', 'is', null)
               : base.filter('lesson_id', 'is', null))
           .order('created_at', ascending: false)
-          .limit(lessonQuizzes ? 200 : 50),
+          .limit(lessonQuizzes ? 200 : 50)
+          .timeout(const Duration(seconds: 20)),
       _c
           .from('exam_attempts')
           .select('exam_id,score,max_score,status')
           .eq('user_id', _uid)
-          .eq('tenant_id', TenantContext.id),
+          .eq('tenant_id', TenantContext.id)
+          .timeout(const Duration(seconds: 20)),
     ]);
     final rows = both[0] as List;
     final attempts = both[1] as List;

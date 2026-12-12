@@ -101,7 +101,8 @@ class CertificatesRepository {
         .select()
         .eq('user_id', uid)
         .eq('tenant_id', TenantContext.id)
-        .order('issued_at', ascending: false);
+        .order('issued_at', ascending: false)
+        .timeout(const Duration(seconds: 20));
     // Keep a copy on the device so My certificates opens with its cards at
     // once on a cold start.
     DiskCache.save(

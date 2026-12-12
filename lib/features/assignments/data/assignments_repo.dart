@@ -128,7 +128,8 @@ class AssignmentsRepository {
         .from('assignments')
         .select()
         .eq('course_id', courseId)
-        .order('due_at', ascending: true);
+        .order('due_at', ascending: true)
+        .timeout(const Duration(seconds: 20));
     final assignments = rows.map(Assignment.fromMap).toList();
     var subRows = <Map<String, dynamic>>[];
     if (uid != null && assignments.isNotEmpty) {
@@ -136,8 +137,8 @@ class AssignmentsRepository {
           .from('assignment_submissions')
           .select()
           .eq('user_id', uid)
-          .inFilter(
-              'assignment_id', assignments.map((a) => a.id).toList());
+          .inFilter('assignment_id', assignments.map((a) => a.id).toList())
+          .timeout(const Duration(seconds: 20));
       subRows = [for (final s in subs) Map<String, dynamic>.from(s)];
       final byId = {
         for (final s in subRows.map(Submission.fromMap)) s.assignmentId: s
