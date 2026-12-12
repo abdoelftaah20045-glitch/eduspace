@@ -255,7 +255,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 final messenger = ScaffoldMessenger.maybeOf(context);
                 final failed = S.of(context).t('generic_error');
                 try {
-                  await NotificationsRepository.markAllRead();
+                  final changed =
+                      await NotificationsRepository.markAllRead();
+                  // The button only shows while something is unread, so zero
+                  // changed rows means the server took nothing: say so instead
+                  // of leaving the tap looking dead.
+                  if (changed == 0 && hasUnread) {
+                    messenger?.showSnackBar(SnackBar(content: Text(failed)));
+                  }
                 } catch (_) {
                   messenger?.showSnackBar(SnackBar(content: Text(failed)));
                 }

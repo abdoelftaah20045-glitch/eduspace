@@ -134,14 +134,20 @@ class NotificationsRepository {
     if ((done as List).isEmpty) throw Exception('notification not marked read');
   }
 
-  static Future<void> markAllRead() async {
+  /// Marks every unread notification read and returns how many rows actually
+  /// changed. An update that matches nothing comes back as a success with no
+  /// error, so the count is the only way the caller can tell a real update from
+  /// one the server refused.
+  static Future<int> markAllRead() async {
     final uid = _c.auth.currentUser?.id;
-    if (uid == null) return;
-    await _c
+    if (uid == null) return 0;
+    final rows = await _c
         .from('notifications')
         .update({'is_read': true})
         .eq('user_id', uid)
-        .eq('is_read', false);
+        .eq('is_read', false)
+        .select('id');
+    return (rows as List).length;
   }
 
   /// The current user's notification preferences, or all-true defaults.
