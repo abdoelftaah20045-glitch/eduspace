@@ -8,6 +8,7 @@ import '../../core/profile_required.dart';
 import '../../core/recovery.dart';
 import '../../core/tenant.dart';
 import '../profile/edit_profile_screen.dart';
+import '../tenancy/data/tenancy_repo.dart';
 import '../home/home_shell.dart';
 import 'account_status_screen.dart';
 import 'login_screen.dart';
@@ -17,6 +18,27 @@ import 'set_new_password_screen.dart';
 /// Routes by auth state, then by profile status (pending/rejected/suspended).
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
+
+  static bool _tenantChecked = false;
+
+  /// The organization stored on the device can belong to the previous account
+  /// on this phone: a sign-out resets it, but an expired session or a fresh
+  /// install does not, and every list would then filter on an organization this
+  /// account is not in. Runs once, without ever delaying the gate.
+  static void _checkStoredTenant() {
+    if (_tenantChecked) return;
+    _tenantChecked = true;
+    TenancyRepository.fetchMine().then((mine) {
+      if (mine.isEmpty) return;
+      final current = TenantContext.instance.currentId.value;
+      if (mine.any((m) => m.tenantId == current)) return;
+      final pick = mine.firstWhere(
+        (m) => m.tenantId == TenantContext.defaultTenantId,
+        orElse: () => mine.first,
+      );
+      TenantContext.instance.setTenant(pick.tenantId, pick.name);
+    }).catchError((_) {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,6 +60,7 @@ class AuthGate extends StatelessWidget {
               }
               return const _UnauthenticatedFlow();
             }
+            _checkStoredTenant();
             return const _ProfileStatusLoader();
           },
         );
