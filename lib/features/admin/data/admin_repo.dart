@@ -62,17 +62,33 @@ class AdminRepository {
     try {
       final rows = await _c
           .from('user_roles')
-          .select('roles(name)')
+          .select('roles(name,tenant_id)')
           .eq('user_id', _uid);
-      for (final m in rows) {
-        final role = m['roles'];
-        final name = role is Map ? role['name'] as String? : null;
-        if (name == 'admin' || name == 'super_admin') return true;
-      }
-      return false;
+      return holdsAdminRole(rows, TenantContext.id);
     } catch (_) {
       return false;
     }
+  }
+
+  /// True when one of these user_roles rows carries an admin role for the
+  /// organization on screen, or a global one (tenant_id null, the rows that
+  /// predate per-organization roles).
+  ///
+  /// An admin role belonging to a DIFFERENT organization does not count. The
+  /// database answers that question with is_tenant_admin(), which refuses that
+  /// person, so offering the panel here only leads to screens where every write
+  /// is refused. Being an admin somewhere is not being an admin here.
+  static bool holdsAdminRole(List<dynamic> rows, String? tenantId) {
+    for (final row in rows) {
+      if (row is! Map) continue;
+      final role = row['roles'];
+      if (role is! Map) continue;
+      final name = role['name'] as String?;
+      if (name != 'admin' && name != 'super_admin') continue;
+      final rid = role['tenant_id'] as String?;
+      if (rid == null || rid == tenantId) return true;
+    }
+    return false;
   }
 
   /// True for the platform owner only (0093). Coupons, plans and invoices are
