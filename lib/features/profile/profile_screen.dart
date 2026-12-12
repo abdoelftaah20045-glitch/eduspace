@@ -260,16 +260,12 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
               // The drawer already offers the panel to staff who hold a scope,
-              // and the panel itself shows them only their own tiles. Asking the
-              // same question here keeps the two doors agreeing instead of
-              // hiding the panel from staff who are allowed in.
-              FutureBuilder<bool>(
-                future: AdminRepository.hasAdminAccess(),
-                builder: (context, access) {
-                  if (!isAdmin && access.data != true) {
-                    return const SizedBox.shrink();
-                  }
-                  return Padding(
+              // and the panel itself shows them only their own tiles. The answer
+              // is the one _loadNow already asked for (hasAdminAccess), so the
+              // tile is drawn with the rest of the page: asking again here made
+              // it pop in late and cost a second request on every rebuild.
+              if (isAdmin)
+                Padding(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: Card(
@@ -296,9 +292,7 @@ class ProfileScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  );
-                },
-              ),
+                ),
               if (RemoteUi.visible('profile.library')) ListTile(
                 leading: const Icon(Icons.folder_open),
                 title: Text(s.t('library_label')),
