@@ -36,6 +36,16 @@ class SettingsScreen extends StatelessWidget {
               },
             ),
           ),
+          ValueListenableBuilder<bool>(
+            valueListenable: state.fullScreen,
+            builder: (context, on, _) => SwitchListTile(
+              secondary: const Icon(Icons.visibility_outlined),
+              title: Text(s.t('full_screen')),
+              subtitle: Text(s.t('full_screen_hint')),
+              value: on,
+              onChanged: (v) => state.setFullScreen(v),
+            ),
+          ),
           ListTile(
             leading: const Icon(Icons.brightness_6_outlined),
             title: Text(s.t('theme')),

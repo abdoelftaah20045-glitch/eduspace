@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -13,6 +14,11 @@ class AppState {
   final locale = ValueNotifier<Locale>(const Locale('ar'));
   final themeMode = ValueNotifier<ThemeMode>(ThemeMode.light);
 
+  /// Full-screen mode: the status and navigation bars are hidden and a
+  /// swipe shows them briefly. On by default; a person who wants the bars
+  /// always visible turns it off here.
+  final fullScreen = ValueNotifier<bool>(true);
+
   /// True once this device holds a language the person picked here (or one it
   /// already took from their profile), so a profile value never overwrites a
   /// choice made on this phone.
@@ -26,6 +32,7 @@ class AppState {
       locale.value = Locale(code);
       chosenOnThisDevice = true;
     }
+    fullScreen.value = prefs.getBool('full_screen') ?? true;
     final theme = prefs.getString('theme');
     themeMode.value = switch (theme) {
       'light' => ThemeMode.light,
@@ -59,6 +66,14 @@ class AppState {
     } catch (_) {}
   }
 
+  /// Turns full-screen mode on or off and applies it right away.
+  Future<void> setFullScreen(bool value) async {
+    fullScreen.value = value;
+    await applyFullScreen(value);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('full_screen', value);
+  }
+
   Future<void> setThemeMode(ThemeMode value) async {
     themeMode.value = value;
     final prefs = await SharedPreferences.getInstance();
@@ -68,4 +83,12 @@ class AppState {
       _ => 'system',
     });
   }
+}
+
+/// Applies full-screen mode to the system bars. Kept next to AppState because
+/// both the startup path and the settings switch need it.
+Future<void> applyFullScreen(bool on) async {
+  await SystemChrome.setEnabledSystemUIMode(
+    on ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+  );
 }

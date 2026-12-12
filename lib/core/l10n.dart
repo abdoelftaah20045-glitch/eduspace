@@ -582,6 +582,8 @@ class S {
     'settings': {'ar': 'الإعدادات', 'en': 'Settings', 'fr': 'Paramètres', 'es': 'Ajustes', 'de': 'Einstellungen'},
     'language': {'ar': 'اللغة', 'en': 'Language', 'fr': 'Langue', 'es': 'Idioma', 'de': 'Sprache'},
     'theme': {'ar': 'المظهر', 'en': 'Theme', 'fr': 'Thème', 'es': 'Tema', 'de': 'Design'},
+    'full_screen': {'ar': 'ملء الشاشة', 'en': 'Full screen', 'fr': 'Plein écran', 'es': 'Pantalla completa', 'de': 'Vollbild'},
+    'full_screen_hint': {'ar': 'إخفاء شريط الحالة وأزرار النظام، والسحب بيظهرهم مؤقتًا.', 'en': 'Hide the status bar and the system buttons; a swipe shows them briefly.', 'fr': 'Masque la barre d\'état et les boutons du système ; un balayage les affiche brièvement.', 'es': 'Oculta la barra de estado y los botones del sistema; un deslizamiento los muestra un momento.', 'de': 'Blendet Statusleiste und Systemtasten aus; ein Wischen zeigt sie kurz.'},
     'theme_light': {'ar': 'نهاري', 'en': 'Light', 'fr': 'Clair', 'es': 'Claro', 'de': 'Hell'},
     'theme_dark': {'ar': 'ليلي', 'en': 'Dark', 'fr': 'Sombre', 'es': 'Oscuro', 'de': 'Dunkel'},
     'theme_system': {'ar': 'اتباع النظام', 'en': 'System', 'fr': 'Système', 'es': 'Sistema', 'de': 'System'},

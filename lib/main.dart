@@ -38,9 +38,12 @@ Future<void> main() async {
   // Paint the splash colour on the very first frame; the slower startup
   // work below then happens behind it instead of a black screen.
   runApp(const ColoredBox(color: Color(0xFFEFF6FF)));
-  // Immersive: hide status and navigation bars; a swipe shows them briefly.
+  // Immersive by default: hide status and navigation bars, a swipe shows them
+  // briefly. The stored choice is applied right after the preferences load, so
+  // a person who turned full-screen mode off keeps the bars.
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   await AppState.instance.load();
+  await applyFullScreen(AppState.instance.fullScreen.value);
   await TenantContext.instance.load();
   if (AppConfig.isConfigured) {
     await Supabase.initialize(
