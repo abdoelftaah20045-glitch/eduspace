@@ -754,12 +754,28 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
   }
 
   Future<void> _toggleOffline() async {
-    if (_offline) {
-      await BookFiles.removeOffline(widget.item.id);
-    } else {
-      await BookFiles.saveOffline(widget.item.id);
+    // Read these before the awaits: a copy of a large book can take a moment,
+    // and the context may be gone by the time it finishes.
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final wanted = !_offline;
+    var failed = false;
+    try {
+      if (_offline) {
+        await BookFiles.removeOffline(widget.item.id);
+      } else {
+        await BookFiles.saveOffline(widget.item.id);
+      }
+    } catch (_) {
+      failed = true;
     }
     _offline = await BookFiles.isOffline(widget.item.id);
+    // A download that did not land used to leave the button unchanged with no
+    // word at all, which reads as a dead tap. Say so; the button keeps its
+    // true state either way.
+    if (failed || (wanted && !_offline)) {
+      messenger.showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
+    }
     if (mounted) setState(() {});
   }
 
