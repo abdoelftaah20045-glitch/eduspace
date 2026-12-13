@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/disk_cache.dart';
 import '../../core/l10n.dart';
+import 'author_label.dart';
 
 SupabaseClient get _c => Supabase.instance.client;
 
@@ -69,8 +70,8 @@ class _DiscussionsHubScreenState extends State<DiscussionsHubScreen> {
 
   String _author(Map<String, dynamic> m) {
     final p = m['profiles'];
-    if (p is Map) return '${p['full_name'] ?? ''}';
-    return '';
+    final name = p is Map ? '${p['full_name'] ?? ''}' : '';
+    return authorLabel(name, S.of(context).t('disc_member'));
   }
 
   String _when(BuildContext context, Map<String, dynamic> m) {
@@ -283,10 +284,11 @@ class _DiscussionScreenState extends State<DiscussionScreen> {
                           itemCount: threads.length,
                           itemBuilder: (context, i) {
                             final t = threads[i];
-                            final who = (t['profiles'] is Map
-                                    ? (t['profiles'] as Map)['full_name']
-                                    : null) ??
-                                '';
+                            final who = authorLabel(
+                                t['profiles'] is Map
+                                    ? '${(t['profiles'] as Map)['full_name'] ?? ''}'
+                                    : '',
+                                s.t('disc_member'));
                             final at = DateTime.tryParse(
                                     (t['created_at'] ?? '').toString())
                                 ?.toLocal();
@@ -432,10 +434,11 @@ class _ThreadScreenState extends State<_ThreadScreen> {
                   Center(child: Text(s.t('disc_no_replies')))
                 else
                   ...replies.map((r) {
-                    final who = (r['profiles'] is Map
-                            ? (r['profiles'] as Map)['full_name']
-                            : null) ??
-                        '';
+                    final who = authorLabel(
+                        r['profiles'] is Map
+                            ? '${(r['profiles'] as Map)['full_name'] ?? ''}'
+                            : '',
+                        s.t('disc_member'));
                     final at =
                         DateTime.tryParse((r['created_at'] ?? '').toString())
                             ?.toLocal();

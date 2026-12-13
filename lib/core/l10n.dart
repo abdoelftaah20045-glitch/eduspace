@@ -237,6 +237,7 @@ class S {
     'disc_post': {'ar': 'نشر', 'en': 'Post', 'fr': 'Publier', 'es': 'Publicar', 'de': 'Posten'},
     'disc_empty': {'ar': 'لسه مفيش مواضيع. ابدأ أول نقاش.', 'en': 'No threads yet. Start the first one.', 'fr': 'Aucun sujet. Lancez le premier.', 'es': 'Aún no hay temas. Empieza el primero.', 'de': 'Noch keine Themen. Starten Sie das erste.'},
     'disc_no_replies': {'ar': 'مفيش ردود لسه', 'en': 'No replies yet', 'fr': 'Aucune réponse', 'es': 'Sin respuestas', 'de': 'Noch keine Antworten'},
+    'disc_member': {'ar': 'عضو', 'en': 'Member', 'fr': 'Membre', 'es': 'Miembro', 'de': 'Mitglied'},
     'disc_reply_hint': {'ar': 'اكتب ردك', 'en': 'Write a reply', 'fr': 'Écrire une réponse', 'es': 'Escribe una respuesta', 'de': 'Antwort schreiben'},
     'pay_title': {'ar': 'طلب الاشتراك', 'en': 'Request access', 'fr': 'Demander l accès', 'es': 'Solicitar acceso', 'de': 'Zugang anfragen'},
     'pay_amount': {'ar': 'المبلغ', 'en': 'Amount', 'fr': 'Montant', 'es': 'Importe', 'de': 'Betrag'},
