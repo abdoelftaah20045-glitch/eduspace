@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'net_stats.dart';
+import 'cache_limit.dart';
 
 /// Picture loader with a memory + disk cache, so a picture that was
 /// loaded once appears instantly (also after restarting the app) and
@@ -32,26 +33,13 @@ class ImgCache {
   }
 
   /// Deletes the oldest cached files until the folder is under the limit.
+  /// The work lives in cache_limit.dart, which does it without blocking the
+  /// frame: this used to run listSync/lengthSync/deleteSync over a folder that
+  /// can hold 120 MB, inside the path that loads an image during a scroll.
   static Future<void> _prune() async {
-    try {
-      final d = _dir;
-      if (d == null || !d.existsSync()) return;
-      final files = <File>[];
-      var total = 0;
-      for (final e in d.listSync()) {
-        if (e is File) {
-          files.add(e);
-          total += e.lengthSync();
-        }
-      }
-      if (total <= _diskMax) return;
-      files.sort((a, b) => a.lastModifiedSync().compareTo(b.lastModifiedSync()));
-      for (final f in files) {
-        if (total <= (_diskMax * 0.8)) break;
-        total -= f.lengthSync();
-        f.deleteSync();
-      }
-    } catch (_) {}
+    final d = _dir;
+    if (d == null) return;
+    await pruneCacheDir(d, _diskMax);
   }
   static final Map<String, Future<Uint8List?>> _busy = {};
   static Directory? _dir;
