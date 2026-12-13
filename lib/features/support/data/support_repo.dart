@@ -272,11 +272,16 @@ class SupportRepository {
   static Future<String> signedAttachmentUrl(String path) =>
       _c.storage.from('ticket-files').createSignedUrl(path, 600);
 
+  /// Sets a ticket's status and throws when the server took nothing, so the
+  /// screen does not show a ticket as closed while the row still says open.
   static Future<void> setStatus(String ticketId, String status) async {
     ScopedCache.invalidateAll();
-    await _c.from('support_tickets').update({
+    final rows = await _c.from('support_tickets').update({
       'status': status,
       'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', ticketId);
+    }).eq('id', ticketId).select('id');
+    if ((rows as List).isEmpty) {
+      throw Exception('ticket status not saved');
+    }
   }
 }

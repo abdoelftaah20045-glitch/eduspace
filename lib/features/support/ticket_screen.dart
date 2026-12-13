@@ -149,7 +149,16 @@ class _TicketScreenState extends State<TicketScreen> {
   }
 
   Future<void> _setStatus(String status) async {
-    await SupportRepository.setStatus(widget.ticket.id, status);
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await SupportRepository.setStatus(widget.ticket.id, status);
+    } catch (_) {
+      // A refused update used to leave the screen showing the new status while
+      // the ticket kept its old one.
+      messenger.showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
+      return;
+    }
     if (mounted) setState(() => _status = status);
   }
 
