@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 /// Counts requests, downloaded bytes and time per kind of request, so the
@@ -103,50 +102,6 @@ class NetStats {
     _rows.clear();
     _scr.clear();
     since = DateTime.now();
-  }
-
-  static Future<void> show(BuildContext context) {
-    final keys = _rows.keys.toList()
-      ..sort((a, b) => _rows[b]!.bytes.compareTo(_rows[a]!.bytes));
-    var n = 0, b = 0, ms = 0;
-    for (final r in _rows.values) {
-      n += r.n;
-      b += r.bytes;
-      ms += r.ms;
-    }
-    String mb(int x) => (x / 1048576).toStringAsFixed(2);
-    final secs = DateTime.now().difference(since).inSeconds;
-    return showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Network'),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              Text('since reset: ${secs}s   requests: $n   MB: ${mb(b)}   '
-                  'avg ms: ${n == 0 ? 0 : (ms / n).round()}'),
-              const Divider(),
-              for (final k in keys)
-                Text('$k  x${_rows[k]!.n}  ${mb(_rows[k]!.bytes)} MB  '
-                    '${(_rows[k]!.ms / _rows[k]!.n).round()} ms',
-                    style: const TextStyle(fontSize: 12)),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () {
-                reset();
-                Navigator.pop(ctx);
-              },
-              child: const Text('Reset')),
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
-        ],
-      ),
-    );
   }
 }
 

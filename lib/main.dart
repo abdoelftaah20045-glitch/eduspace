@@ -21,13 +21,31 @@ import 'core/push_service.dart';
 import 'core/tenant.dart';
 
 Future<void> main() async {
+  // A screen that throws draws this instead of a red box: a sentence in the
+  // reader's own language, then the raw error underneath so it can be copied
+  // and sent to support. The builder runs without an inherited widget, so the
+  // sentence comes from the table directly and the language from AppState.
   ErrorWidget.builder = (d) => Material(
         color: const Color(0x00000000),
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: SelectableText('Screen error: ${d.exceptionAsString()}',
-                style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  S.defaultOf('screen_error',
+                      AppState.instance.locale.value.languageCode),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 14),
+                ),
+                const SizedBox(height: 6),
+                SelectableText(d.exceptionAsString(),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                        color: Colors.redAccent, fontSize: 12)),
+              ],
+            ),
           ),
         ),
       );
