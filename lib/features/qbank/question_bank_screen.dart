@@ -99,7 +99,11 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
     if (mounted) setState(() => _loading = false);
   }
 
-  Future<void> _save(_Q q) async {
+  /// True when the mark reached the server. The screen flips the star before
+  /// the write, so a caller that gets false has to flip it back: the row used
+  /// to stay starred on screen (and in the favorites tab) while the server had
+  /// nothing, and the star was gone on the next open.
+  Future<bool> _save(_Q q) async {
     try {
       await _c.from('question_marks').upsert({
         'user_id': _c.auth.currentUser!.id,
@@ -109,11 +113,13 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
         'note': q.note,
         'updated_at': DateTime.now().toIso8601String(),
       });
+      return true;
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(S.of(context).t('generic_error'))));
       }
+      return false;
     }
   }
 
@@ -132,8 +138,10 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
       ),
     );
     if (ok == true) {
+      final before = q.note;
       setState(() => q.note = c.text.trim());
-      _save(q);
+      final saved = await _save(q);
+      if (!saved && mounted) setState(() => q.note = before);
     }
   }
 
@@ -263,9 +271,12 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                                       IconButton(
                                         icon: Icon(q.favorite ? Icons.star : Icons.star_outline,
                                             color: q.favorite ? const Color(0xFFF29900) : null),
-                                        onPressed: () {
+                                        onPressed: () async {
                                           setState(() => q.favorite = !q.favorite);
-                                          _save(q);
+                                          final saved = await _save(q);
+                                          if (!saved && mounted) {
+                                            setState(() => q.favorite = !q.favorite);
+                                          }
                                         },
                                       ),
                                       IconButton(
