@@ -44,8 +44,22 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     }
   }
 
-  void _open(Map<String, dynamic> e) {
-    openOfflineFile(context, e['path'] as String, e['name'] as String);
+  Future<void> _open(Map<String, dynamic> e) async {
+    final path = e['path'] as String;
+    var there = false;
+    try {
+      there = await File(path).exists();
+    } catch (_) {}
+    if (!mounted) return;
+    if (!there) {
+      // The list filters files it cannot find, but one can still disappear
+      // between the read and the tap. Say so instead of opening an error page.
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(S.of(context).t('generic_error'))));
+      _load();
+      return;
+    }
+    openOfflineFile(context, path, e['name'] as String);
   }
 
   @override

@@ -16,13 +16,31 @@ class OfflineStore {
     final p = await SharedPreferences.getInstance();
     final raw = p.getString(_key);
     if (raw == null) return [];
+    List<Map<String, dynamic>> rows;
     try {
-      return [
+      rows = [
         for (final e in jsonDecode(raw) as List) Map<String, dynamic>.from(e)
       ];
     } catch (_) {
       return [];
     }
+    final live = liveOfflineEntries(rows, (path) {
+      try {
+        return File(path).existsSync();
+      } catch (_) {
+        return false;
+      }
+    });
+    // A row whose file is gone (the system clears app storage when space runs
+    // out) used to stay listed as a download that opens nothing. Drop it and
+    // write the shorter list back so the screen never counts a file it cannot
+    // open.
+    if (live.length != rows.length) {
+      try {
+        await p.setString(_key, jsonEncode(live));
+      } catch (_) {}
+    }
+    return live;
   }
 
   static Future<void> _save(List<Map<String, dynamic>> l) async {
@@ -60,12 +78,22 @@ class OfflineStore {
       client.close();
     }
     final l = await list();
+    // The file name carries the display name, so a renamed file downloads to a
+    // new path and the old copy was left on the device forever.
+    for (final e in l.where((e) => e['id'] == id)) {
+      final old = e['path'];
+      if (old is String && old != file.path) {
+        try {
+          await File(old).delete();
+        } catch (_) {}
+      }
+    }
     l.removeWhere((e) => e['id'] == id);
     l.add({
       'id': id,
       'name': name,
       'path': file.path,
-      'size': file.lengthSync(),
+      'size': await file.length(),
       'at': DateTime.now().toIso8601String(),
     });
     await _save(l);
@@ -76,10 +104,26 @@ class OfflineStore {
     final l = await list();
     for (final e in l.where((e) => e['id'] == id)) {
       try {
-        File(e['path'] as String).deleteSync();
+        await File(e['path'] as String).delete();
       } catch (_) {}
     }
     l.removeWhere((e) => e['id'] == id);
     await _save(l);
   }
+}
+
+/// The rows whose file is still on the device, in the order they were saved.
+///
+/// Kept separate from the SharedPreferences read so the rule can be tested
+/// without a device: a saved file that no longer exists is not a download.
+List<Map<String, dynamic>> liveOfflineEntries(
+    List<Map<String, dynamic>> rows, bool Function(String path) exists) {
+  final out = <Map<String, dynamic>>[];
+  for (final e in rows) {
+    final path = e['path'];
+    if (path is! String || path.isEmpty) continue;
+    if (!exists(path)) continue;
+    out.add(e);
+  }
+  return out;
 }
