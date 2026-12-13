@@ -124,7 +124,8 @@ class _AdminNotifyScreenState extends State<AdminNotifyScreen> {
           ),
           if (_audience == 'course')
             DropdownButtonFormField<String>(
-              value: _courseId,
+              key: ValueKey('notify_course_$_courseId'),
+              initialValue: _courseId,
               decoration: InputDecoration(labelText: s.t('sd_pick_course')),
               items: [
                 for (final c in _courses)

@@ -217,7 +217,10 @@ class _CertificateSettingsScreenState extends State<CertificateSettingsScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
         children: [
           DropdownButtonFormField<String?>(
-            value: _courseId,
+            // initialValue only seeds the field, so the key is what makes it
+            // follow a scope that changes from outside the dropdown.
+            key: ValueKey('cert_scope_$_courseId'),
+            initialValue: _courseId,
             decoration: InputDecoration(labelText: s.t('cert_scope')),
             items: [
               DropdownMenuItem(value: null, child: Text(s.t('cert_all_courses'))),
@@ -310,7 +313,12 @@ class _CertificateSettingsScreenState extends State<CertificateSettingsScreen> {
             ]),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: _color,
+              // _load() sets the stored colour after the first frame, so the
+              // field has to be rebuilt when it arrives; without the key it
+              // would keep showing the default and the next save would write
+              // that default over what is stored.
+              key: ValueKey('cert_color_$_color'),
+              initialValue: _color,
               decoration: InputDecoration(labelText: s.t('cert_text_color')),
               items: [
                 DropdownMenuItem(value: 'dark', child: Text(s.t('cert_dark'))),
@@ -320,7 +328,8 @@ class _CertificateSettingsScreenState extends State<CertificateSettingsScreen> {
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
-              value: _position,
+              key: ValueKey('cert_pos_$_position'),
+              initialValue: _position,
               decoration: InputDecoration(labelText: s.t('cert_text_pos')),
               items: [
                 DropdownMenuItem(value: 'top', child: Text(s.t('cert_top'))),
