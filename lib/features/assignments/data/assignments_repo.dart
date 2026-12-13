@@ -274,7 +274,17 @@ class AssignmentsRepository {
   static Future<String> createAssignment(Map<String, dynamic> values) async {
     final row = await _c
         .from('assignments')
-        .insert({...values, 'created_by': _c.auth.currentUser?.id})
+        .insert({
+          ...values,
+          // assignments.tenant_id defaults to the original EduSpace tenant
+          // (default_tenant_id() is a fixed uuid), so an assignment created in
+          // a second organization was filed under the first: it was missing
+          // from that organization's export and would have gone with a wipe of
+          // the other one. The course is what the row rule checks, so nothing
+          // refused it.
+          if (!values.containsKey('tenant_id')) 'tenant_id': TenantContext.id,
+          'created_by': _c.auth.currentUser?.id,
+        })
         .select('id')
         .single();
     return row['id'] as String;
