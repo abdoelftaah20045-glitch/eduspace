@@ -229,8 +229,9 @@ class _AdminLayoutScreenState extends State<AdminLayoutScreen> {
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         buildDefaultDragHandles: false,
-        onReorder: (a, b) => setState(() {
-          if (b > a) b -= 1;
+        // onReorderItem already adjusts newIndex for the removed item, so the
+        // old "if (b > a) b -= 1" would move it one place too far.
+        onReorderItem: (a, b) => setState(() {
           list.insert(b, list.removeAt(a));
         }),
         children: [

@@ -448,8 +448,8 @@ class _AdminHomeBuilderScreenState extends State<AdminHomeBuilderScreen> {
           : ReorderableListView.builder(
               padding: const EdgeInsets.fromLTRB(4, 12, 4, 100),
               itemCount: _blocks.length,
-              onReorder: (a, b) => setState(() {
-                if (b > a) b--;
+              // onReorderItem already adjusts newIndex for the removed item.
+              onReorderItem: (a, b) => setState(() {
                 _blocks.insert(b, _blocks.removeAt(a));
               }),
               itemBuilder: (_, i) {

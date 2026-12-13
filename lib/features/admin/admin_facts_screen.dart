@@ -178,9 +178,10 @@ class _AdminFactsScreenState extends State<AdminFactsScreen> {
                     : ReorderableListView.builder(
                         padding: const EdgeInsets.fromLTRB(4, 8, 4, 96),
                         itemCount: _items.length,
-                        onReorder: (oldI, newI) async {
+                        // onReorderItem already adjusts newIndex for the
+                        // removed item.
+                        onReorderItem: (oldI, newI) async {
                           setState(() {
-                            if (newI > oldI) newI -= 1;
                             final f = _items.removeAt(oldI);
                             _items.insert(newI, f);
                           });
