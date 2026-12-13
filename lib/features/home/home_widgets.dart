@@ -1,7 +1,6 @@
 import '../../core/cached_avatar.dart';
 import '../courses/price_view.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import '../../core/remote_ui.dart';
 
 import '../../core/l10n.dart';

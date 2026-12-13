@@ -1,6 +1,5 @@
 import '../../core/net_stats.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 
 import '../../core/cached_avatar.dart';
 import '../../core/in_app_player.dart';

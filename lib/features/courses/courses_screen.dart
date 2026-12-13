@@ -5,7 +5,6 @@ import '../../core/cached_avatar.dart';
 import '../../core/maintenance.dart';
 import 'price_view.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import '../../core/pressable.dart';
 
 import '../../core/l10n.dart';

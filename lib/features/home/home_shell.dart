@@ -8,7 +8,6 @@ import 'dart:async';
 import 'dart:math' as math;
 import '../../core/in_app_player.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import '../../core/pressable.dart';
 import '../../core/image_carousel.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';

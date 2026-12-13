@@ -3,7 +3,6 @@ import '../../core/net_stats.dart';
 import '../../core/scoped_cache.dart';
 import '../../core/maintenance.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import '../../core/pressable.dart';
 import 'books_shelf.dart';
 

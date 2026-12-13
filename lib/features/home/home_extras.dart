@@ -1,7 +1,6 @@
 import '../../core/net_stats.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import '../../core/cached_avatar.dart';
 import '../../core/l10n.dart';
 import '../../core/remote_ui.dart';

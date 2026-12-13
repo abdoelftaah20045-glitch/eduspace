@@ -1,6 +1,5 @@
 import '../../core/cached_avatar.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 
 import '../../core/l10n.dart';
 import '../courses/course_details_screen.dart';
