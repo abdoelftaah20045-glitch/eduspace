@@ -165,9 +165,12 @@ jobs:
           path: pubspec.lock
           if-no-files-found: ignore
 
-      - name: Static analysis (informational)
-        run: flutter analyze
-        continue-on-error: true
+      # Errors and warnings block the build; deprecation infos do not, because
+      # the 180-odd package:material_ui import notes can only be fixed in a
+      # base release (they are a pubspec change). A new warning, or an error,
+      # now fails CI instead of scrolling past.
+      - name: Static analysis (errors and warnings block)
+        run: flutter analyze --no-fatal-infos
 
       - name: Unit and widget tests
         run: |
