@@ -269,7 +269,10 @@ class _UpdateDialogState extends State<_UpdateDialog> {
               transform: Matrix4.identity()
                 ..setEntry(3, 2, 0.0012)
                 ..rotateX((1 - t) * 0.5)
-                ..scale(0.88 + 0.12 * t),
+                // scaleByDouble(s, s, s, 1.0) is exactly what scale(s) did:
+                // the same factor on x, y and z, and w left alone.
+                ..scaleByDouble(0.88 + 0.12 * t, 0.88 + 0.12 * t,
+                    0.88 + 0.12 * t, 1.0),
               child: child,
             ),
           ),
