@@ -109,13 +109,19 @@ class _AdminNotifyScreenState extends State<AdminNotifyScreen> {
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
         children: [
-          for (final a in const ['all', 'course', 'student'])
-            RadioListTile<String>(
-              value: a,
-              groupValue: _audience,
-              title: Text(s.t('aud_$a')),
-              onChanged: (v) => setState(() => _audience = v!),
+          RadioGroup<String>(
+            groupValue: _audience,
+            onChanged: (v) => setState(() => _audience = v!),
+            child: Column(
+              children: [
+                for (final a in const ['all', 'course', 'student'])
+                  RadioListTile<String>(
+                    value: a,
+                    title: Text(s.t('aud_$a')),
+                  ),
+              ],
             ),
+          ),
           if (_audience == 'course')
             DropdownButtonFormField<String>(
               value: _courseId,

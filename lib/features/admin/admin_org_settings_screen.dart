@@ -146,17 +146,21 @@ class _AdminOrgSettingsScreenState extends State<AdminOrgSettingsScreen> {
                 const SizedBox(height: 20),
                 Text(s.t('org_reg_policy'),
                     style: const TextStyle(fontWeight: FontWeight.bold)),
-                RadioListTile<String>(
-                  value: 'manual',
+                RadioGroup<String>(
                   groupValue: _policy,
-                  title: Text(s.t('reg_manual')),
                   onChanged: (v) => setState(() => _policy = v!),
-                ),
-                RadioListTile<String>(
-                  value: 'auto',
-                  groupValue: _policy,
-                  title: Text(s.t('reg_auto')),
-                  onChanged: (v) => setState(() => _policy = v!),
+                  child: Column(
+                    children: [
+                      RadioListTile<String>(
+                        value: 'manual',
+                        title: Text(s.t('reg_manual')),
+                      ),
+                      RadioListTile<String>(
+                        value: 'auto',
+                        title: Text(s.t('reg_auto')),
+                      ),
+                    ],
+                  ),
                 ),
                 Text(s.t('reg_policy_note'),
                     style: const TextStyle(fontSize: 12, color: Colors.grey)),
