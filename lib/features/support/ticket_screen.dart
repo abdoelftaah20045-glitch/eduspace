@@ -123,7 +123,7 @@ class _TicketScreenState extends State<TicketScreen> {
     if (_reply.text.trim().isEmpty && _fileBytes == null) return;
     setState(() => _sending = true);
     try {
-      await SupportRepository.reply(
+      final now = await SupportRepository.reply(
           ticket: widget.ticket,
           body: _reply.text.trim().isEmpty
               ? (_fileName ?? '')
@@ -135,9 +135,8 @@ class _TicketScreenState extends State<TicketScreen> {
       _fileName = null;
       _fileBytes = null;
       await _load();
-      if (mounted) {
-        setState(() => _status = widget.asAdmin ? 'waiting_user' : 'new');
-      }
+      // Show the status the server holds, not the one we hoped for.
+      if (mounted && now != null) setState(() => _status = now);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context)

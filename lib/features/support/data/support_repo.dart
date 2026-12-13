@@ -223,7 +223,13 @@ class SupportRepository {
 
   /// Reply on a ticket. Admins also mark it in_progress and notify the
   /// student; students replying set it back to new.
-  static Future<void> reply({
+  /// Sends a reply and returns the ticket status the server now holds, or null
+  /// when the ticket row cannot be read back. The status is read rather than
+  /// assumed: an update that a row rule filters out matches nothing and still
+  /// reports success, and the screen used to paint the new status anyway - the
+  /// student saw "new" while the admin's queue still said "waiting for user",
+  /// so the reply was never picked up.
+  static Future<String?> reply({
     required SupportTicket ticket,
     required String body,
     required bool asAdmin,
@@ -252,10 +258,22 @@ class SupportRepository {
       if (path != null) 'attachment_path': path,
       if (path != null) 'attachment_name': fileName,
     });
-    await _c.from('support_tickets').update({
+    final moved = await _c.from('support_tickets').update({
       'status': asAdmin ? 'waiting_user' : 'new',
       'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', ticket.id);
+    }).eq('id', ticket.id).select('status');
+    String? nowStatus;
+    if ((moved as List).isNotEmpty) {
+      nowStatus = '${(moved.first as Map)['status']}';
+    } else {
+      // The update was filtered: read what the queue actually says.
+      final back = await _c
+          .from('support_tickets')
+          .select('status')
+          .eq('id', ticket.id)
+          .limit(1);
+      if (back.isNotEmpty) nowStatus = '${back.first['status']}';
+    }
     if (asAdmin) {
       try {
         await _c.from('notifications').insert({
@@ -267,6 +285,7 @@ class SupportRepository {
         });
       } catch (_) {}
     }
+    return nowStatus;
   }
 
   static Future<String> signedAttachmentUrl(String path) =>
