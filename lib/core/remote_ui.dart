@@ -104,6 +104,20 @@ class RemoteUi {
   /// Admin-set number (ui_limits) or the built-in default.
   static num limit(String key, num def) => limits[key] ?? def;
 
+  /// A list of settings rows, skipping anything that is not a map.
+  ///
+  /// One malformed item used to throw inside the load loop, and the outer catch
+  /// then stopped every setting after it from being applied - a bad FAQ entry
+  /// could cost the reader their branding, limits and home blocks for that
+  /// session. A row that is not a map is dropped instead.
+  static List<Map<String, dynamic>> settingRows(Object? value) {
+    final raw = value is List ? value : const [];
+    return [
+      for (final e in raw)
+        if (e is Map) Map<String, dynamic>.from(e)
+    ];
+  }
+
   static Color? get primaryColor {
     final h = primaryHex?.replaceAll('#', '').trim();
     if (h == null || h.length != 6) return null;
@@ -124,10 +138,7 @@ class RemoteUi {
         final v = r['setting_value'];
         if (v is! Map) continue;
         if (r['setting_key'] == 'ui_faq') {
-          faq = [
-            for (final e in (v['items'] as List? ?? const []))
-              Map<String, dynamic>.from(e as Map),
-          ];
+          faq = settingRows(v['items']);
           version.value++;
           continue;
         }
@@ -149,18 +160,12 @@ class RemoteUi {
         }
         if (r['setting_key'] == 'ui_home') {
           homeBlocksSet = true;
-          homeBlocks = [
-            for (final e in (v['blocks'] as List? ?? const []))
-              if (e is Map) Map<String, dynamic>.from(e),
-          ];
+          homeBlocks = settingRows(v['blocks']);
           version.value++;
           continue;
         }
         if (r['setting_key'] == 'ui_events') {
-          events = [
-            for (final e in (v['items'] as List? ?? const []))
-              Map<String, dynamic>.from(e as Map),
-          ];
+          events = settingRows(v['items']);
           version.value++;
           continue;
         }
