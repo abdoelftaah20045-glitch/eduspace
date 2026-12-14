@@ -14,6 +14,7 @@ import 'data/admin_repo.dart';
 import '../../core/youtube_channel.dart';
 import '../../core/youtube_upload.dart';
 import 'admin_youtube_screen.dart';
+import '../../tenancy/limit_messages.dart';
 
 /// Admin: create or edit one lesson.
 class LessonEditScreen extends StatefulWidget {
@@ -107,10 +108,10 @@ class _LessonEditScreenState extends State<LessonEditScreen> {
       // progress tick, and a notifier is collected with the screen anyway.
       if (!mounted) return;
       if (ok == true) setState(() => _mediaUrl.text = task.storageRef);
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
+            .showSnackBar(SnackBar(content: Text(limitOrGeneric(context, e))));
       }
     } finally {
       if (mounted) setState(() => _uploading = false);
@@ -188,10 +189,10 @@ class _LessonEditScreenState extends State<LessonEditScreen> {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(s.t('yt_up_done'))));
       }
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
+            .showSnackBar(SnackBar(content: Text(limitOrGeneric(context, e))));
       }
     } finally {
       if (mounted) setState(() => _uploading = false);
@@ -322,11 +323,11 @@ class _LessonEditScreenState extends State<LessonEditScreen> {
             .showSnackBar(SnackBar(content: Text(s.t('video_embed_saved_hidden'))));
       }
       Navigator.of(context).pop(true);
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
+          .showSnackBar(SnackBar(content: Text(limitOrGeneric(context, e))));
     }
   }
 

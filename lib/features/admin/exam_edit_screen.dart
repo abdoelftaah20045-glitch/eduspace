@@ -5,6 +5,7 @@ import '../../core/l10n.dart';
 import 'data/admin_exams_repo.dart';
 import 'data/admin_repo.dart';
 import 'exam_questions_screen.dart';
+import '../../tenancy/limit_messages.dart';
 
 /// Admin: create or edit an exam's settings.
 class ExamEditScreen extends StatefulWidget {
@@ -88,7 +89,6 @@ class _ExamEditScreenState extends State<ExamEditScreen> {
   }
 
   Future<void> _save() async {
-    final s = S.of(context);
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     final values = <String, dynamic>{
@@ -138,11 +138,11 @@ class _ExamEditScreenState extends State<ExamEditScreen> {
       }
       if (!mounted) return;
       Navigator.of(context).pop(true);
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
+          .showSnackBar(SnackBar(content: Text(limitOrGeneric(context, e))));
     }
   }
 

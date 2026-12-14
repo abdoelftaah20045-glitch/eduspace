@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../core/l10n.dart';
 import '../../core/paid_courses.dart';
 import 'data/admin_repo.dart';
+import '../../tenancy/limit_messages.dart';
 
 /// Admin: create or edit a course's main data.
 class CourseEditScreen extends StatefulWidget {
@@ -187,13 +188,16 @@ class _CourseEditScreenState extends State<CourseEditScreen> {
       }
       if (!mounted) return;
       Navigator.of(context).pop(true);
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
+      // No signal is told as no signal; a refusal keeps its own words.
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(s.t(widget.course == null
-              ? 'generic_error'
-              : 'update_failed'))));
+          content: Text(widget.course == null
+              ? limitOrGeneric(context, e)
+              : (isOfflineError(e)
+                  ? s.t('no_internet')
+                  : s.t('update_failed')))));
     }
   }
 

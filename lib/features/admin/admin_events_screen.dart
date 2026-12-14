@@ -6,6 +6,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import '../../core/l10n.dart';
 import '../../core/remote_ui.dart';
 import 'data/admin_tools_repo.dart';
+import '../../tenancy/limit_messages.dart';
 
 /// Admin: custom events that show in every student's schedule.
 class AdminEventsScreen extends StatefulWidget {
@@ -30,15 +31,14 @@ class _AdminEventsScreenState extends State<AdminEventsScreen> {
   }
 
   Future<void> _persist() async {
-    final s = S.of(context);
     RemoteUi.events = _items;
     RemoteUi.version.value++;
     try {
       await AdminToolsRepository.saveSetting('ui_events', {'items': _items});
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
+            .showSnackBar(SnackBar(content: Text(limitOrGeneric(context, e))));
       }
     }
   }
