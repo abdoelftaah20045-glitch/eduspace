@@ -49,10 +49,37 @@ class NetStats {
   /// stack): the first features/ file that is not a repository.
   static const Symbol _zk = #netStatsScreen;
 
+  static final Map<String, int> _wallLast = {};
+  static final Map<String, int> _wallTotal = {};
+  static final Map<String, int> _wallCount = {};
+
   /// Run [f] so every request it (and the futures it starts) makes is
   /// counted under [name] in the by-screen list.
-  static Future<T> scope<T>(String name, Future<T> Function() f) =>
-      runZoned(f, zoneValues: {_zk: name});
+  ///
+  /// The wall-clock time is kept too: the summed request time cannot say how
+  /// long a screen actually took to fill, and that is the number the home
+  /// timing question needs.
+  static Future<T> scope<T>(String name, Future<T> Function() f) async {
+    final t0 = DateTime.now();
+    try {
+      return await runZoned(f, zoneValues: {_zk: name});
+    } finally {
+      final ms = DateTime.now().difference(t0).inMilliseconds;
+      _wallLast[name] = ms;
+      _wallTotal[name] = (_wallTotal[name] ?? 0) + ms;
+      _wallCount[name] = (_wallCount[name] ?? 0) + 1;
+    }
+  }
+
+  /// (last load in ms, average ms, how many loads) for one screen scope.
+  static (int, int, int) wall(String screen) {
+    final n = _wallCount[screen] ?? 0;
+    return (
+      _wallLast[screen] ?? 0,
+      n == 0 ? 0 : (_wallTotal[screen]! / n).round(),
+      n
+    );
+  }
 
   static String _screenOf(StackTrace st) {
     final z = Zone.current[_zk];
@@ -101,6 +128,9 @@ class NetStats {
   static void reset() {
     _rows.clear();
     _scr.clear();
+    _wallLast.clear();
+    _wallTotal.clear();
+    _wallCount.clear();
     since = DateTime.now();
   }
 }

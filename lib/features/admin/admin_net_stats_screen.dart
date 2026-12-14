@@ -16,6 +16,13 @@ class AdminNetStatsScreen extends StatefulWidget {
 class _AdminNetStatsScreenState extends State<AdminNetStatsScreen> {
   String _mb(int x) => (x / 1048576).toStringAsFixed(2);
 
+  /// The screen's own load time, which the request figures cannot show.
+  String _wallLine(S s, String screen) {
+    final w = NetStats.wall(screen);
+    if (w.$3 == 0) return '';
+    return '   ${s.t('ns_wall')}: ${w.$1} ms (${w.$2} ms x${w.$3})';
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -77,7 +84,8 @@ class _AdminNetStatsScreenState extends State<AdminNetStatsScreen> {
               child: ExpansionTile(
                 title: Text(sc.$1),
                 subtitle: Text(
-                    'x${sc.$2}   ${_mb(sc.$3)} MB   ${sc.$2 == 0 ? 0 : (sc.$4 / sc.$2).round()} ms'),
+                    'x${sc.$2}   ${_mb(sc.$3)} MB   ${sc.$2 == 0 ? 0 : (sc.$4 / sc.$2).round()} ms'
+                    '${_wallLine(s, sc.$1)}'),
                 children: [
                   for (final k in sc.$5)
                     ListTile(

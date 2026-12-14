@@ -1360,6 +1360,7 @@ class S {
     'ns_since': {'ar': 'منذ التصفير', 'en': 'Since reset', 'fr': 'Depuis la réinitialisation', 'es': 'Desde el restablecimiento', 'de': 'Seit dem Zurücksetzen'},
     'ns_requests': {'ar': 'الطلبات', 'en': 'Requests', 'fr': 'Requêtes', 'es': 'Solicitudes', 'de': 'Anfragen'},
     'ns_avg': {'ar': 'متوسط', 'en': 'Avg', 'fr': 'Moy.', 'es': 'Prom.', 'de': 'Ø'},
+    'ns_wall': {'ar': 'وقت الشاشة', 'en': 'Screen time', 'fr': "Temps d'écran", 'es': 'Tiempo de pantalla', 'de': 'Bildschirmzeit'},
     'ns_by_screen': {'ar': 'حسب الشاشة', 'en': 'By screen', 'fr': 'Par écran', 'es': 'Por pantalla', 'de': 'Nach Bildschirm'},
     'ns_by_kind': {'ar': 'حسب النوع', 'en': 'By kind', 'fr': 'Par type', 'es': 'Por tipo', 'de': 'Nach Art'},
     'ns_none': {'ar': 'لا توجد طلبات منذ التصفير', 'en': 'No requests since reset', 'fr': 'Aucune requête depuis la réinitialisation', 'es': 'No hay solicitudes desde el restablecimiento', 'de': 'Keine Anfragen seit dem Zurücksetzen'},
