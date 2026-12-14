@@ -4,7 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../core/l10n.dart';
 import '../../core/paid_courses.dart';
 import 'data/admin_repo.dart';
-import '../../tenancy/limit_messages.dart';
+import '../tenancy/limit_messages.dart';
 
 /// Admin: create or edit a course's main data.
 class CourseEditScreen extends StatefulWidget {

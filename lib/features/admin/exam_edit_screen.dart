@@ -5,7 +5,7 @@ import '../../core/l10n.dart';
 import 'data/admin_exams_repo.dart';
 import 'data/admin_repo.dart';
 import 'exam_questions_screen.dart';
-import '../../tenancy/limit_messages.dart';
+import '../tenancy/limit_messages.dart';
 
 /// Admin: create or edit an exam's settings.
 class ExamEditScreen extends StatefulWidget {

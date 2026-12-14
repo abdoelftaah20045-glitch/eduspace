@@ -6,7 +6,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import '../../core/l10n.dart';
 import '../../core/remote_ui.dart';
 import 'data/admin_tools_repo.dart';
-import '../../tenancy/limit_messages.dart';
+import '../tenancy/limit_messages.dart';
 
 /// Admin: custom events that show in every student's schedule.
 class AdminEventsScreen extends StatefulWidget {

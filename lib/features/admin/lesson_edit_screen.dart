@@ -14,7 +14,7 @@ import 'data/admin_repo.dart';
 import '../../core/youtube_channel.dart';
 import '../../core/youtube_upload.dart';
 import 'admin_youtube_screen.dart';
-import '../../tenancy/limit_messages.dart';
+import '../tenancy/limit_messages.dart';
 
 /// Admin: create or edit one lesson.
 class LessonEditScreen extends StatefulWidget {
