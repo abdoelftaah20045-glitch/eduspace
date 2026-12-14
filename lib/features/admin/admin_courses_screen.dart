@@ -295,16 +295,21 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
         ),
       );
       if (ok != true) return;
+      // Count what the server actually changed: a scoped admin without course
+      // write gets zero rows and no error, so the planned count would be a lie.
+      var changed = 0;
       for (var i = 0; i < ids.length; i += 100) {
         final chunk = ids.sublist(i, i + 100 > ids.length ? ids.length : i + 100);
-        await db.from('courses').update({
+        final done = await db.from('courses').update({
           'status': 'published',
           'updated_at': DateTime.now().toIso8601String(),
-        }).inFilter('id', chunk);
+        }).inFilter('id', chunk).select('id');
+        changed += (done as List).length;
       }
+      if (changed == 0) throw Exception('courses not published');
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(S.of(context).t('cr_published_n').replaceAll('{n}', '${ids.length}'))));
+          .showSnackBar(SnackBar(content: Text(S.of(context).t('cr_published_n').replaceAll('{n}', '$changed'))));
       _load();
     } catch (e) {
       if (!mounted) return;

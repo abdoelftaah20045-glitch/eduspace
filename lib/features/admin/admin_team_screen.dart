@@ -169,11 +169,16 @@ class _AdminTeamScreenState extends State<AdminTeamScreen> {
             .from('user_roles')
             .insert({'user_id': userId, 'role_id': roleId});
       } else {
-        await _c
+        // Revoking a role is a permission change: a filtered delete answers
+        // success, and the screen would show the role as gone while the user
+        // keeps it.
+        final done = await _c
             .from('user_roles')
             .delete()
             .eq('user_id', userId)
-            .eq('role_id', roleId);
+            .eq('role_id', roleId)
+            .select('user_id');
+        if ((done as List).isEmpty) throw Exception('role not revoked');
       }
       AdminRepository.forgetRoles();
       await AdminToolsRepository.log(grant ? 'role.grant' : 'role.revoke',

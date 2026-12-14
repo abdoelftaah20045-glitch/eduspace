@@ -297,7 +297,11 @@ class TenancyRepository {
   }
 
   static Future<void> updateTenant(String id, Map<String, dynamic> fields) async {
-    await _c.from('tenants').update(fields).eq('id', id);
+    // A filtered update answers success and changes nothing, and both callers
+    // close their dialog or say saved on the strength of this returning.
+    final done =
+        await _c.from('tenants').update(fields).eq('id', id).select('id');
+    if ((done as List).isEmpty) throw Exception('tenant not updated');
   }
 
   /// One tenant row (members may read their own tenants, including the
@@ -337,7 +341,14 @@ class TenancyRepository {
       values['approved_at'] = DateTime.now().toIso8601String();
       values['approved_by'] = _c.auth.currentUser!.id;
     }
-    await _c.from('tenant_memberships').update(values).eq('id', id);
+    // Approving a member must not report success on a row the rules filtered
+    // out: the screen says "approved" and the member stays pending.
+    final done = await _c
+        .from('tenant_memberships')
+        .update(values)
+        .eq('id', id)
+        .select('id');
+    if ((done as List).isEmpty) throw Exception('membership not updated');
   }
 
   // ---------- tenant roles ----------
