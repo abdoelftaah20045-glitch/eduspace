@@ -13,6 +13,7 @@ import 'l10n.dart';
 const _taskName = 'deki_course_watch';
 const _kickTask = 'deki_import_kick';
 const _lastKey = 'course_watch_last_ts';
+const _watchKey = 'import_watch_ids';
 const _pushLive = bool.fromEnvironment('PUSH_LIVE');
 
 /// Runs in a background isolate, even with the app closed.
@@ -96,12 +97,45 @@ class CourseWatch {
     final db = Supabase.instance.client;
     if (db.auth.currentUser == null) return;
     try {
+      final prefs = await SharedPreferences.getInstance();
+      // Jobs this phone kicked can finish while the app is closed, and nothing
+      // told the admin: the finished notice only exists inside the app. The ids
+      // are remembered here and checked on the next wake, so the phone says so
+      // on its own.
+      final watching = prefs.getStringList(_watchKey) ?? const <String>[];
+      final active = <String>[];
+      if (watching.isNotEmpty) {
+        final ui = _uiText(prefs);
+        final rows = await db
+            .from('import_jobs')
+            .select('id,title,status')
+            .inFilter('id', watching);
+        for (final r in (rows as List)) {
+          final m = r as Map;
+          final id = '${m['id']}';
+          final st = '${m['status']}';
+          if (st == 'queued' || st == 'running') {
+            active.add(id);
+            continue;
+          }
+          // A job the admin stopped himself needs no notice.
+          if (st == 'stopped') continue;
+          final title = '${m['title'] ?? ''}'.trim();
+          await BgGuard.notify(5100 + (id.hashCode & 0xffff),
+              ui.t('bg_import_done'), title.isEmpty ? ui.t('bg_import_done') : title);
+        }
+      }
       final rows = await db
           .from('import_jobs')
           .select('id')
           .inFilter('status', ['queued', 'running'])
-          .limit(1);
-      if ((rows as List).isEmpty) return;
+          .limit(20);
+      for (final r in (rows as List)) {
+        final id = '${(r as Map)['id']}';
+        if (!active.contains(id)) active.add(id);
+      }
+      await prefs.setStringList(_watchKey, active);
+      if (active.isEmpty) return;
       for (var i = 0; i < 40; i++) {
         final n = await db.rpc('kick_import_jobs');
         // Keep going only while the server reports that it did work: a function
