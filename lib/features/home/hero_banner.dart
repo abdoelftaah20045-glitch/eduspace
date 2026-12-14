@@ -49,7 +49,24 @@ class _HeroBannerState extends State<HeroBanner> {
     _slides = [...widget.fixed, ...widget.more(widget.batch)];
     _cycle = _slides.length;
     ImgCache.prefetch(_slides.map((x) => x.image), max: 12);
-    _timer = Timer.periodic(Duration(seconds: widget.seconds < 2 ? 2 : widget.seconds), (_) {
+    _startTimer();
+  }
+
+  /// The admin sets the seconds on the limits screen. Without this the timer
+  /// kept the value it was built with, so a changed interval only reached the
+  /// phone on the next app start.
+  @override
+  void didUpdateWidget(HeroBanner old) {
+    super.didUpdateWidget(old);
+    if (old.seconds != widget.seconds) {
+      _timer?.cancel();
+      _startTimer();
+    }
+  }
+
+  void _startTimer() {
+    _timer = Timer.periodic(
+        Duration(seconds: widget.seconds < 2 ? 2 : widget.seconds), (_) {
       if (_touching || !mounted || !_page.hasClients || _slides.length < 2) return;
       if (_index + 2 >= _slides.length) {
         final extra = widget.more(widget.batch);
