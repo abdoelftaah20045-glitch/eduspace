@@ -3,6 +3,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/l10n.dart';
+import 'certificate_status.dart';
 import 'qr_scan.dart';
 
 /// Public certificate verification (exec guide 17.2/17.3): anyone can type
@@ -141,11 +142,10 @@ class _VerifyCertificateScreenState extends State<VerifyCertificateScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  !found
-                      ? s.t('cert_not_found')
-                      : valid
-                          ? s.t('cert_valid')
-                          : s.t('status_cancelled'),
+                  s.t(verifyStatusKey(status,
+                      found: found,
+                      valid: valid,
+                      hasKey: (k) => S.debugKeys.contains(k))),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleLarge?.copyWith(
                       color: Colors.white, fontWeight: FontWeight.w800),
