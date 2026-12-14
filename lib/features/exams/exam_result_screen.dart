@@ -270,18 +270,44 @@ class _ExamCertBox extends StatefulWidget {
 
 class _ExamCertBoxState extends State<_ExamCertBox> {
   List<Certificate>? _certs;
+  bool _failed = false;
 
   @override
   void initState() {
     super.initState();
-    CertificatesRepository.issueForExam(widget.examId).then((c) {
-      if (mounted) setState(() => _certs = c);
-    });
+    _issue();
+  }
+
+  /// A failed call used to leave the spinner running for good under the result,
+  /// which a student reads as the app still working. It now says so and offers
+  /// the tap again; the certificate also stays available in my certificates.
+  Future<void> _issue() async {
+    try {
+      final c = await CertificatesRepository.issueForExam(widget.examId);
+      if (mounted) {
+        setState(() {
+          _certs = c;
+          _failed = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final certs = _certs;
+    if (certs == null && _failed) {
+      return TextButton.icon(
+        onPressed: () {
+          setState(() => _failed = false);
+          _issue();
+        },
+        icon: const Icon(Icons.refresh),
+        label: Text(S.of(context).t('retry')),
+      );
+    }
     if (certs == null) return const LinearProgressIndicator();
     if (certs.isEmpty) return const SizedBox.shrink();
     return FilledButton.icon(
