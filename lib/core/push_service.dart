@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -5,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../features/notifications/notification_router.dart';
 import 'integrations.dart';
+import 'recovery.dart';
 
 /// Push notifications groundwork (exec guide section 17, Push).
 ///
@@ -54,11 +57,33 @@ class PushService {
       }
       FirebaseMessaging.onMessageOpenedApp.listen(open);
       final first = await messaging.getInitialMessage();
-      if (first != null) {
-        Future<void>.delayed(const Duration(seconds: 4), () => open(first));
-      }
+      if (first != null) unawaited(_openWhenReady(first, open));
     } catch (_) {
       // Push must never block app startup; in-app notifications still work.
+    }
+  }
+
+  /// Opens a push target once the app can actually show it.
+  ///
+  /// A cold start knows the tap before there is a navigator or a session. One
+  /// blind four-second wait opened nothing at all on a slow phone and pushed a
+  /// screen the login gate then threw away, so wait for both, checking every
+  /// quarter second, and give up quietly after fifteen. The three seconds
+  /// before the first attempt are there because the profile loader replaces the
+  /// route it sits on, and a screen pushed over it would go with it.
+  static Future<void> _openWhenReady(
+      RemoteMessage m, void Function(RemoteMessage) open,
+      {int tries = 60}) async {
+    final started = DateTime.now();
+    for (var i = 0; i < tries; i++) {
+      final settled = DateTime.now().difference(started).inMilliseconds >= 3000;
+      if (settled &&
+          rootNavigatorKey.currentState != null &&
+          Supabase.instance.client.auth.currentSession != null) {
+        open(m);
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 250));
     }
   }
 
