@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../core/l10n.dart';
 import 'data/course_models.dart';
 import 'data/courses_repo.dart';
+import '../tenancy/limit_messages.dart';
 
 /// Reviews block on the course page: list + write/edit your own review
 /// (enrolled students only, enforced by RLS too).
@@ -225,11 +226,11 @@ class _ReviewDialogState extends State<_ReviewDialog> {
                         widget.courseId, _rating, _body.text);
                     if (!context.mounted) return;
                     Navigator.of(context).pop(true);
-                  } catch (_) {
+                  } catch (e) {
                     if (context.mounted) {
                       setState(() => _busy = false);
                       ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(s.t('generic_error'))));
+                          SnackBar(content: Text(limitOrGeneric(context, e))));
                     }
                   }
                 },

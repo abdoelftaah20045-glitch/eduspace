@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/disk_cache.dart';
 import '../../core/l10n.dart';
 import 'author_label.dart';
+import '../tenancy/limit_messages.dart';
 
 SupabaseClient get _c => Supabase.instance.client;
 
@@ -245,10 +246,10 @@ class _DiscussionScreenState extends State<DiscussionScreen> {
         'body': body.text.trim(),
       });
       await _load();
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
+            .showSnackBar(SnackBar(content: Text(limitOrGeneric(context, e))));
       }
     }
   }
@@ -389,10 +390,10 @@ class _ThreadScreenState extends State<_ThreadScreen> {
       });
       _reply.clear();
       await _load();
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(S.of(context).t('generic_error'))));
+            SnackBar(content: Text(limitOrGeneric(context, e))));
       }
     }
     if (mounted) setState(() => _sending = false);
