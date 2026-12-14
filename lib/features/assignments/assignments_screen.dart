@@ -11,6 +11,7 @@ import '../../core/attachment_viewer.dart';
 import '../../core/storage_urls.dart';
 
 import '../../core/l10n.dart';
+import '../tenancy/limit_messages.dart';
 import 'data/assignments_repo.dart';
 
 /// Student: a course's assignments with inline submission.
@@ -238,10 +239,10 @@ class _AssignmentCardState extends State<_AssignmentCard> {
       _fileName = null;
       await _clearDraft();
       await widget.onChanged();
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
+            .showSnackBar(SnackBar(content: Text(limitOrGeneric(context, e))));
       }
     } finally {
       if (mounted) setState(() => _busy = false);

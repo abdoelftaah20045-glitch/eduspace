@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../ai/ai_fab.dart';
 
 import '../../core/l10n.dart';
+import '../tenancy/limit_messages.dart';
 import '../../core/remote_ui.dart';
 import 'data/exam_models.dart';
 import 'data/exams_repo.dart';
@@ -332,13 +333,14 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
       ));
       if (!mounted) return;
       Navigator.of(context).pop(true);
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() => _submitting = false);
       // Never leave a student at 0:00 with a failed submit and no way back:
-      // the snackbar itself retries.
+      // the snackbar itself retries. A phone with no signal is told so, since
+      // retrying the same tap is exactly what will work once it is back.
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(s.t('generic_error')),
+        content: Text(limitOrGeneric(context, e)),
         duration: const Duration(seconds: 10),
         action: SnackBarAction(
           label: s.t('retry'),

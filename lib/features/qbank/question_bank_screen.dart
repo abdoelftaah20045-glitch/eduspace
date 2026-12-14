@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/empty_illustration.dart';
 import '../../core/l10n.dart';
 import '../../core/tenant.dart';
+import '../tenancy/limit_messages.dart';
 
 SupabaseClient get _c => Supabase.instance.client;
 
@@ -114,10 +115,10 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
         'updated_at': DateTime.now().toIso8601String(),
       });
       return true;
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(S.of(context).t('generic_error'))));
+            SnackBar(content: Text(limitOrGeneric(context, e))));
       }
       return false;
     }

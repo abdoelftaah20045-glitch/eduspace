@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 
 import '../../core/attachment_viewer.dart';
 import '../../core/l10n.dart';
+import '../tenancy/limit_messages.dart';
 import 'data/support_repo.dart';
 import 'ticket_student_card.dart';
 
@@ -119,7 +120,6 @@ class _TicketScreenState extends State<TicketScreen> {
   }
 
   Future<void> _send() async {
-    final s = S.of(context);
     if (_reply.text.trim().isEmpty && _fileBytes == null) return;
     setState(() => _sending = true);
     try {
@@ -137,10 +137,10 @@ class _TicketScreenState extends State<TicketScreen> {
       await _load();
       // Show the status the server holds, not the one we hoped for.
       if (mounted && now != null) setState(() => _status = now);
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(s.t('generic_error'))));
+            .showSnackBar(SnackBar(content: Text(limitOrGeneric(context, e))));
       }
     } finally {
       if (mounted) setState(() => _sending = false);
