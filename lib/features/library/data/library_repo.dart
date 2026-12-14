@@ -371,6 +371,14 @@ class LibraryRepository {
 
   static Future<void> delete(String id) async {
     invalidate();
-    await _c.from('library_items').delete().eq('id', id);
+    // A delete the row rules filtered out answers success and removes nothing.
+    // The admin screens report the reason only when this throws, so ask for the
+    // row back and throw when nothing went.
+    final done = await _c
+        .from('library_items')
+        .delete()
+        .eq('id', id)
+        .select('id');
+    if ((done as List).isEmpty) throw Exception('library item not deleted');
   }
 }

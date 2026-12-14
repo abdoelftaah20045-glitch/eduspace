@@ -134,10 +134,22 @@ class _AdminBooksReviewScreenState extends State<AdminBooksReviewScreen> {
         }),
       );
       if (!go || ok.isEmpty) return;
+      // Read back what actually changed. A scoped admin without library write
+      // gets zero rows and no error, so announcing the planned count as done
+      // would be worse than an error.
+      var changed = 0;
       for (var i = 0; i < ok.length; i += 150) {
-        await _c.from('library_items').update({'status': 'published'}).inFilter('id', ok.sublist(i, i + 150 > ok.length ? ok.length : i + 150));
+        final part = ok.sublist(i, i + 150 > ok.length ? ok.length : i + 150);
+        final done = await _c
+            .from('library_items')
+            .update({'status': 'published'})
+            .inFilter('id', part)
+            .select('id');
+        changed += (done as List).length;
       }
-      _snack(_t('br_published_n', {'n': '${ok.length}'}));
+      _snack(changed == 0
+          ? _t('br_error')
+          : _t('br_published_n', {'n': '$changed'}));
     } catch (_) {
       _snack(_t('br_error'));
     } finally {
@@ -168,10 +180,23 @@ class _AdminBooksReviewScreenState extends State<AdminBooksReviewScreen> {
 
   Future<void> _one(LibraryItem b, bool approve) async {
     try {
-      if (approve) {
-        await _c.from('library_items').update({'status': 'published'}).eq('id', b.id);
-      } else {
-        await _c.from('library_items').delete().eq('id', b.id);
+      // The row is read back: a filtered update or delete answers success and
+      // changes nothing, and dropping the book from this list would show the
+      // admin a book as handled while it is still waiting in review.
+      final dynamic done = approve
+          ? await _c
+              .from('library_items')
+              .update({'status': 'published'})
+              .eq('id', b.id)
+              .select('id')
+          : await _c
+              .from('library_items')
+              .delete()
+              .eq('id', b.id)
+              .select('id');
+      if ((done as List).isEmpty) {
+        _snack(_t('br_error'));
+        return;
       }
       _items.removeWhere((x) => x.id == b.id);
       if (mounted) setState(() {});
@@ -243,8 +268,11 @@ class _AdminBooksReviewScreenState extends State<AdminBooksReviewScreen> {
       final q = approve
           ? _filter(_c.from('library_items').update({'status': 'published'}))
           : _filter(_c.from('library_items').delete());
-      await q;
-      _snack(approve ? _t('br_published') : _t('br_deleted'));
+      final dynamic done = await q.select('id');
+      final changed = (done as List).length;
+      _snack(changed == 0
+          ? _t('br_error')
+          : (approve ? _t('br_published') : _t('br_deleted')));
     } catch (_) {
       _snack(_t('br_error'));
     }
