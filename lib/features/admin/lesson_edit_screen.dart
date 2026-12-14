@@ -69,7 +69,6 @@ class _LessonEditScreenState extends State<LessonEditScreen> {
       ].contains(_type);
 
   Future<void> _pickMedia() async {
-    final s = S.of(context);
     final picked = await FilePicker.pickFiles();
     if (picked.isEmpty || !mounted) return;
     final f = picked.first;
