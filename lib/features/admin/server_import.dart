@@ -126,9 +126,15 @@ class ServerPlaylist {
   }
 
   static Future<void> stop(String id) async {
-    await _c
+    // Read back: an update a row rule filters out matches nothing and still
+    // reports success, so the screen used to keep showing the job as running
+    // with no word about why the stop did not take.
+    final done = await _c
         .from('playlist_jobs')
-        .update({'stop': true, 'status': 'stopped'}).eq('id', id);
+        .update({'stop': true, 'status': 'stopped'})
+        .eq('id', id)
+        .select('id');
+    if ((done as List).isEmpty) throw Exception('job not stopped');
   }
 
   /// Continue / retry: failed lists go back to waiting.
@@ -143,13 +149,14 @@ class ServerPlaylist {
             if (i['state'] == 'err') ...{'state': 'wait', 'tries': 0, 'note': ''},
           }
     ];
-    await _c.from('playlist_jobs').update({
+    final done = await _c.from('playlist_jobs').update({
       'items': items,
       'stop': false,
       'status': 'queued',
       'paused_until': null,
       'busy_until': null,
-    }).eq('id', id);
+    }).eq('id', id).select('id');
+    if ((done as List).isEmpty) throw Exception('job not resumed');
   }
 
   /// Courses this job created (state ok), split into removable and "has students".

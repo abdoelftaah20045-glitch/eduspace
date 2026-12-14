@@ -40,6 +40,13 @@ class _ImportsScreenState extends State<ImportsScreen> {
     super.dispose();
   }
 
+  /// Stop / continue on a job: when the server refuses or the row is not
+  /// ours, say so instead of leaving the button looking dead.
+  void _say() {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(S.of(context).t('generic_error'))));
+  }
+
   Future<void> _poll() async {
     try {
       final j = await ServerImport.list();
@@ -235,14 +242,22 @@ class _ImportsScreenState extends State<ImportsScreen> {
                     (j['status'] == 'running' || j['status'] == 'queued')
                       ? OutlinedButton(
                           onPressed: () async {
-                            await ServerPlaylist.stop('${j['id']}');
+                            try {
+                              await ServerPlaylist.stop('${j['id']}');
+                            } catch (_) {
+                              if (mounted) _say();
+                            }
                             _poll();
                           },
                           child: Text(s.t('bg_stop')))
                       : (j['status'] == 'stopped' || ((j['failed'] as num?) ?? 0) > 0)
                           ? FilledButton(
                               onPressed: () async {
-                                await ServerPlaylist.resume('${j['id']}');
+                                try {
+                                  await ServerPlaylist.resume('${j['id']}');
+                                } catch (_) {
+                                  if (mounted) _say();
+                                }
                                 _poll();
                               },
                               child: Text(S.of(context).t('im_continue')))
@@ -271,14 +286,22 @@ class _ImportsScreenState extends State<ImportsScreen> {
                   trailing: (j['status'] == 'running' || j['status'] == 'queued')
                       ? OutlinedButton(
                           onPressed: () async {
-                            await ServerImport.stop('${j['id']}');
+                            try {
+                              await ServerImport.stop('${j['id']}');
+                            } catch (_) {
+                              if (mounted) _say();
+                            }
                             _poll();
                           },
                           child: Text(s.t('bg_stop')))
                       : (j['status'] == 'stopped' || j['status'] == 'error')
                           ? FilledButton(
                               onPressed: () async {
-                                await ServerImport.start('${j['id']}');
+                                try {
+                                  await ServerImport.start('${j['id']}');
+                                } catch (_) {
+                                  if (mounted) _say();
+                                }
                                 _poll();
                               },
                               child: Text(S.of(context).t('im_continue')))
