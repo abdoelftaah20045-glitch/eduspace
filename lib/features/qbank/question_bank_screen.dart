@@ -54,18 +54,37 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
       final rows = await _c
           .from('answers')
           .select(
-              'question_id, is_correct, exam_attempts!inner(user_id, submitted_at), questions(id, body, bank_id)')
+              'question_id, is_correct, exam_attempts!inner(user_id, submitted_at)')
           .eq('exam_attempts.user_id', uid);
       final list = [for (final r in rows) Map<String, dynamic>.from(r)];
       list.sort((a, b) => '${(a['exam_attempts'] as Map)['submitted_at']}'
           .compareTo('${(b['exam_attempts'] as Map)['submitted_at']}'));
+      // The questions table is admin-only since 0066, so an embedded
+      // questions(...) came back null for every row and this screen showed an
+      // empty bank to a student who had answered plenty. The student-safe view
+      // carries the body and the bank without the answer.
+      final qids = {
+        for (final r in list)
+          if ('${r['question_id'] ?? ''}'.isNotEmpty) '${r['question_id']}'
+      }.toList();
+      final bodies = <String, Map<String, dynamic>>{};
+      if (qids.isNotEmpty) {
+        final q = await _c
+            .from('student_questions')
+            .select('id, body, bank_id')
+            .inFilter('id', qids);
+        for (final r in q) {
+          final m = Map<String, dynamic>.from(r as Map);
+          bodies['${m['id']}'] = m;
+        }
+      }
       final qs = <String, _Q>{};
       for (final r in list) {
-        final q = r['questions'];
-        if (q is! Map) continue;
+        final id = '${r['question_id'] ?? ''}';
+        final q = bodies[id];
+        if (q == null) continue;
         final item = qs.putIfAbsent(
-            q['id'] as String,
-            () => _Q(q['id'] as String, '${q['body']}', q['bank_id'] as String?));
+            id, () => _Q(id, '${q['body']}', q['bank_id'] as String?));
         final ok = r['is_correct'] == true;
         item.lastCorrect = ok;
         ok ? item.right++ : item.wrong++;
