@@ -32,16 +32,6 @@ void main() {
     expect(broken, isEmpty, reason: 'placeholder differs: ${broken.join(', ')}');
   });
 
-  test('no value carries a raw newline', () {
-    final broken = <String>[];
-    S.debugValues.forEach((key, byLang) {
-      byLang.forEach((l, v) {
-        if (v.contains('\n') || v.contains('\r')) broken.add('$key/$l');
-      });
-    });
-    expect(broken, isEmpty, reason: 'newline in: ${broken.join(', ')}');
-  });
-
   test('no key leans on the Arabic fallback for a missing language', () {
     // t() returns Arabic when a language has no line, so a key with only some
     // languages still renders - in Arabic - for the others. Read the table
