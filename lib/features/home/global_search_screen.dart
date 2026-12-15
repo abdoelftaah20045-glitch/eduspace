@@ -12,6 +12,7 @@ import '../exams/data/exam_models.dart';
 import '../exams/exam_instructions_screen.dart';
 import '../library/books_shelf.dart';
 import '../library/data/library_repo.dart';
+import '../tenancy/data/tenancy_repo.dart';
 
 /// Home search: one box that looks in courses, lessons, exams and books.
 class GlobalSearchScreen extends StatefulWidget {
@@ -93,8 +94,11 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       try {
         final r = await f();
         return List<Map<String, dynamic>>.from(r as List);
-      } catch (_) {
-        failed = true;
+      } catch (e) {
+        // A table this deployment does not have (instructors, for one) is not a
+        // failed search: the other kinds still came back, and a "could not
+        // load" line above real results reads as if the list is incomplete.
+        if (!TenancyRepository.isMissingSchema(e)) failed = true;
         return const [];
       }
     }
@@ -132,8 +136,8 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
     var books = <LibraryItem>[];
     try {
       books = await LibraryRepository.fetchItems(query: inner, limit: 15);
-    } catch (_) {
-      failed = true;
+    } catch (e) {
+      if (!TenancyRepository.isMissingSchema(e)) failed = true;
     }
     if (!mounted || _c.text.replaceAll(RegExp(r'[,()%*]'), ' ').trim() != q) {
       return;
