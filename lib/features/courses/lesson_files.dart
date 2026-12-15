@@ -29,6 +29,10 @@ class LessonFiles extends StatefulWidget {
 class _LessonFilesState extends State<LessonFiles> {
   List<Map<String, dynamic>> _rows = [];
   bool _busy = false;
+  // A read that failed used to look exactly like a lesson with no files: the
+  // section simply vanished, and the student was left thinking the teacher had
+  // attached nothing. Say it did not load and offer a retry.
+  bool _failed = false;
 
   @override
   void initState() {
@@ -44,9 +48,16 @@ class _LessonFilesState extends State<LessonFiles> {
           .eq('lesson_id', widget.lessonId)
           .order('created_at');
       if (mounted) {
-        setState(() => _rows = [for (final r in rows) Map<String, dynamic>.from(r)]);
+        setState(() {
+          _rows = [for (final r in rows) Map<String, dynamic>.from(r)];
+          _failed = false;
+        });
       }
-    } catch (_) {}
+    } catch (e) {
+      if (mounted && !TenancyRepository.isMissingSchema(e)) {
+        setState(() => _failed = true);
+      }
+    }
   }
 
   Future<void> _add() async {
@@ -135,7 +146,9 @@ class _LessonFilesState extends State<LessonFiles> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    if (_rows.isEmpty && !widget.canEdit) return const SizedBox.shrink();
+    if (_rows.isEmpty && !widget.canEdit && !_failed) {
+      return const SizedBox.shrink();
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -157,6 +170,23 @@ class _LessonFilesState extends State<LessonFiles> {
               label: Text(s.t('upload_file')),
             ),
         ]),
+        if (_failed)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            child: Row(children: [
+              Expanded(
+                child: Text(s.t('generic_error'),
+                    style: Theme.of(context).textTheme.bodySmall),
+              ),
+              TextButton(
+                onPressed: () {
+                  setState(() => _failed = false);
+                  _load();
+                },
+                child: Text(s.t('retry')),
+              ),
+            ]),
+          ),
         for (final r in _rows)
           ListTile(
             dense: true,
