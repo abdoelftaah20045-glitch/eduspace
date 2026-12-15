@@ -22,7 +22,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -159,7 +159,7 @@ jobs:
       - name: Keep the resolved dependency set
         # pubspec.lock is committed, so this artifact is only there for the one
         # time it has to be regenerated after a deliberate dependency bump.
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: pubspec-lock
           path: pubspec.lock
@@ -283,7 +283,7 @@ jobs:
 
       - name: Upload APK artifacts
         if: ${{ inputs.shorebird_mode != 'patch' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: eduspace-release-apks
           path: build/app/outputs/flutter-apk/app-*-release.apk
