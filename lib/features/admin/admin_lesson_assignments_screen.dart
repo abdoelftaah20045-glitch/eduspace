@@ -213,6 +213,7 @@ class _AdminLessonAssignmentsScreenState extends State<AdminLessonAssignmentsScr
                         child: Text(r['allow_late'] == true ? S.of(context).t('la_block_late') : S.of(context).t('la_allow_late'))),
                     TextButton(
                         onPressed: () async {
+                          final msg = S.of(context).t('la_error');
                           var gone = false;
                           try {
                             final done = await _c
@@ -226,7 +227,7 @@ class _AdminLessonAssignmentsScreenState extends State<AdminLessonAssignmentsScr
                           }
                           if (!mounted) return;
                           if (!gone) {
-                            _snack(S.of(context).t('la_error'));
+                            _snack(msg);
                             return;
                           }
                           await _load();
