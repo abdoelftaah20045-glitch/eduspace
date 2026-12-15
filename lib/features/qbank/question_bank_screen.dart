@@ -125,15 +125,24 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
   /// nothing, and the star was gone on the next open.
   Future<bool> _save(_Q q) async {
     try {
-      await _c.from('question_marks').upsert({
+      final saved = await _c.from('question_marks').upsert({
         'user_id': _c.auth.currentUser!.id,
         'question_id': q.id,
         'tenant_id': TenantContext.id,
         'favorite': q.favorite,
         'note': q.note,
         'updated_at': DateTime.now().toIso8601String(),
-      });
-      return true;
+      }).select('question_id');
+      if (saved.isNotEmpty) return true;
+      // A refused upsert that lands as an UPDATE is zero rows and no error, so
+      // the star would stay on screen with nothing behind it. The caller flips
+      // it back, and this line is why it flipped: without it the star bounces
+      // with no explanation.
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(S.of(context).t('generic_error'))));
+      }
+      return false;
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
