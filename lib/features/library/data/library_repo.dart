@@ -136,7 +136,14 @@ class LibraryRepository {
   /// Deletes a folder. Its subfolders go with it; files inside are kept and
   /// become "no folder" (the database sets their folder to null).
   static Future<void> deleteFolder(String id) async {
-    await _c.from('library_folders').delete().eq('id', id);
+    // Same shape as delete(): a refused delete answers success, and the folder
+    // screen reloads with the folder still there and no reason given.
+    final done = await _c
+        .from('library_folders')
+        .delete()
+        .eq('id', id)
+        .select('id');
+    if ((done as List).isEmpty) throw Exception('folder not deleted');
   }
 
   /// "Parent / Child" label for a folder, so subfolders read clearly in a flat

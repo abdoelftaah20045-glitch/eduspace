@@ -385,11 +385,15 @@ class TenancyRepository {
   }
 
   static Future<void> removeRole(String userId, String roleId) async {
-    await _c
+    // A filtered delete answers success: without the read-back the member screen
+    // shows the role as gone while the user keeps it.
+    final done = await _c
         .from('user_roles')
         .delete()
         .eq('user_id', userId)
-        .eq('role_id', roleId);
+        .eq('role_id', roleId)
+        .select('user_id');
+    if ((done as List).isEmpty) throw Exception('role not removed');
   }
 
   /// Super admin: every profile on the platform, newest first.

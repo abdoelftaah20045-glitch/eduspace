@@ -106,8 +106,16 @@ class AdminToolsRepository {
         await ensureCategory(pk.name, parent: pk.parent);
         cats.add(pk.name);
       } catch (_) {}
-      await _c.from('courses').update({'field': pk.name}).eq('id', m['id']);
-      n++;
+      // Count only the rows the server changed: the screen reports this number
+      // as "sorted", and a refused update would inflate it.
+      try {
+        final done = await _c
+            .from('courses')
+            .update({'field': pk.name})
+            .eq('id', m['id'])
+            .select('id');
+        if ((done as List).isNotEmpty) n++;
+      } catch (_) {}
     }
     return (n, left);
   }
