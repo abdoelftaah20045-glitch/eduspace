@@ -148,8 +148,17 @@ class _AdminBlockedVideosScreenState extends State<AdminBlockedVideosScreen> {
     if (items.isEmpty) return;
     if (!await _confirm(S.of(context).t('bv_delete_n').replaceAll('{n}', '${items.length}'))) return;
     try {
-      await _c.from('lessons').delete().inFilter('id', [for (final l in items) l['id']]);
-      setState(() => _bad.removeWhere((b) => items.any((l) => l['id'] == b['id'])));
+      // Only drop the rows the server actually deleted: a filtered delete
+      // answers success, and the lesson would disappear from this list while it
+      // is still in the course.
+      final done = await _c
+          .from('lessons')
+          .delete()
+          .inFilter('id', [for (final l in items) l['id']])
+          .select('id');
+      final gone = {for (final r in done as List) '${(r as Map)['id']}'};
+      if (gone.isEmpty) throw Exception('lessons not deleted');
+      setState(() => _bad.removeWhere((b) => gone.contains('${b['id']}')));
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${S.of(context).t('generic_error')}: $e')));
@@ -229,14 +238,18 @@ class _AdminBlockedVideosScreenState extends State<AdminBlockedVideosScreen> {
         ),
       );
       if (ok != true) return;
+      var removed = 0;
       for (var k = 0; k < del.length; k += 40) {
         final part = del.sublist(k, k + 40 > del.length ? del.length : k + 40);
-        await _c.from('lessons').delete().inFilter('id', part);
+        final done =
+            await _c.from('lessons').delete().inFilter('id', part).select('id');
+        removed += (done as List).length;
       }
+      if (removed == 0) throw Exception('duplicates not deleted');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(S.of(context).t('bv_dup_done')
-                .replaceAll('{d}', '${del.length}')
+                .replaceAll('{d}', '$removed')
                 .replaceAll('{g}', '${groups.length}')
                 .replaceAll('{s}', '$skipped'))));
       }

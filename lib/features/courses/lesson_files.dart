@@ -167,7 +167,24 @@ class _LessonFilesState extends State<LessonFiles> {
                 ? IconButton(
                     icon: const Icon(Icons.delete_outline),
                     onPressed: () async {
-                      await _c.from('lesson_files').delete().eq('id', r['id']);
+                      try {
+                        final done = await _c
+                            .from('lesson_files')
+                            .delete()
+                            .eq('id', r['id'])
+                            .select('id');
+                        if ((done as List).isEmpty) {
+                          throw Exception('file not deleted');
+                        }
+                      } catch (_) {
+                        // A refused delete used to reload the list unchanged
+                        // with no message, which reads as a dead tap.
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                              content: Text(S.of(context).t('generic_error'))));
+                        }
+                        return;
+                      }
                       _load();
                     },
                   )

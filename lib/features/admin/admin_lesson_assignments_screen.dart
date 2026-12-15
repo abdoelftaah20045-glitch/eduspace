@@ -105,7 +105,15 @@ class _AdminLessonAssignmentsScreenState extends State<AdminLessonAssignmentsScr
 
   Future<void> _set(Map<String, dynamic> r, Map<String, dynamic> patch) async {
     try {
-      await _c.from('assignments').update(patch).eq('id', r['id']);
+      // Publish, draft and allow-late all answer success when the rules filter
+      // the row out, and the list would then reload showing the old value with
+      // no reason given.
+      final done = await _c
+          .from('assignments')
+          .update(patch)
+          .eq('id', r['id'])
+          .select('id');
+      if ((done as List).isEmpty) throw Exception('assignment not updated');
       await _load();
     } catch (_) {
       if (!mounted) return;
@@ -205,7 +213,22 @@ class _AdminLessonAssignmentsScreenState extends State<AdminLessonAssignmentsScr
                         child: Text(r['allow_late'] == true ? S.of(context).t('la_block_late') : S.of(context).t('la_allow_late'))),
                     TextButton(
                         onPressed: () async {
-                          await _c.from('assignments').delete().eq('id', r['id']);
+                          var gone = false;
+                          try {
+                            final done = await _c
+                                .from('assignments')
+                                .delete()
+                                .eq('id', r['id'])
+                                .select('id');
+                            gone = (done as List).isNotEmpty;
+                          } catch (_) {
+                            gone = false;
+                          }
+                          if (!mounted) return;
+                          if (!gone) {
+                            _snack(S.of(context).t('la_error'));
+                            return;
+                          }
                           await _load();
                         },
                         child: Text(S.of(context).t('delete'))),
