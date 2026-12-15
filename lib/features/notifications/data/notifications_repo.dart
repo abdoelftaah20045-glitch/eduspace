@@ -185,11 +185,14 @@ class NotificationsRepository {
   static Future<void> savePrefs(Map<String, bool> prefs) async {
     final uid = _c.auth.currentUser?.id;
     if (uid == null) return;
-    await _c.from('notification_preferences').upsert({
+    final saved = await _c.from('notification_preferences').upsert({
       'user_id': uid,
       ...prefs,
       'updated_at': DateTime.now().toIso8601String(),
-    });
+    }).select('user_id');
+    // A refused write comes back as no rows and no error; the screen would
+    // confirm the choices were saved when they were not.
+    if (saved.isEmpty) throw Exception('prefs_not_saved');
   }
 
   /// Latest currently-active announcement, or null.

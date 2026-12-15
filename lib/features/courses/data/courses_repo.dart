@@ -715,14 +715,17 @@ class CoursesRepository {
 
   static Future<void> upsertReview(
       String courseId, int rating, String body) async {
-    await _c.from('course_reviews').upsert({
+    final saved = await _c.from('course_reviews').upsert({
       'user_id': _uid,
       'course_id': courseId,
       'tenant_id': TenantContext.id,
       'rating': rating,
       'body': body.trim(),
       'updated_at': DateTime.now().toIso8601String(),
-    }, onConflict: 'user_id,course_id');
+    }, onConflict: 'user_id,course_id').select('course_id');
+    // Zero rows and no error is what a refused UPDATE looks like, so the
+    // dialog would close as if the review had been saved.
+    if (saved.isEmpty) throw Exception('review_not_saved');
   }
 
   /// Self-enroll into a free, published course (RLS enforces both).

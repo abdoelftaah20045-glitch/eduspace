@@ -144,7 +144,7 @@ class _LessonAssignmentCardState extends State<LessonAssignmentCard> {
       final text = [
         for (var i = 0; i < qs.length; i++) '${i + 1}) ${qs[i]}\n${_ctrls[i].text.trim()}'
       ].join('\n\n');
-      await _c.from('assignment_submissions').upsert({
+      final saved = await _c.from('assignment_submissions').upsert({
         'assignment_id': _a!['id'],
         'user_id': _c.auth.currentUser!.id,
         'tenant_id': TenantContext.id,
@@ -152,7 +152,11 @@ class _LessonAssignmentCardState extends State<LessonAssignmentCard> {
         'status': 'submitted',
         'submitted_at': DateTime.now().toIso8601String(),
         'updated_at': DateTime.now().toIso8601String(),
-      }, onConflict: 'assignment_id,user_id');
+      }, onConflict: 'assignment_id,user_id').select('assignment_id');
+      // A refused upsert that lands as an UPDATE comes back as zero rows with
+      // no error, and the student would be told it was handed in when it was
+      // not.
+      if (saved.isEmpty) throw Exception('submission_not_saved');
       if (!mounted) return;
       _snack(S.of(context).t('asg_submitted_ok'));
       await _load();

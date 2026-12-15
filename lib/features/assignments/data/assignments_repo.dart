@@ -210,7 +210,7 @@ class AssignmentsRepository {
   }) async {
     final uid = _c.auth.currentUser!.id;
     final late = assignment.isOverdue;
-    await _c.from('assignment_submissions').upsert({
+    final saved = await _c.from('assignment_submissions').upsert({
       'assignment_id': assignment.id,
       'user_id': uid,
       'tenant_id': TenantContext.id,
@@ -222,7 +222,11 @@ class AssignmentsRepository {
       'status': late ? 'late' : 'submitted',
       'submitted_at': DateTime.now().toIso8601String(),
       'updated_at': DateTime.now().toIso8601String(),
-    }, onConflict: 'assignment_id,user_id');
+    }, onConflict: 'assignment_id,user_id').select('assignment_id');
+    // RLS turns a refused upsert that lands as an UPDATE into zero rows and no
+    // error at all, and the screen would then say the work was handed in while
+    // nothing was written. An empty result is a failed save.
+    if (saved.isEmpty) throw Exception('submission_not_saved');
   }
 
   /// Upload a submission file to the private submissions bucket and return
