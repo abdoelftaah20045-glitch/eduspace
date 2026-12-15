@@ -9,8 +9,21 @@ import '../../core/updater.dart';
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
-  Future<void> _mail(String to) =>
-      launchUrl(Uri.parse('mailto:$to'), mode: LaunchMode.externalApplication);
+  /// A phone with no mail app answers false and nothing opens: say so instead of
+  /// leaving the tap looking dead.
+  Future<void> _mail(BuildContext context, String to) async {
+    var ok = false;
+    try {
+      ok = await launchUrl(Uri.parse('mailto:$to'),
+          mode: LaunchMode.externalApplication);
+    } catch (_) {
+      ok = false;
+    }
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.of(context).t('generic_error'))));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +91,7 @@ class AboutScreen extends StatelessWidget {
             leading: const Icon(Icons.mail_outline),
             title: Text(s.t('contact_us')),
             subtitle: const Text('abdoelftaah20045@gmail.com'),
-            onTap: () => _mail('abdoelftaah20045@gmail.com'),
+            onTap: () => _mail(context, 'abdoelftaah20045@gmail.com'),
           ),
         ],
       ),

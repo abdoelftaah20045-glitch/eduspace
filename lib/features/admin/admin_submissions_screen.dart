@@ -154,9 +154,22 @@ class _AdminSubmissionsScreenState extends State<AdminSubmissionsScreen> {
                               if (sub.linkUrl != null &&
                                   sub.linkUrl!.isNotEmpty)
                                 TextButton.icon(
-                                  onPressed: () => launchUrl(
-                                      Uri.parse(sub.linkUrl!),
-                                      mode: LaunchMode.inAppBrowserView),
+                                  onPressed: () async {
+                                    var ok = false;
+                                    try {
+                                      ok = await launchUrl(
+                                          Uri.parse(sub.linkUrl!),
+                                          mode: LaunchMode.inAppBrowserView);
+                                    } catch (_) {
+                                      ok = false;
+                                    }
+                                    if (!ok && context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(SnackBar(
+                                              content: Text(
+                                                  S.of(context).t('generic_error'))));
+                                    }
+                                  },
                                   icon: const Icon(Icons.link, size: 18),
                                   label: Text(sub.linkUrl!,
                                       maxLines: 1,

@@ -271,9 +271,21 @@ class _AdminYoutubeScreenState extends State<AdminYoutubeScreen> {
                         InkWell(
                           onTap: () async {
                             final u = Uri.tryParse(_verifyUrl ?? '');
+                            var ok = false;
                             if (u != null) {
-                              await launchUrl(u,
-                                  mode: LaunchMode.externalApplication);
+                              try {
+                                ok = await launchUrl(u,
+                                    mode: LaunchMode.externalApplication);
+                              } catch (_) {
+                                ok = false;
+                              }
+                            }
+                            // The verification cannot finish in the app, so a
+                            // link that will not open leaves the admin waiting
+                            // on a spinner with no reason given.
+                            if (!ok && context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(s.t('generic_error'))));
                             }
                           },
                           child: Text(_verifyUrl ?? '',
