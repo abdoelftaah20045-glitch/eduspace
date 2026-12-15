@@ -652,11 +652,15 @@ class CoursesRepository {
   static Future<void> setFavorite(String courseId, bool favorite) async {
     invalidateList();
     if (favorite) {
-      await _c.from('favorites').upsert({
+      final saved = await _c.from('favorites').upsert({
         'user_id': _uid,
         'course_id': courseId,
         'tenant_id': TenantContext.id,
-      });
+      }).select('course_id');
+      // A refused upsert that lands as an UPDATE is zero rows and no error, so
+      // the heart would stay red with nothing on the server, and the course
+      // would be missing from favourites on the next open.
+      if (saved.isEmpty) throw Exception('favorite not saved');
     } else {
       await _c
           .from('favorites')
