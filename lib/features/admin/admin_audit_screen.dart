@@ -59,6 +59,15 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
   bool get wantKeepAlive => true;
 
   SupabaseClient get _c => Supabase.instance.client;
+
+  /// One fix step. The runner counts a step as fixed when this returns, and then
+  /// deletes its findings, so a write the row rules filtered out has to throw:
+  /// otherwise the audit reports the problem as gone while nothing changed.
+  Future<void> _write(
+      String table, Map<String, dynamic> values, String id) async {
+    final done = await _c.from(table).update(values).eq('id', id).select('id');
+    if ((done as List).isEmpty) throw Exception('$table not updated');
+  }
   Map<String, dynamic>? _run;
   List<Map<String, dynamic>> _items = [];
   String _query = '';
@@ -169,7 +178,8 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
           if (vid == null) continue;
           final v = vid;
           out.add(_Fix(_t('au_fx_cover', {'t': '${x['item_label']}'}), [(x['id'] as num).toInt()], () async {
-            await _c.from('courses').update({'cover_url': 'https://i.ytimg.com/vi/$v/hqdefault.jpg'}).eq('id', cid);
+            await _write('courses',
+                {'cover_url': 'https://i.ytimg.com/vi/$v/hqdefault.jpg'}, cid);
           }));
         }
         for (final x in with_('no_category')) {
@@ -185,15 +195,15 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
             final c = await _c.from('courses').select('instructor_name').eq('id', cid).single();
             final n = await _c.from('lessons').select('id').eq('course_id', cid);
             final who = '${c['instructor_name'] ?? ''}'.trim();
-            await _c.from('courses').update({
+            await _write('courses', {
               'description': '${who.isEmpty ? '' : '$who - '}${(n as List).length} درس'
-            }).eq('id', cid);
+            }, cid);
           }));
         }
         for (final x in [...with_('no_lessons'), ...with_('all_hidden')]) {
           final cid = '${x['item_id']}';
           out.add(_Fix(_t('au_fx_unpub', {'t': '${x['item_label']}'}), [(x['id'] as num).toInt()], () async {
-            await _c.from('courses').update({'status': 'draft'}).eq('id', cid);
+            await _write('courses', {'status': 'draft'}, cid);
           }, destructive: true));
         }
         // duplicates: archive all but the one with the most enrollments
@@ -215,7 +225,7 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
               final cid = '${x['item_id']}';
               out.add(_Fix(_t('au_fx_dup', {'t': '${x['item_label']}'}),
                   [(x['id'] as num).toInt()], () async {
-                await _c.from('courses').update({'status': 'archived'}).eq('id', cid);
+                await _write('courses', {'status': 'archived'}, cid);
               }, destructive: true));
             }
           }
@@ -225,7 +235,7 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
         for (final x in with_('cover_broken')) {
           final bid = '${x['item_id']}';
           out.add(_Fix(_t('au_fx_bad_cover', {'t': '${x['item_label']}'}), [(x['id'] as num).toInt()], () async {
-            await _c.from('library_items').update({'cover_url': null}).eq('id', bid);
+            await _write('library_items', {'cover_url': null}, bid);
           }, destructive: true));
         }
         for (final x in with_('no_source')) {
@@ -236,7 +246,7 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
           if (src.isEmpty) continue;
           final bid = '${x['item_id']}';
           out.add(_Fix(_t('au_fx_mit', {'t': t}), [(x['id'] as num).toInt()], () async {
-            await _c.from('library_items').update({'source': src}).eq('id', bid);
+            await _write('library_items', {'source': src}, bid);
           }));
         }
         break;
@@ -244,13 +254,13 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
         for (final x in with_('no_points')) {
           final aid = '${x['item_id']}';
           out.add(_Fix(_t('au_fx_points', {'t': '${x['item_label']}'}), [(x['id'] as num).toInt()], () async {
-            await _c.from('assignments').update({'max_points': 10}).eq('id', aid);
+            await _write('assignments', {'max_points': 10}, aid);
           }));
         }
         for (final x in with_('attachment_broken')) {
           final aid = '${x['item_id']}';
           out.add(_Fix(_t('au_fx_bad_attach', {'t': '${x['item_label']}'}), [(x['id'] as num).toInt()], () async {
-            await _c.from('assignments').update({'attachment_url': null}).eq('id', aid);
+            await _write('assignments', {'attachment_url': null}, aid);
           }, destructive: true));
         }
         break;
@@ -260,13 +270,14 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
           out.add(_Fix(_t('au_fx_time', {'t': '${x['item_label']}'}), [(x['id'] as num).toInt()], () async {
             final q = await _c.from('exam_questions').select('question_id').eq('exam_id', eid);
             final n = (q as List).length;
-            if (n > 0) await _c.from('exams').update({'duration_minutes': n}).eq('id', eid);
+            if (n == 0) throw Exception('exam has no questions to time');
+            await _write('exams', {'duration_minutes': n}, eid);
           }));
         }
         for (final x in with_('no_questions')) {
           final eid = '${x['item_id']}';
           out.add(_Fix(_t('au_fx_noq', {'t': '${x['item_label']}'}), [(x['id'] as num).toInt()], () async {
-            await _c.from('exams').update({'status': 'draft'}).eq('id', eid);
+            await _write('exams', {'status': 'draft'}, eid);
           }, destructive: true));
         }
         break;
