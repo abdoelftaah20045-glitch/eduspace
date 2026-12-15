@@ -770,18 +770,30 @@ class CoursesRepository {
       }
     }
     if (watchedSeconds != null) {
+      List<dynamic>? saved;
       try {
-        await _c
+        saved = await _c
             .from('lesson_progress')
-            .upsert({...row, 'watched_seconds': watchedSeconds});
-        return;
+            .upsert({...row, 'watched_seconds': watchedSeconds})
+            .select('lesson_id');
       } catch (e) {
         // Server rejected completion: not watched enough. Anything else
         // (e.g. SQL 21 not run yet) falls back to the plain save.
         if (e.toString().contains('watch_required')) rethrow;
       }
+      if (saved != null) {
+        // A refused write comes back as no rows and no error, and the lesson
+        // screen would then say the lesson is done while the course progress
+        // never moved - and the certificate that needs 100% never issues.
+        if (saved.isEmpty) throw Exception('progress_not_saved');
+        return;
+      }
     }
-    await _c.from('lesson_progress').upsert(row);
+    final plain = await _c
+        .from('lesson_progress')
+        .upsert(row)
+        .select('lesson_id');
+    if (plain.isEmpty) throw Exception('progress_not_saved');
   }
 
   /// Most recently viewed enrolled lesson, for the home "continue" card.
