@@ -65,6 +65,11 @@ class OfflineStore {
     final dir = await getApplicationDocumentsDirectory();
     final safe = name.replaceAll(RegExp(r'[^\w.\-]'), '_');
     final file = File('${dir.path}/offline_${id}_$safe');
+    // Written to a .part file and renamed only once it is whole. A download
+    // that died halfway used to leave a half file at the final path, and a
+    // server that closed the connection early looked exactly like a finished
+    // download, so the book opened broken and was listed as saved.
+    final part = File('${file.path}.part');
     final client = HttpClient();
     try {
       final req = await client.getUrl(Uri.parse(resolved));
@@ -72,8 +77,21 @@ class OfflineStore {
       if (res.statusCode != 200) {
         throw HttpException('status ${res.statusCode}');
       }
-      final sink = file.openWrite();
+      final sink = part.openWrite();
       await res.pipe(sink);
+      final expected = res.contentLength;
+      final got = await part.length();
+      if (expected > 0 && got != expected) {
+        throw HttpException('incomplete download ($got of $expected bytes)');
+      }
+      if (await file.exists()) await file.delete();
+      await part.rename(file.path);
+    } catch (e) {
+      // Nothing half-written stays behind.
+      try {
+        if (await part.exists()) await part.delete();
+      } catch (_) {}
+      rethrow;
     } finally {
       client.close();
     }
