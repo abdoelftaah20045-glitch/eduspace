@@ -82,6 +82,12 @@ class BookFiles {
     return null;
   }
 
+  /// True when fewer bytes arrived than the server said it was sending.
+  ///
+  /// A server that sends no length (chunked) says nothing to compare against,
+  /// so only a declared length is checked.
+  static bool bodyIncomplete(int got, int total) => total > 0 && got != total;
+
   static String _arch(String id, String name) =>
       'https://archive.org/download/$id/${Uri.encodeComponent(name)}';
 
@@ -109,6 +115,12 @@ class BookFiles {
         }
       }
       await sink.close();
+      // A body that stopped early still starts with %PDF-, so the magic check
+      // below cannot see it: the truncated file was renamed into the cache and
+      // the book opened with pages missing, offline, with no way to re-fetch.
+      if (bodyIncomplete(got, total)) {
+        throw Exception('incomplete download ($got of $total bytes)');
+      }
       final head = await tmp.openRead(0, 5).first;
       if (String.fromCharCodes(head) != '%PDF-') {
         await tmp.delete();
