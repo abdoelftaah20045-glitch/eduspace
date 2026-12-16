@@ -186,12 +186,30 @@ class SupportRepository {
           'body': body,
           'is_admin': false,
         });
+    // A write whose answer was lost on the way back did land. Retrying that
+    // blindly would post the student's question twice, so the thread is read
+    // before any retry decides it failed.
+    Future<bool> landed() async {
+      try {
+        final rows = await _c
+            .from('support_messages')
+            .select('body')
+            .eq('ticket_id', id)
+            .limit(5);
+        return rows.any((r) => '${r['body']}'.trim() == body.trim());
+      } catch (_) {
+        return false;
+      }
+    }
+
     try {
       await writeMessage();
     } catch (_) {
+      if (await landed()) return id;
       try {
         await writeMessage();
       } catch (_) {
+        if (await landed()) return id;
         // Still nothing written: the student sees an error and sends again,
         // which would leave a second ticket. A student can update their own
         // ticket even though they cannot delete it, so the empty one is closed
