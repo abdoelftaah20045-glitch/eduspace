@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../admin/data/admin_repo.dart';
+import '../tenancy/limit_messages.dart';
 import 'lesson_links.dart';
 
 import '../../core/storage_urls.dart';
@@ -95,6 +96,10 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
   Timer? _flushTimer;
   bool _serverTracking = true;
   bool _admin = false;
+  // Watching that cannot be saved is invisible until the student presses
+  // "complete" and is told they only watched part of it.
+  int _watchFails = 0;
+  bool _watchWarned = false;
 
   void _onTick(int pos, int dur) {
     if (dur >= 10) _playerDur = dur;
@@ -169,6 +174,8 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
           'p_duration': _playerDur >= 10 ? _playerDur : _dur,
         });
         _pending.removeAll(sent);
+        _watchFails = 0;
+        _watchWarned = false;
         if (r is Map) {
           final d = (r['duration'] as num?)?.toInt() ?? 0;
           if (d > 0 && d != _dur && !(_playerDur >= 10 && _playerDur < d && _playerDur >= (d * 0.8).floor())) {
@@ -187,6 +194,18 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
       final m = '$e';
       if (m.contains('record_watch') && (m.contains('PGRST202') || m.contains('Could not find'))) {
         _serverTracking = false; // SQL part40 not run yet: old client-side rule
+      } else if (isOfflineError(e)) {
+        // Three flushes in a row is half a minute of watching the server never
+        // got. Say so now instead of at the end, when the student presses
+        // complete and is told they only watched part of what they watched.
+        _watchFails++;
+        if (_watchFails >= 3 && !_watchWarned) {
+          _watchWarned = true;
+          if (mounted) {
+            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                SnackBar(content: Text(S.of(context).t('no_internet'))));
+          }
+        }
       }
     } finally {
       _flushing = false;
