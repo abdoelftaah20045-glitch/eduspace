@@ -36,6 +36,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   /// Every source failed and there is no saved copy: the screen must say that
   /// instead of showing an empty timeline, which reads as "nothing is due".
   bool _allFailed = false;
+  /// Some sources failed and some answered. The list is real, but a whole
+  /// category can be missing from it, which on a deadline screen reads as
+  /// "nothing due".
+  bool _partial = false;
 
   @override
   void initState() {
@@ -169,6 +173,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       setState(() {
         _items = out;
         _allFailed = allFailed;
+        _partial = failed > 0 && !allFailed;
       });
     }
   }
@@ -211,11 +216,30 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                     ])
                   : ListView.builder(
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
-                      itemCount: items.length,
+                      itemCount: items.length + (_partial ? 1 : 0),
                       itemBuilder: (context, i) {
-                        final e = items[i];
-                        final newDay = i == 0 ||
-                            dayFmt.format(items[i - 1].at) != dayFmt.format(e.at);
+                        if (_partial && i == 0) {
+                          return Card(
+                            color: Theme.of(context).colorScheme.errorContainer,
+                            child: Padding(
+                              padding: const EdgeInsets.all(10),
+                              child: Row(children: [
+                                const Icon(Icons.wifi_off_outlined, size: 18),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                    child: Text(s.t('sch_partial'),
+                                        style: const TextStyle(fontSize: 12))),
+                                TextButton(
+                                    onPressed: _load,
+                                    child: Text(s.t('retry'))),
+                              ]),
+                            ),
+                          );
+                        }
+                        final idx = _partial ? i - 1 : i;
+                        final e = items[idx];
+                        final newDay = idx == 0 ||
+                            dayFmt.format(items[idx - 1].at) != dayFmt.format(e.at);
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
