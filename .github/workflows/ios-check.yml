@@ -1,7 +1,13 @@
-name: iOS compile check (manual)
+name: iOS compile check
 
+# Manual, plus once a day: the check is only useful if it runs. It was last run
+# on 26 November and stayed manual, so three weeks of Dart changes were never
+# compiled for iOS. macOS runners are free on a public repository, and one run a
+# day keeps it from going stale again without a job on every push.
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '40 3 * * *'
 
 jobs:
   ios:
