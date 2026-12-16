@@ -176,12 +176,34 @@ class SupportRepository {
         .select('id')
         .single();
     final id = row['id'] as String;
-    await _c.from('support_messages').insert({
-      'ticket_id': id,
-      'sender_id': uid,
-      'body': body,
-      'is_admin': false,
-    });
+    // The ticket row exists the moment the first insert returns, so the message
+    // that goes with it is the only thing standing between the student and an
+    // empty ticket in the staff queue. A blip between the two writes is the
+    // common failure and a retry that works leaves nothing behind.
+    Future<void> writeMessage() => _c.from('support_messages').insert({
+          'ticket_id': id,
+          'sender_id': uid,
+          'body': body,
+          'is_admin': false,
+        });
+    try {
+      await writeMessage();
+    } catch (_) {
+      try {
+        await writeMessage();
+      } catch (_) {
+        // Still nothing written: the student sees an error and sends again,
+        // which would leave a second ticket. A student can update their own
+        // ticket even though they cannot delete it, so the empty one is closed
+        // instead of sitting in the queue as new.
+        try {
+          await _c
+              .from('support_tickets')
+              .update({'status': 'closed'}).eq('id', id);
+        } catch (_) {}
+        rethrow;
+      }
+    }
     return id;
   }
 
