@@ -20,6 +20,10 @@ class _SetNewPasswordScreenState extends State<SetNewPasswordScreen> {
   bool _busy = false;
   bool _done = false;
   String? _error;
+  // The link was already used or has expired. Without this the screen showed
+  // "something went wrong" with no back button and no way forward, because the
+  // auth gate keeps showing it while recovery mode is on.
+  bool _expired = false;
 
   Future<void> _save() async {
     final s = S.of(context);
@@ -39,8 +43,17 @@ class _SetNewPasswordScreenState extends State<SetNewPasswordScreen> {
       await Supabase.instance.client.auth
           .updateUser(UserAttributes(password: _password.text));
       if (mounted) setState(() => _done = true);
-    } catch (_) {
-      if (mounted) setState(() => _error = s.t('generic_error'));
+    } catch (e) {
+      if (!mounted) return;
+      final m = '$e'.toLowerCase();
+      final dead = Supabase.instance.client.auth.currentSession == null ||
+          m.contains('session') ||
+          m.contains('expired') ||
+          m.contains('token');
+      setState(() {
+        _expired = dead;
+        _error = s.t(dead ? 'reset_link_expired' : 'generic_error');
+      });
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -105,6 +118,13 @@ class _SetNewPasswordScreenState extends State<SetNewPasswordScreen> {
                     onPressed: _busy ? null : _save,
                     child: Text(s.t('save')),
                   ),
+                  if (_expired) ...[
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: clearRecovery,
+                      child: Text(s.t('reset_send_again')),
+                    ),
+                  ],
                 ],
               ),
       ),
