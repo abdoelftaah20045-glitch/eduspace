@@ -95,12 +95,22 @@ class _RolePermissionsSectionState extends State<RolePermissionsSection> {
         // First edit: store the current effective set so defaults stop
         // applying and the explicit set takes over.
         for (final sc in cur) {
-          await _c.from('role_scopes').upsert({'role_id': roleId, 'scope': sc});
+          final saved = await _c
+              .from('role_scopes')
+              .upsert({'role_id': roleId, 'scope': sc})
+              .select('scope');
+          if (saved.isEmpty) throw Exception('scope not saved');
         }
         _explicit[roleId] = true;
       }
       if (on) {
-        await _c.from('role_scopes').upsert({'role_id': roleId, 'scope': scope});
+        final saved = await _c
+            .from('role_scopes')
+            .upsert({'role_id': roleId, 'scope': scope})
+            .select('scope');
+        // A refused write comes back as no rows and no error, and the owner
+        // would believe the role had a permission the database never stored.
+        if (saved.isEmpty) throw Exception('scope not saved');
         cur.add(scope);
       } else {
         await _c
@@ -108,11 +118,21 @@ class _RolePermissionsSectionState extends State<RolePermissionsSection> {
             .delete()
             .eq('role_id', roleId)
             .eq('scope', scope);
+        // A refused delete also matches nothing, so read the set back: the tick
+        // must not come off while the role keeps the permission.
+        final left = await _c
+            .from('role_scopes')
+            .select('scope')
+            .eq('role_id', roleId)
+            .eq('scope', scope);
+        if ((left as List).isNotEmpty) throw Exception('scope not removed');
         cur.remove(scope);
       }
       if (mounted) setState(() => _scopes[roleId] = cur);
     } catch (_) {
       if (mounted) {
+        // Rebuild so the switch shows what the server actually holds.
+        setState(() {});
         ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(S.of(context).t('generic_error'))));
       }
