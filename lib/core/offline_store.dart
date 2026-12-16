@@ -70,6 +70,9 @@ class OfflineStore {
     // server that closed the connection early looked exactly like a finished
     // download, so the book opened broken and was listed as saved.
     final part = File('${file.path}.part');
+    // A download the system killed left its part behind, and nothing else
+    // would ever look at it again.
+    await _sweepStaleParts(dir, part.path);
     final client = HttpClient();
     try {
       final req = await client.getUrl(Uri.parse(resolved));
@@ -77,8 +80,21 @@ class OfflineStore {
       if (res.statusCode != 200) {
         throw HttpException('status ${res.statusCode}');
       }
-      final sink = part.openWrite();
-      await res.pipe(sink);
+      final out = part.openWrite();
+      // pipe() closes the sink only when the stream ends normally. A dropped
+      // connection returns with the sink still open, which kept the file
+      // handle for the life of the app and left the half file undeletable on
+      // some devices, so the sink is closed here on both paths.
+      try {
+        await res.pipe(out);
+      } finally {
+        try {
+          await out.flush();
+        } catch (_) {}
+        try {
+          await out.close();
+        } catch (_) {}
+      }
       final expected = res.contentLength;
       final got = await part.length();
       if (expected > 0 && got != expected) {
@@ -121,13 +137,60 @@ class OfflineStore {
   static Future<void> remove(String id) async {
     final l = await list();
     for (final e in l.where((e) => e['id'] == id)) {
+      final path = e['path'] as String;
       try {
-        await File(e['path'] as String).delete();
+        await File(path).delete();
+      } catch (_) {}
+      // A part file for the same book is not a download, but it is ours.
+      try {
+        final part = File('$path.part');
+        if (await part.exists()) await part.delete();
       } catch (_) {}
     }
     l.removeWhere((e) => e['id'] == id);
     await _save(l);
   }
+
+  /// Deletes part files a killed download left in the documents folder.
+  static Future<void> _sweepStaleParts(Directory dir, String keep) async {
+    try {
+      final now = DateTime.now();
+      await for (final e in dir.list()) {
+        if (e is! File) continue;
+        DateTime modified;
+        try {
+          modified = await e.lastModified();
+        } catch (_) {
+          continue;
+        }
+        if (!isStalePartFile(
+            path: e.path, modified: modified, now: now, currentPart: keep)) {
+          continue;
+        }
+        try {
+          await e.delete();
+        } catch (_) {}
+      }
+    } catch (_) {}
+  }
+}
+
+/// A part file the download that owned it never got to finish.
+///
+/// A dropped connection deletes its own part, but a force-stop or a reboot
+/// does not run that code: the leftover is invisible on the downloads screen
+/// and would sit on the device forever. A part still being written is touched
+/// as it grows, so one older than an hour with nothing working on it is dead.
+bool isStalePartFile({
+  required String path,
+  required DateTime modified,
+  required DateTime now,
+  String? currentPart,
+}) {
+  if (currentPart != null && path == currentPart) return false;
+  final name = path.split(Platform.pathSeparator).last;
+  if (!name.startsWith('offline_') || !name.endsWith('.part')) return false;
+  return now.difference(modified) > const Duration(hours: 1);
 }
 
 /// The rows whose file is still on the device, in the order they were saved.

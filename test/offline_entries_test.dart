@@ -39,4 +39,55 @@ void main() {
   test('an empty list stays empty', () {
     expect(liveOfflineEntries([], (_) => true), isEmpty);
   });
+
+  group('stale part files', stalePartTests);
+}
+
+/// A download the system killed before it could finish leaves its part file
+/// behind, and nothing on the downloads screen ever shows it. A later download
+/// sweeps those, but only the ones nothing can still be writing.
+void stalePartTests() {
+  final now = DateTime(2026, 12, 16, 8, 0);
+  test('a part older than an hour is swept', () {
+    expect(
+        isStalePartFile(
+            path: '/data/offline_a_book.pdf.part',
+            modified: now.subtract(const Duration(hours: 3)),
+            now: now),
+        isTrue);
+  });
+
+  test('a part still being written is left alone', () {
+    expect(
+        isStalePartFile(
+            path: '/data/offline_a_book.pdf.part',
+            modified: now.subtract(const Duration(minutes: 2)),
+            now: now),
+        isFalse);
+  });
+
+  test('the part this download owns is never swept', () {
+    expect(
+        isStalePartFile(
+            path: '/data/offline_a_book.pdf.part',
+            modified: now.subtract(const Duration(days: 2)),
+            now: now,
+            currentPart: '/data/offline_a_book.pdf.part'),
+        isFalse);
+  });
+
+  test('a finished book and a foreign part are not swept', () {
+    expect(
+        isStalePartFile(
+            path: '/data/offline_a_book.pdf',
+            modified: now.subtract(const Duration(days: 2)),
+            now: now),
+        isFalse);
+    expect(
+        isStalePartFile(
+            path: '/data/other_app_cache.part',
+            modified: now.subtract(const Duration(days: 2)),
+            now: now),
+        isFalse);
+  });
 }
