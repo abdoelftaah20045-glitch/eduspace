@@ -182,11 +182,20 @@ class ServerPlaylist {
     };
   }
 
-  /// Removes the listed courses (their lessons go with them).
-  static Future<void> undo(List<String> ids) async {
+  /// Removes the listed courses (their lessons go with them) and returns how
+  /// many the server actually deleted.
+  ///
+  /// A refused delete matches no rows and still reports success, so without the
+  /// read-back the screen told the admin a job's courses were gone while they
+  /// were all still listed.
+  static Future<int> undo(List<String> ids) async {
+    var removed = 0;
     for (var k = 0; k < ids.length; k += 40) {
       final part = ids.sublist(k, k + 40 > ids.length ? ids.length : k + 40);
-      await _c.from('courses').delete().inFilter('id', part);
+      final done =
+          await _c.from('courses').delete().inFilter('id', part).select('id');
+      removed += (done as List).length;
     }
+    return removed;
   }
 }

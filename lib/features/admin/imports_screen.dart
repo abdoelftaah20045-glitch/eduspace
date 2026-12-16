@@ -117,10 +117,22 @@ class _ImportsScreenState extends State<ImportsScreen> {
       ),
     );
     if (ok != true) return;
-    await ServerPlaylist.undo(rm);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(S.of(context).t('im_deleted_n').replaceAll('{n}', '${rm.length}'))));
+    try {
+      final removed = await ServerPlaylist.undo(rm);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(removed == 0
+                ? S.of(context).t('generic_error')
+                : S.of(context)
+                    .t('im_deleted_n')
+                    .replaceAll('{n}', '$removed'))));
+      }
+    } catch (_) {
+      // A failed undo used to say nothing at all.
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(S.of(context).t('generic_error'))));
+      }
     }
     _poll();
   }
