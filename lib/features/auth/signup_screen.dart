@@ -80,9 +80,22 @@ class _SignupScreenState extends State<SignupScreen> {
       }
     } on AuthException catch (e) {
       final m = e.message.toLowerCase();
-      setState(() => _error = (m.contains('already') && m.contains('regist'))
-          ? S.of(context).t('signup_exists')
-          : e.message);
+      // The server answers in English whatever the phone's language is, so the
+      // two answers a person can actually fix are said in their own language
+      // instead of being passed through.
+      final String msg;
+      if (m.contains('already') && m.contains('regist')) {
+        msg = S.of(context).t('signup_exists');
+      } else if (m.contains('password') &&
+          (m.contains('least') || m.contains('characters') || m.contains('short'))) {
+        msg = S.of(context).t('password_too_short');
+      } else if (m.contains('email') &&
+          (m.contains('invalid') || m.contains('validate'))) {
+        msg = S.of(context).t('invalid_email');
+      } else {
+        msg = e.message;
+      }
+      setState(() => _error = msg);
     } catch (_) {
       setState(() => _error = S.of(context).t('generic_error'));
     } finally {
