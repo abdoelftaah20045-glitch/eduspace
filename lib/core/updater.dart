@@ -28,10 +28,15 @@ String localizedNotes(String notes, String lang) {
 /// newest build as an update.
 const int kAppBuild = int.fromEnvironment('APP_BUILD', defaultValue: 0);
 
-/// Number of the code update (Shorebird patch) this code was published as.
-/// Shown in About so it is easy to see which update is really running.
-/// Bump it by one before every patch.
-const int kPatchNumber = 220;
+/// The commit this code was built from, baked in by CI
+/// (--dart-define=APP_COMMIT=<sha>), first seven characters shown in About.
+///
+/// This replaced a hand-bumped patch number. That constant said 220 while the
+/// running patch was 381: it had to be bumped by hand in every patch commit, and
+/// one constant cannot be right for the three releases that publish the same
+/// commit under three different patch numbers. The commit is the same in all
+/// three and is what actually identifies the code.
+const String kAppCommit = String.fromEnvironment('APP_COMMIT', defaultValue: '');
 
 /// Android versionCode of the base build this code runs on, baked in by CI.
 /// 0 on builds that did not set it, so About hides the line instead of lying.

@@ -46,9 +46,11 @@ class AboutScreen extends StatelessWidget {
                     ?.copyWith(fontWeight: FontWeight.bold)),
           ),
           Center(child: Text('${s.t('app_version')} 0.2.0 (build $kAppBuild)')),
-          Center(
-              child: Text('${s.t('about_update_no')} #$kPatchNumber',
-                  style: const TextStyle(fontWeight: FontWeight.w700))),
+          if (kAppCommit.isNotEmpty)
+            Center(
+                child: Text(
+                    '${s.t('about_update_no')} ${kAppCommit.length > 7 ? kAppCommit.substring(0, 7) : kAppCommit}',
+                    style: const TextStyle(fontWeight: FontWeight.w700))),
           if (kAppVersionCode > 0)
             Center(
                 child: Text(
