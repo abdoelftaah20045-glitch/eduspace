@@ -24,6 +24,11 @@ bool isOfflineError(Object error) {
       m.contains('connection refused') ||
       m.contains('network is unreachable') ||
       m.contains('connection closed') ||
+      m.contains('connection reset') ||
+      m.contains('broken pipe') ||
+      m.contains('temporary failure in name resolution') ||
+      m.contains('xmlhttprequest') ||
+      m.contains('timeoutexception') ||
       m.contains('clientexception');
 }
 
