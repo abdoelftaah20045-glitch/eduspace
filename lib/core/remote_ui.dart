@@ -131,9 +131,35 @@ class RemoteUi {
   /// the settings pass a few seconds so opening one after another does not
   /// fetch the same rows again; the admin screens that just saved pass 0,
   /// because they are refreshing the thing they wrote.
+  /// The organization the statics below were filled from. Settings are per
+  /// organization, so switching to one that saved fewer of them must not keep
+  /// the previous organization's texts, layout or home blocks on screen.
+  static String? _loadedTenant;
+
+  static void _resetForTenant() {
+    final t = TenantContext.id;
+    if (_loadedTenant == t) return;
+    _loadedTenant = t;
+    texts = {};
+    layout = {};
+    faq = [];
+    events = [];
+    limits = {};
+    look = {};
+    brandName = '';
+    welcomeText = '';
+    primaryHex = null;
+    homeBlocks = [];
+    homeBlocksSet = false;
+    version.value++;
+  }
+
   static Future<void> load({int maxAge = 0}) async {
     try {
       final rows = await TenantSettingsCache.rows(maxAge: maxAge);
+      // After the answer, not before: a failed fetch must leave the screen as
+      // it was instead of wiping it for a connection that will come back.
+      _resetForTenant();
       for (final r in rows) {
         final v = r['setting_value'];
         if (v is! Map) continue;
