@@ -245,7 +245,11 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                   Icons.play_circle_outline,
                   '${m['title']}',
                   '${(m['courses'] is Map) ? (m['courses'] as Map)['title'] ?? '' : ''}',
-                  () => _openCourse('${m['course_id']}')),
+                  () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => CourseDetailsScreen(
+                          courseId: '${m['course_id']}',
+                          initialLessonId: '${m['id']}')))),
+
           ],
           if (_exams.isNotEmpty) ...[
             _head(S.of(context).t('gs_exams')),

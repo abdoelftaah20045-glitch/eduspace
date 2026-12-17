@@ -25,15 +25,20 @@ import 'course_files.dart';
 
 /// Course page: meta, enroll button, progress, sections and lessons.
 class CourseDetailsScreen extends StatefulWidget {
-  const CourseDetailsScreen({super.key, required this.courseId});
+  const CourseDetailsScreen({super.key, required this.courseId, this.initialLessonId});
 
   final String courseId;
+
+  /// A lesson to open once the course loads, so a search result for a lesson
+  /// lands on that lesson instead of at the top of a long list.
+  final String? initialLessonId;
 
   @override
   State<CourseDetailsScreen> createState() => _CourseDetailsScreenState();
 }
 
 class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
+  bool _openedInitial = false;
   CourseDetails? _details;
   String? _error;
   bool _enrolling = false;
@@ -70,6 +75,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
     if (c != null) {
       _details = c;
       _isFav = c.course.isFavorite;
+      _openInitialLesson(c);
       final at = _cacheAt[widget.courseId];
       if (at != null && DateTime.now().difference(at).inMinutes < 10) {
         final m = _membersCache[widget.courseId];
@@ -108,6 +114,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
         _error = null;
         _isFav = details.course.isFavorite;
       });
+      _openInitialLesson(details);
       CoursesRepository.fetchMembers(widget.courseId).then((m) {
         _membersCache[widget.courseId] = m;
         if (mounted) {
@@ -147,6 +154,22 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
       );
     } finally {
       if (mounted) setState(() => _enrolling = false);
+    }
+  }
+
+  /// Opens the lesson the caller asked for, once, after this page has built.
+  void _openInitialLesson(CourseDetails d) {
+    if (_openedInitial || widget.initialLessonId == null) return;
+    _openedInitial = true;
+    for (final sec in d.sections) {
+      for (final l in sec.lessons) {
+        if (l.id == widget.initialLessonId) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _openLesson(l);
+          });
+          return;
+        }
+      }
     }
   }
 
