@@ -206,10 +206,37 @@ class _DiscussionScreenState extends State<DiscussionScreen> {
   }
 
   Future<void> _newThread() async {
-    final s = S.of(context);
     final title = TextEditingController();
     final body = TextEditingController();
-    final ok = await showDialog<bool>(
+    // The dialog keeps the words it was given, so a post that fails on a weak
+    // connection comes back filled in instead of costing the person what they
+    // typed: the dialog closes before the insert, and its text used to go with
+    // it on any failure.
+    while (mounted) {
+      if (await _composeThread(title, body) != true) return;
+      if (title.text.trim().isEmpty) return;
+      try {
+        await _c.from('course_threads').insert({
+          'course_id': widget.courseId,
+          'user_id': _c.auth.currentUser!.id,
+          'title': title.text.trim(),
+          'body': body.text.trim(),
+        });
+        await _load();
+        return;
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(limitOrGeneric(context, e))));
+      }
+    }
+  }
+
+  /// True when the person asked to post; the fields keep what they typed.
+  Future<bool?> _composeThread(
+      TextEditingController title, TextEditingController body) {
+    final s = S.of(context);
+    return showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(s.t('disc_new')),
@@ -237,21 +264,6 @@ class _DiscussionScreenState extends State<DiscussionScreen> {
         ],
       ),
     );
-    if (ok != true || title.text.trim().isEmpty) return;
-    try {
-      await _c.from('course_threads').insert({
-        'course_id': widget.courseId,
-        'user_id': _c.auth.currentUser!.id,
-        'title': title.text.trim(),
-        'body': body.text.trim(),
-      });
-      await _load();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(limitOrGeneric(context, e))));
-      }
-    }
   }
 
   @override
