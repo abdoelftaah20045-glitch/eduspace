@@ -26,7 +26,10 @@ class _ExamInstructionsScreenState extends State<ExamInstructionsScreen> {
   int? _questionCount;
   double? _totalPoints;
   bool _needLesson = false;
-  DateTime? _retryAt; // lesson exams: attempts used up, retry after this time
+  // Lesson exams only: the server counts finished attempts for the whole life
+  // of the exam and refuses past max_attempts, so the screen says the same and
+  // offers no countdown.
+  bool _usedUp = false;
 
   Future<void> _checkCooldown() async {
     try {
@@ -43,27 +46,18 @@ class _ExamInstructionsScreenState extends State<ExamInstructionsScreen> {
             .maybeSingle();
         if ((lp == null || lp['completed'] != true) && mounted) setState(() => _needLesson = true);
       }
-      final since = DateTime.now().toUtc().subtract(const Duration(hours: 12));
       final rows = await c
           .from('exam_attempts')
-          .select('started_at,status')
+          .select('status')
           .eq('exam_id', widget.exam.id)
-          .eq('user_id', c.auth.currentUser!.id)
-          .order('started_at');
+          .eq('user_id', c.auth.currentUser!.id);
       final max = widget.exam.maxAttempts < 1 ? 1 : widget.exam.maxAttempts;
-      // An attempt that is still open is the one the server hands back on the
-      // next start, so it is not a used-up attempt: counting it here locked a
-      // student out for 12 hours after the app closed in the middle of an exam.
-      final open = rows.any((r) => '${r['status']}' == 'in_progress');
-      final recent = rows
-          .where((r) => '${r['status']}' != 'in_progress')
-          .where((r) =>
-              DateTime.tryParse('${r['started_at']}')?.isAfter(since) ?? false)
-          .toList();
-      if (!open && recent.length >= max && mounted) {
-        final first = DateTime.parse('${recent.first['started_at']}').toLocal();
-        setState(() => _retryAt = first.add(const Duration(hours: 12)));
-      }
+      // Same rule as start_exam_attempt: finished attempts count for the whole
+      // life of the exam, an attempt still open is the one the server hands
+      // back, and there is no window after which an attempt comes back.
+      final finished =
+          rows.where((r) => '${r['status']}' != 'in_progress').length;
+      if (finished >= max && mounted) setState(() => _usedUp = true);
     } catch (_) {}
   }
 
@@ -218,14 +212,10 @@ class _ExamInstructionsScreenState extends State<ExamInstructionsScreen> {
                   style: const TextStyle(
                       fontWeight: FontWeight.w800, color: Color(0xFFE53935))),
             ),
-          if (_retryAt != null)
+          if (_usedUp)
             Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: Text(
-                  s.t('exam_retry_at').replaceFirst(
-                      '{t}',
-                      '${_retryAt!.hour.toString().padLeft(2, '0')}:'
-                      '${_retryAt!.minute.toString().padLeft(2, '0')}'),
+              child: Text(s.t('exam_attempts_used'),
                   style: const TextStyle(
                       fontWeight: FontWeight.w800, color: Color(0xFFE53935))),
             ),
@@ -243,7 +233,7 @@ class _ExamInstructionsScreenState extends State<ExamInstructionsScreen> {
             icon: const Icon(Icons.play_arrow),
             label: Text(s.t('agree_start'),
                 style: const TextStyle(fontWeight: FontWeight.bold)),
-            onPressed: (_retryAt != null || _needLesson)
+            onPressed: (_usedUp || _needLesson)
                 ? null
                 : () {
               Navigator.of(context).pushReplacement(
