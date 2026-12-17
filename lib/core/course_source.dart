@@ -14,11 +14,16 @@ String courseSourceLine(String? note, String? channel, {String? label}) {
   if (n.isNotEmpty) return n;
   final c = (channel ?? '').trim();
   if (c.isEmpty) return '';
+  // The word before the colon comes from the caller's own language. Without
+  // one the line shows the attribution alone, never an Arabic word on a
+  // French or English screen.
+  final prefix = (label ?? '').trim();
   // Only known sources that require attribution; any other channel shows nothing.
   final low = c.toLowerCase();
   for (final k in _known) {
     if (low.contains(k[0])) {
-      return '${label ?? 'المصدر'}: ${k[1]} · ${k[2]}';
+      final credit = '${k[1]} · ${k[2]}';
+      return prefix.isEmpty ? credit : '$prefix: $credit';
     }
   }
   return '';

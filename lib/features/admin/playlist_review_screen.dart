@@ -136,19 +136,20 @@ class _PlaylistReviewScreenState extends State<PlaylistReviewScreen> {
   }
 
   String _autoSource(ImportRow r) {
-    final a = courseSourceLine(null, '${_info[r.url]?['channel'] ?? ''}');
+    final a = courseSourceLine(null, '${_info[r.url]?['channel'] ?? ''}',
+        label: _t('source_label'));
     if (a.isNotEmpty) return a;
     // No preview (bad link etc.): known sources are recognised by title / link.
     final t = r.title.trim();
     final u = r.url.toLowerCase();
     if (RegExp(r'^MIT\b', caseSensitive: true).hasMatch(t) || u.contains('ocw.mit.edu')) {
-      return courseSourceLine(null, 'MIT OpenCourseWare');
+      return courseSourceLine(null, 'MIT OpenCourseWare', label: _t('source_label'));
     }
     if (RegExp(r'^(Open )?Yale\b', caseSensitive: false).hasMatch(t) || u.contains('oyc.yale.edu')) {
-      return courseSourceLine(null, 'Open Yale');
+      return courseSourceLine(null, 'Open Yale', label: _t('source_label'));
     }
     if (RegExp(r'^Khan Academy', caseSensitive: false).hasMatch(t) || u.contains('khanacademy.org')) {
-      return courseSourceLine(null, 'Khan Academy');
+      return courseSourceLine(null, 'Khan Academy', label: _t('source_label'));
     }
     return '';
   }

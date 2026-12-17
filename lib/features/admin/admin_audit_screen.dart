@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/l10n.dart';
+import '../../core/course_source.dart';
 import '../../core/search_norm.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -191,12 +192,15 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
         }
         for (final x in with_('no_description')) {
           final cid = '${x['item_id']}';
+          // The repaired description is read by students, so the unit word
+          // follows the reader's language, not the admin's.
+          final unit = _t('lessons');
           out.add(_Fix(_t('au_fx_desc', {'t': '${x['item_label']}'}), [(x['id'] as num).toInt()], () async {
             final c = await _c.from('courses').select('instructor_name').eq('id', cid).single();
             final n = await _c.from('lessons').select('id').eq('course_id', cid);
             final who = '${c['instructor_name'] ?? ''}'.trim();
             await _write('courses', {
-              'description': '${who.isEmpty ? '' : '$who - '}${(n as List).length} درس'
+              'description': '${who.isEmpty ? '' : '$who - '}${(n as List).length} $unit'
             }, cid);
           }));
         }
@@ -241,7 +245,8 @@ class _AuditTabState extends State<_AuditTab> with AutomaticKeepAliveClientMixin
         for (final x in with_('no_source')) {
           final t = '${x['item_label']}';
           final src = RegExp(r'^MIT\b').hasMatch(t)
-              ? 'المصدر: MIT OpenCourseWare · CC BY-NC-SA 4.0'
+              ? courseSourceLine(null, 'MIT OpenCourseWare',
+                  label: _t('source_label'))
               : '';
           if (src.isEmpty) continue;
           final bid = '${x['item_id']}';
