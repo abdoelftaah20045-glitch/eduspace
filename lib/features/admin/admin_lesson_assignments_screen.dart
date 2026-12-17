@@ -122,13 +122,22 @@ class _AdminLessonAssignmentsScreenState extends State<AdminLessonAssignmentsScr
   }
 
   Future<void> _publishAll() async {
+    // The drafts the list is showing right now, so a write that reaches no
+    // row (a policy or a stale tenant id) is not reported as a success.
+    final drafts = (_rows ?? const <Map<String, dynamic>>[])
+        .where((r) => r['status'] == 'draft')
+        .length;
     try {
-      await _c
+      final done = await _c
           .from('assignments')
           .update({'status': 'published'})
           .not('lesson_id', 'is', null)
           .eq('status', 'draft')
-          .eq('tenant_id', TenantContext.id);
+          .eq('tenant_id', TenantContext.id)
+          .select('id');
+      if (drafts > 0 && (done as List).isEmpty) {
+        throw Exception('no assignment published');
+      }
       await _load();
     } catch (_) {
       if (!mounted) return;
