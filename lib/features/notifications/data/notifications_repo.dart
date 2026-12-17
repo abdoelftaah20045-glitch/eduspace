@@ -145,6 +145,10 @@ class NotificationsRepository {
         .from('notifications')
         .update({'is_read': true})
         .eq('user_id', uid)
+        // The badge counts this organization only (unreadCount filters the same
+        // way), so marking all read must not clear another organization's
+        // unread items behind the person's back.
+        .eq('tenant_id', TenantContext.id)
         .eq('is_read', false)
         .select('id');
     return (rows as List).length;
