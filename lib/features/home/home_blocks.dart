@@ -65,6 +65,19 @@ Future<void> openHomeLink(BuildContext context, String? link) async {
         break;
       }
     }
+    // That cache stays empty until the courses tab has been opened once, so a
+    // teacher tile tapped on a cold start used to do nothing at all.
+    if (page == null) {
+      try {
+        for (final c in await CoursesRepository.fetchCourses(limit: 300)) {
+          if ((c.instructorName ?? '').trim().toLowerCase() == name) {
+            page = CourseDetailsScreen(courseId: c.id);
+            break;
+          }
+        }
+      } catch (_) {}
+      page ??= const CoursesScreen();
+    }
   } else if (l.startsWith('http')) {
     // Inside the app, like every other link: no browser tab.
     if (context.mounted) {
