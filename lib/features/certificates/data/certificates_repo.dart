@@ -126,8 +126,6 @@ class CertificatesRepository {
   /// Issues a certificate for a completed course if none exists yet.
   /// Returns the (new or existing) certificate, or null when not eligible.
   static Future<Certificate?> ensureIssued(CourseDetails details) async {
-    forgetMine();
-    ScopedCache.invalidateAll();
     final user = _c.auth.currentUser;
     if (user == null) return null;
     final existing = await _c
@@ -149,9 +147,9 @@ class CertificatesRepository {
       final r = await _c.rpc('issue_certificate',
           params: {'p_course': details.course.id});
       if (r is List) {
-        return r.isEmpty
-            ? null
-            : Certificate.fromMap(Map<String, dynamic>.from(r.first as Map));
+        if (r.isEmpty) return null;
+        _freshAfterIssue();
+        return Certificate.fromMap(Map<String, dynamic>.from(r.first as Map));
       }
       return existing.isEmpty ? null : Certificate.fromMap(existing.first);
     } catch (e) {
@@ -177,7 +175,17 @@ class CertificatesRepository {
         })
         .select()
         .single();
+    _freshAfterIssue();
     return Certificate.fromMap(inserted);
+  }
+
+  /// Every list in the app is cached, so a new certificate has to make them
+  /// stale - but only a new one. This used to run on every open of a finished
+  /// course page, which made the home, the course list and the profile reload
+  /// each time a student merely looked at a course they had completed.
+  static void _freshAfterIssue() {
+    forgetMine();
+    ScopedCache.invalidateAll();
   }
 
   /// The organization's logo, read once per app run. It lives on the tenant
