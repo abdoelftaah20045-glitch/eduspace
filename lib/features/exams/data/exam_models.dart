@@ -83,11 +83,14 @@ class Exam {
       showAnswers: (m['show_answers'] as bool?) ?? true,
       shuffleQuestions: (m['shuffle_questions'] as bool?) ?? false,
       status: (m['status'] as String?) ?? 'draft',
+      // Stored in UTC; every screen that shows one of these (the schedule puts
+      // the exam deadline beside lives and assignments that are already local)
+      // reads the phone's own time.
       availableFrom: m['available_from'] != null
-          ? DateTime.tryParse(m['available_from'] as String)
+          ? DateTime.tryParse(m['available_from'] as String)?.toLocal()
           : null,
       availableUntil: m['available_until'] != null
-          ? DateTime.tryParse(m['available_until'] as String)
+          ? DateTime.tryParse(m['available_until'] as String)?.toLocal()
           : null,
     );
   }

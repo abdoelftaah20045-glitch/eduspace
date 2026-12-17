@@ -50,11 +50,13 @@ class _ExamEditScreenState extends State<ExamEditScreen> {
   void initState() {
     super.initState();
     _courseId = widget.exam?['course_id'] as String?;
+    // The pickers below show the phone's own time, and the save sends UTC, so
+    // an admin who sets a deadline at 14:00 gets one that closes at 14:00.
     _availableFrom = widget.exam?['available_from'] != null
-        ? DateTime.tryParse(widget.exam!['available_from'] as String)
+        ? DateTime.tryParse(widget.exam!['available_from'] as String)?.toLocal()
         : null;
     _availableUntil = widget.exam?['available_until'] != null
-        ? DateTime.tryParse(widget.exam!['available_until'] as String)
+        ? DateTime.tryParse(widget.exam!['available_until'] as String)?.toLocal()
         : null;
     AdminRepository.fetchAllCourses().then((rows) {
       if (mounted) setState(() => _courses = rows);
@@ -100,8 +102,8 @@ class _ExamEditScreenState extends State<ExamEditScreen> {
       'max_attempts': int.tryParse(_maxAttempts.text.trim()) ?? 1,
       'shuffle_questions': _shuffle,
       'status': _status,
-      'available_from': _availableFrom?.toIso8601String(),
-      'available_until': _availableUntil?.toIso8601String(),
+      'available_from': _availableFrom?.toUtc().toIso8601String(),
+      'available_until': _availableUntil?.toUtc().toIso8601String(),
     };
     // New columns (part47): only sent when they exist or are used, so saving
     // still works before the SQL has been run.
