@@ -46,14 +46,22 @@ class _ExamInstructionsScreenState extends State<ExamInstructionsScreen> {
       final since = DateTime.now().toUtc().subtract(const Duration(hours: 12));
       final rows = await c
           .from('exam_attempts')
-          .select('started_at')
+          .select('started_at,status')
           .eq('exam_id', widget.exam.id)
           .eq('user_id', c.auth.currentUser!.id)
-          .gt('started_at', since.toIso8601String())
           .order('started_at');
       final max = widget.exam.maxAttempts < 1 ? 1 : widget.exam.maxAttempts;
-      if (rows.length >= max && mounted) {
-        final first = DateTime.parse('${rows.first['started_at']}').toLocal();
+      // An attempt that is still open is the one the server hands back on the
+      // next start, so it is not a used-up attempt: counting it here locked a
+      // student out for 12 hours after the app closed in the middle of an exam.
+      final open = rows.any((r) => '${r['status']}' == 'in_progress');
+      final recent = rows
+          .where((r) => '${r['status']}' != 'in_progress')
+          .where((r) =>
+              DateTime.tryParse('${r['started_at']}')?.isAfter(since) ?? false)
+          .toList();
+      if (!open && recent.length >= max && mounted) {
+        final first = DateTime.parse('${recent.first['started_at']}').toLocal();
         setState(() => _retryAt = first.add(const Duration(hours: 12)));
       }
     } catch (_) {}
