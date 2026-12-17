@@ -349,6 +349,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       'tab_courses': 'courses',
       'tab_exams': 'exams',
       'enrollments_label': 'students',
+      'pending_students': 'students',
       'assignments_label': 'courses',
       'pref_certificates': 'certificates',
       'admin_announcements': 'announcements',
@@ -377,9 +378,13 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     if (!PaidCourses.enabled.value) {
       sections.removeWhere((sec) => sec.$1 == 'admin_payments');
     }
+    // One rule for the whole dashboard: the stat cards above the sections must
+    // obey the same map, or a staff member holding a single scope is offered
+    // screens whose first write the database refuses.
+    bool can(String key) =>
+        _fullAdmin || _scopes.contains(scopeOf[key] ?? '_none_');
     if (!_fullAdmin) {
-      sections.removeWhere(
-          (sec) => !_scopes.contains(scopeOf[sec.$1] ?? '_none_'));
+      sections.removeWhere((sec) => !can(sec.$1));
     }
     if (_isSuper) {
       sections.add((
@@ -453,7 +458,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                 ),
               ),
             ),
-            if (_pendingJoin > 0)
+            if (_pendingJoin > 0 && can('tenant_members'))
               InkWell(
                 onTap: () => Navigator.of(context)
                     .push(MaterialPageRoute(
@@ -518,35 +523,39 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                 mainAxisSpacing: 10,
                 crossAxisSpacing: 10,
                 children: [
-                  GestureDetector(
-                    onTap: () => Navigator.of(context)
-                        .push(MaterialPageRoute(builder: (_) => const AdminCoursesScreen()))
-                        .then((_) => _load()),
-                    child: _statCard(s.t('tab_courses'), c?['courses'],
-                        Icons.menu_book_outlined, const Color(0xFF2196F3)),
-                  ),
-                  GestureDetector(
-                    onTap: () => Navigator.of(context)
-                        .push(MaterialPageRoute(builder: (_) => const AdminEnrollmentsScreen()))
-                        .then((_) => _load()),
-                    child: _statCard(s.t('enrollments_label'), c?['enrollments'],
-                        Icons.how_to_reg_outlined, const Color(0xFF2E9E5B)),
-                  ),
-                  GestureDetector(
-                    onTap: () => Navigator.of(context)
-                        .push(MaterialPageRoute(builder: (_) => const AdminExamsScreen()))
-                        .then((_) => _load()),
-                    child: _statCard(s.t('tab_exams'), c?['exams'],
-                        Icons.quiz_outlined, const Color(0xFFF29900)),
-                  ),
-                  GestureDetector(
-                    onTap: () => Navigator.of(context)
-                        .push(MaterialPageRoute(builder: (_) => const AdminEnrollmentsScreen()))
-                        .then((_) => _load()),
-                    child: _statCard(s.t('pending_students'), c?['pending'],
-                        Icons.hourglass_bottom, const Color(0xFFE53935)),
-                  ),
-                  if (_fullAdmin || _scopes.contains('support'))
+                  if (can('tab_courses'))
+                    GestureDetector(
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const AdminCoursesScreen()))
+                          .then((_) => _load()),
+                      child: _statCard(s.t('tab_courses'), c?['courses'],
+                          Icons.menu_book_outlined, const Color(0xFF2196F3)),
+                    ),
+                  if (can('enrollments_label'))
+                    GestureDetector(
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const AdminEnrollmentsScreen()))
+                          .then((_) => _load()),
+                      child: _statCard(s.t('enrollments_label'), c?['enrollments'],
+                          Icons.how_to_reg_outlined, const Color(0xFF2E9E5B)),
+                    ),
+                  if (can('tab_exams'))
+                    GestureDetector(
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const AdminExamsScreen()))
+                          .then((_) => _load()),
+                      child: _statCard(s.t('tab_exams'), c?['exams'],
+                          Icons.quiz_outlined, const Color(0xFFF29900)),
+                    ),
+                  if (can('pending_students'))
+                    GestureDetector(
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const AdminEnrollmentsScreen()))
+                          .then((_) => _load()),
+                      child: _statCard(s.t('pending_students'), c?['pending'],
+                          Icons.hourglass_bottom, const Color(0xFFE53935)),
+                    ),
+                  if (can('support'))
                     GestureDetector(
                       onTap: () => Navigator.of(context)
                           .push(MaterialPageRoute(
@@ -580,7 +589,8 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                 ],
               ),
             ),
-            const AdminInsights(),
+            if (can('audit_label') || can('enrollments_label'))
+              const AdminInsights(),
             Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
