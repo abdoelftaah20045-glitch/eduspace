@@ -50,5 +50,11 @@ String limitOrGeneric(BuildContext context, Object error) {
     case 'storage':
       return s.t('limit_storage_msg');
   }
+  // A feature whose SQL file has not been run yet answers with a missing table
+  // or function. "Something went wrong" sends the person to try the same tap
+  // again; naming it tells them to ask an admin to run the file.
+  if (TenancyRepository.isMissingSchema(error)) {
+    return s.t('feature_not_installed');
+  }
   return s.t('generic_error');
 }
