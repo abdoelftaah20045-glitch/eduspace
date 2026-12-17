@@ -8,6 +8,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/l10n.dart';
 import '../../core/scoped_cache.dart';
 import '../../core/tenant.dart';
+import '../tenancy/data/tenancy_repo.dart';
+import '../tenancy/limit_messages.dart';
 
 SupabaseClient get _c => Supabase.instance.client;
 
@@ -166,10 +168,17 @@ class _PaymentScreenState extends State<PaymentScreen> {
       Navigator.of(context).pop();
     } catch (e) {
       if (mounted) {
+        // A phone with no signal, or a deployment without submit_payment, is
+        // not "sending failed": say which one it is so the student knows
+        // whether to retry or to ask someone.
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(_couponUsed('$e')
                 ? s.t('pay_coupon_used')
-                : s.t('pay_send_failed'))));
+                : isOfflineError(e)
+                    ? s.t('no_internet')
+                    : TenancyRepository.isMissingSchema(e)
+                        ? s.t('feature_not_installed')
+                        : s.t('pay_send_failed'))));
       }
     }
     if (mounted) setState(() => _busy = false);
