@@ -68,11 +68,20 @@ class DecodingHttpClient extends http.BaseClient {
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     final isRest = request.url.path.contains('/rest/v1/');
     final isGet = request.method == 'GET';
+    // RPCs are allowed to be slow on purpose (an audit run, a wipe, an export),
+    // so only plain table writes get the cap below.
+    final isRpc = request.url.path.contains('/rest/v1/rpc/');
     http.StreamedResponse res;
     try {
       res = isRest && isGet
           ? await _inner.send(request).timeout(const Duration(seconds: 15))
-          : await _inner.send(request);
+          // A read falls back to the cache; a write cannot. It still must not
+          // hang: without this a save on a dead connection spun for good with
+          // the button disabled and nothing said. The screen's own catch turns
+          // the timeout into the "no connection" sentence.
+          : isRest && !isRpc
+              ? await _inner.send(request).timeout(const Duration(seconds: 40))
+              : await _inner.send(request);
     } catch (e) {
       if (isRest && isGet) {
         final c = await _fromCache(request);
