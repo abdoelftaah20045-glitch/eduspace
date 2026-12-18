@@ -128,13 +128,19 @@ class CertificatesRepository {
   static Future<Certificate?> ensureIssued(CourseDetails details) async {
     final user = _c.auth.currentUser;
     if (user == null) return null;
+    // Ordered by issued_at and not by lang: lang is not in any migration in
+    // this repo (his database got the column from the certificate SQL), so
+    // asking the server to sort by it failed the whole query on a database
+    // built only from migrations - and that is exactly the database the direct
+    // insert below exists for, which made that fallback unreachable. The model
+    // still reads lang when the column is there.
     final existing = await _c
         .from('certificates')
         .select()
         .eq('user_id', user.id)
         .eq('course_id', details.course.id)
         .eq('tenant_id', TenantContext.id)
-        .order('lang');
+        .order('issued_at');
     if (existing.length >= 2) return Certificate.fromMap(existing.first);
     if (details.percent < 100) return null;
     // Preferred path: the server checks the course rules (completion, exam
