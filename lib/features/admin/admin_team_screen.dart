@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'data/admin_repo.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -27,6 +29,12 @@ class _AdminTeamScreenState extends State<AdminTeamScreen> {
   List<Map<String, dynamic>> _found = const [];
   bool _loading = true;
   bool _failed = false;
+  Timer? _deb;
+  // The search runs on every keystroke. Two answers can come back out of order
+  // on a slow connection, and the older one would then paint over the newer:
+  // type "ahm" fast and the results for "ah" can land last. Only the newest
+  // request is allowed to write the list.
+  int _findSeq = 0;
 
   SupabaseClient get _c => Supabase.instance.client;
 
@@ -73,6 +81,7 @@ class _AdminTeamScreenState extends State<AdminTeamScreen> {
 
   @override
   void dispose() {
+    _deb?.cancel();
     _search.dispose();
     super.dispose();
   }
@@ -140,7 +149,16 @@ class _AdminTeamScreenState extends State<AdminTeamScreen> {
     }
   }
 
+  /// Waits for a pause in typing before asking the server, the same 350 ms the
+  /// other search screens use, so one word is one query and not one per letter.
+  void _searchChanged() {
+    _deb?.cancel();
+    _deb = Timer(const Duration(milliseconds: 350), _find);
+  }
+
   Future<void> _find() async {
+    if (!mounted) return;
+    final seq = ++_findSeq;
     final q = _search.text.trim().replaceAll(RegExp(r'[,()%]'), '');
     if (q.isEmpty) {
       setState(() => _found = const []);
@@ -153,7 +171,9 @@ class _AdminTeamScreenState extends State<AdminTeamScreen> {
           .eq('tenant_memberships.tenant_id', TenantContext.id)
           .or('full_name.ilike.%$q%,email.ilike.%$q%')
           .limit(10);
-      if (mounted) setState(() => _found = List<Map<String, dynamic>>.from(r));
+      if (mounted && seq == _findSeq) {
+        setState(() => _found = List<Map<String, dynamic>>.from(r));
+      }
     } catch (_) {}
   }
 
@@ -249,7 +269,7 @@ class _AdminTeamScreenState extends State<AdminTeamScreen> {
                         hintText: s.t('team_find_hint'),
                         prefixIcon: const Icon(Icons.person_search_outlined),
                       ),
-                      onChanged: (_) => _find(),
+                      onChanged: (_) => _searchChanged(),
                     ),
                     const SizedBox(height: 8),
                     ..._found.map((p) => _userCard(s, p['id'] as String, p)),

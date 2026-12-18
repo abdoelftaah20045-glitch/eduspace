@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -19,6 +21,11 @@ class AdminCertificatesScreen extends StatefulWidget {
 class _AdminCertificatesScreenState extends State<AdminCertificatesScreen> {
   final _search = TextEditingController();
   List<Map<String, dynamic>>? _certs;
+  Timer? _deb;
+  // One query per pause in typing, and only the newest answer may paint: on a
+  // slow connection the results for the first letters can land after the ones
+  // for the whole word and overwrite them.
+  int _loadSeq = 0;
 
   @override
   void initState() {
@@ -37,18 +44,28 @@ class _AdminCertificatesScreenState extends State<AdminCertificatesScreen> {
 
   @override
   void dispose() {
+    _deb?.cancel();
     _search.dispose();
     super.dispose();
   }
 
+  /// The same 350 ms the other search screens wait, so a word is one query.
+  void _searchChanged() {
+    _deb?.cancel();
+    _deb = Timer(const Duration(milliseconds: 350), _load);
+  }
+
   Future<void> _load() async {
+    if (!mounted) return;
+    final seq = ++_loadSeq;
     try {
       final certs =
           await AdminPanelRepository.fetchCertificates(query: _search.text);
+      if (seq != _loadSeq) return;
       if (_search.text.trim().isEmpty) AdminCache.save('certificates', certs);
       if (mounted) setState(() => _certs = certs);
     } catch (_) {
-      if (mounted) {
+      if (mounted && seq == _loadSeq) {
         setState(() => _certs ??= const []);
         // Say it failed instead of leaving an empty list that looks like no data.
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
@@ -148,7 +165,7 @@ class _AdminCertificatesScreenState extends State<AdminCertificatesScreen> {
                 hintText: s.t('search_users'),
                 prefixIcon: const Icon(Icons.search),
               ),
-              onChanged: (_) => _load(),
+              onChanged: (_) => _searchChanged(),
             ),
           ),
           Expanded(
