@@ -342,7 +342,6 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       'ui_events': 'settings',
       'ui_moderation': 'courses',
       'ui_layout': 'settings',
-      'audit_label': 'reports',
       'integrations_label': 'settings',
       'admin_payments': 'students',
       'users_label': 'students',
@@ -385,6 +384,14 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
         _fullAdmin || _scopes.contains(scopeOf[key] ?? '_none_');
     if (!_fullAdmin) {
       sections.removeWhere((sec) => !can(sec.$1));
+    }
+    // The full content audit is a platform-wide job: content_audit_run_now()
+    // raises for anyone who is not the platform owner (0058), and it takes no
+    // organization, so it audits every tenant's content. A staff member holding
+    // the reports scope used to see the tile and get refused by the button.
+    // A per-organization audit would be a new feature, not a fix.
+    if (!_isSuper) {
+      sections.removeWhere((sec) => sec.$1 == 'audit_label');
     }
     if (_isSuper) {
       sections.add((
