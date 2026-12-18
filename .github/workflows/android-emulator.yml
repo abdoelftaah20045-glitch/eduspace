@@ -1,0 +1,159 @@
+name: Android emulator checks
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/android-emulator.yml'
+      - 'analysis_options.yaml'
+      - 'android/**'
+      - 'assets/**'
+      - 'lib/**'
+      - 'pubspec.lock'
+      - 'pubspec.yaml'
+      - 'shorebird.yaml'
+      - 'test/**'
+
+permissions:
+  contents: read
+
+jobs:
+  flutter-test:
+    name: Flutter tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run tests (no device)
+        run: flutter test --reporter expanded
+
+  android-emulator:
+    name: Android API ${{ matrix.api-level }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [30, 33, 34]
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform files
+        run: flutter create --platforms=android --project-name eduspace_app .
+
+      - name: Cache Gradle downloads
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Add Maven Central mirror
+        run: |
+          python3 - <<'PY'
+          mirror = 'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }'
+          targets = ['android/settings.gradle.kts', 'android/build.gradle.kts']
+          for path in targets:
+              try:
+                  with open(path, encoding='utf-8') as source:
+                      lines = source.readlines()
+              except FileNotFoundError:
+                  continue
+              if any('maven-central.storage-download' in line for line in lines):
+                  continue
+              output = []
+              for line in lines:
+                  output.append(line)
+                  if line.strip() == 'repositories {':
+                      indent = line[:len(line) - len(line.lstrip())] + '    '
+                      output.append(indent + mirror + '\n')
+              with open(path, 'w', encoding='utf-8') as target:
+                  target.writelines(output)
+          PY
+
+      - name: Set Android package and compile SDK
+        run: |
+          GRADLE=android/app/build.gradle
+          [ -f android/app/build.gradle.kts ] && GRADLE=android/app/build.gradle.kts
+          sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 37/' "$GRADLE"
+          sed -i 's/compileSdk flutter.compileSdkVersion/compileSdk 37/' "$GRADLE"
+          sed -i 's/applicationId = "com.example.eduspace_app"/applicationId = "com.deki.app"/; s/applicationId "com.example.eduspace_app"/applicationId "com.deki.app"/' "$GRADLE"
+          grep -n 'applicationId' "$GRADLE"
+          grep -q 'applicationId.*"com.deki.app"' "$GRADLE" || {
+            echo 'Could not set the generated Android applicationId to com.deki.app' >&2
+            exit 1
+          }
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Build debug APK
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: >-
+          flutter build apk --debug
+          --dart-define=SUPABASE_URL="$SUPABASE_URL"
+          --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+
+      - name: Enable KVM for hardware-accelerated emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install, launch, and capture screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          disable-linux-hw-accel: false
+          script: |
+            set -euo pipefail
+            SCREENSHOT_DIR="artifacts/screenshots/api-${{ matrix.api-level }}"
+            mkdir -p "$SCREENSHOT_DIR"
+            adb install -r build/app/outputs/flutter-apk/app-debug.apk
+            adb logcat -c
+            adb shell monkey -p com.deki.app -c android.intent.category.LAUNCHER 1
+            sleep 15
+            adb exec-out screencap -p > "$SCREENSHOT_DIR/01-after-15-seconds.png"
+            sleep 15
+            adb exec-out screencap -p > "$SCREENSHOT_DIR/02-after-30-seconds.png"
+            adb logcat -d -v brief > "$SCREENSHOT_DIR/logcat.txt"
+            if grep -Fq 'FATAL EXCEPTION' "$SCREENSHOT_DIR/logcat.txt"; then
+              echo 'Fatal exception found in emulator logcat during app launch:' >&2
+              grep -n -A 20 -B 3 'FATAL EXCEPTION' "$SCREENSHOT_DIR/logcat.txt" >&2 || true
+              exit 1
+            fi
+
+      - name: Upload screenshots and launch log
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: android-screenshots-api-${{ matrix.api-level }}
+          path: artifacts/screenshots/api-${{ matrix.api-level }}/
+          if-no-files-found: warn
+          retention-days: 7
