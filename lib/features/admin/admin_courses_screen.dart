@@ -33,6 +33,11 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
   String? _statusFilter;
   String? _catFilter; // null = all, '' = no category
   String? _loadError;
+  // The video-health run is a platform-wide job (0057: video_health_run_now
+  // raises 'admin only' for anyone who is not the platform owner), so the button
+  // that starts it is shown to the platform owner only. A content manager used
+  // to see it and get a raw 'admin only' error from the server.
+  bool _platformOwner = false;
 
   @override
   void initState() {
@@ -40,6 +45,9 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
     _warm();
     if (!_cache.fresh(const Duration(minutes: 2))) _load();
     ImportJob.courseTick.addListener(_load);
+    AdminRepository.isPlatformOwner().then((v) {
+      if (mounted) setState(() => _platformOwner = v);
+    }, onError: (_) {});
   }
 
   /// Shows the last saved courses straight away, before the network answers.
@@ -378,19 +386,20 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
             ),
           ]),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
-          child: SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () => Navigator.of(context)
-                  .push(MaterialPageRoute<void>(builder: (_) => const AdminBlockedVideosScreen()))
-                  .then((_) => _load()),
-              icon: const Icon(Icons.verified_outlined),
-              label: Text(S.of(context).t('bv_title')),
+        if (_platformOwner)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.of(context)
+                    .push(MaterialPageRoute<void>(builder: (_) => const AdminBlockedVideosScreen()))
+                    .then((_) => _load()),
+                icon: const Icon(Icons.verified_outlined),
+                label: Text(S.of(context).t('bv_title')),
+              ),
             ),
           ),
-        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
           child: SizedBox(
