@@ -49,6 +49,7 @@ class _AdminBooksReviewScreenState extends State<AdminBooksReviewScreen> {
   String? _license;
   String _q = '';
   bool _loading = true;
+  bool _failed = false;
   bool _busy = false;
   final Set<String> _sel = {};
 
@@ -68,7 +69,10 @@ class _AdminBooksReviewScreenState extends State<AdminBooksReviewScreen> {
   }
 
   Future<void> _load({bool counts = false}) async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
     try {
       if (counts) {
         final rows = await _c
@@ -93,7 +97,12 @@ class _AdminBooksReviewScreenState extends State<AdminBooksReviewScreen> {
       final rows = await _filter(_c.from('library_items').select('*')).order('created_at', ascending: false).limit(100);
       _items = [for (final r in rows as List) LibraryItem.fromMap(Map<String, dynamic>.from(r as Map))];
       _sel.removeWhere((id) => !_items.any((x) => x.id == id));
-    } catch (_) {}
+    } catch (_) {
+      // A read that failed used to leave an empty list, which reads as "no
+      // books waiting for review" - the one thing this screen must not say
+      // when it does not know. Say the load failed and offer the retry.
+      _failed = true;
+    }
     if (mounted) setState(() => _loading = false);
   }
 
@@ -390,6 +399,24 @@ class _AdminBooksReviewScreenState extends State<AdminBooksReviewScreen> {
         Expanded(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
+              : _failed
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(_t('generic_error'),
+                                textAlign: TextAlign.center),
+                            const SizedBox(height: 12),
+                            FilledButton(
+                              onPressed: () => _load(counts: true),
+                              child: Text(_t('retry')),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
               : _items.isEmpty
                   ? Center(child: Text(_t('br_empty')))
                   : ListView.builder(
