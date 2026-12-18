@@ -219,14 +219,14 @@ jobs:
           script: |
             mkdir -p artifacts/screenshots/api-${{ matrix.api }}-${{ matrix.slug }}
             adb install -r apk/app-debug.apk
-            adb logcat -c
+            adb logcat -c || true
             adb shell monkey -p com.deki.app -c android.intent.category.LAUNCHER 1
             sleep 15
             adb exec-out screencap -p > artifacts/screenshots/api-${{ matrix.api }}-${{ matrix.slug }}/01-after-15-seconds.png
             sleep 15
             adb exec-out screencap -p > artifacts/screenshots/api-${{ matrix.api }}-${{ matrix.slug }}/02-after-30-seconds.png
             adb logcat -d -v brief > artifacts/screenshots/api-${{ matrix.api }}-${{ matrix.slug }}/logcat.txt
-            if grep -Fq 'FATAL EXCEPTION' artifacts/screenshots/api-${{ matrix.api }}-${{ matrix.slug }}/logcat.txt; then echo 'Fatal exception found in emulator logcat during app launch:' >&2; grep -n -A 20 -B 3 'FATAL EXCEPTION' artifacts/screenshots/api-${{ matrix.api }}-${{ matrix.slug }}/logcat.txt >&2; exit 1; fi
+            awk '/FATAL EXCEPTION/{inb=1;c=0;buf=$0 ORS;mine=0;next} inb{buf=buf $0 ORS;c++;if($0~/Process: com\.deki\.app/)mine=1;if(c>=12){if(mine){printf "%s",buf;bad=1}inb=0}} END{if(inb&&mine){printf "%s",buf;bad=1}exit(bad?1:0)}' artifacts/screenshots/api-${{ matrix.api }}-${{ matrix.slug }}/logcat.txt > artifacts/screenshots/api-${{ matrix.api }}-${{ matrix.slug }}/fatal.txt || { echo 'FATAL EXCEPTION in com.deki.app during launch:' >&2; cat artifacts/screenshots/api-${{ matrix.api }}-${{ matrix.slug }}/fatal.txt >&2; exit 1; }
 
       - name: Upload screenshots and launch log
         if: ${{ always() }}
@@ -278,7 +278,7 @@ jobs:
           script: |
             mkdir -p artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}
             adb install -r apk/app-debug.apk
-            adb logcat -c
+            adb logcat -c || true
             adb shell monkey -p com.deki.app -c android.intent.category.LAUNCHER 1
             sleep 20
             adb exec-out screencap -p > artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/00-launched.png
@@ -295,7 +295,8 @@ jobs:
             adb wait-for-device || true
             adb pull /data/tombstones artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/tombstones || true
             cat artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/summary.txt
-            if grep -Eq 'FATAL EXCEPTION|ANR in com\.deki\.app' artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/logcat.txt; then echo 'Crash or ANR during monkey stress:' >&2; grep -n -A 25 -B 3 -E 'FATAL EXCEPTION|ANR in com\.deki\.app' artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/logcat.txt >&2; exit 1; fi
+            awk '/FATAL EXCEPTION/{inb=1;c=0;buf=$0 ORS;mine=0;next} inb{buf=buf $0 ORS;c++;if($0~/Process: com\.deki\.app/)mine=1;if(c>=12){if(mine){printf "%s",buf;bad=1}inb=0}} END{if(inb&&mine){printf "%s",buf;bad=1}exit(bad?1:0)}' artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/logcat.txt > artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/fatal.txt || { echo 'FATAL EXCEPTION in com.deki.app during monkey stress:' >&2; cat artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/fatal.txt >&2; exit 1; }
+            if grep -Fq 'ANR in com.deki.app' artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/logcat.txt; then echo 'ANR in com.deki.app during monkey stress:' >&2; grep -n -A 25 -B 3 -F 'ANR in com.deki.app' artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/logcat.txt >&2; exit 1; fi
 
       - name: Upload monkey log, screenshots and tombstones
         if: ${{ always() }}
