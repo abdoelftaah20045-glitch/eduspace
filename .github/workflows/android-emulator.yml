@@ -1,23 +1,25 @@
 name: Android emulator checks
 
+# Manual only on purpose: the matrix below starts one emulator per supported
+# Android version, so it is too expensive to run on every push. Start it from
+# the Actions tab ("Run workflow") or with
+#   gh workflow run android-emulator.yml
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - '.github/workflows/android-emulator.yml'
-      - 'analysis_options.yaml'
-      - 'android/**'
-      - 'assets/**'
-      - 'lib/**'
-      - 'pubspec.lock'
-      - 'pubspec.yaml'
-      - 'shorebird.yaml'
-      - 'test/**'
+    inputs:
+      monkey_events:
+        description: 'Monkey stress events per device (throttle is 100 ms per event)'
+        default: '2500'
+        type: string
 
 permissions:
   contents: read
+
+# One wide run per branch at a time. A second run would queue behind this one
+# instead of adding another 20 emulators to the account's concurrency budget.
+concurrency:
+  group: android-emulator-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   flutter-test:
@@ -39,13 +41,11 @@ jobs:
       - name: Run tests (no device)
         run: flutter test --reporter expanded
 
-  android-emulator:
-    name: Android API ${{ matrix.api-level }}
+  # The APK is built once here. Every emulator job downloads it, so the wide
+  # matrix pays the Gradle cost once instead of once per device.
+  build:
+    name: Build debug APK
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        api-level: [30, 33, 34]
     steps:
       - uses: actions/checkout@v5
 
@@ -132,6 +132,71 @@ jobs:
           --dart-define=SUPABASE_URL="$SUPABASE_URL"
           --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
 
+      - name: Report the APK's real minSdk
+        # The matrix floor is the app's own minSdk (24 today). Printing it from
+        # the built APK keeps that number honest if Flutter or a plugin raises
+        # it later: the log shows what the matrix was chosen from.
+        run: |
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | tail -1)
+          if [ -n "$AAPT" ]; then
+            "$AAPT" dump badging build/app/outputs/flutter-apk/app-debug.apk 2>/dev/null | grep -E "^(package|sdkVersion|targetSdkVersion|native-code)" || true
+          else
+            echo "aapt2 not found under $ANDROID_HOME/build-tools" >&2
+          fi
+
+      - name: Upload the debug APK for the emulator jobs
+        uses: actions/upload-artifact@v6
+        with:
+          name: deki-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 3
+
+  # One emulator per Android version the app supports: 24 (its minSdk) to 36
+  # (the newest stable system image the runner offers). API 27 is the one gap:
+  # Google publishes no x86_64 system image for it (checked in the sys-img
+  # repository index), so there is nothing to boot. Profiles are rotated so
+  # small phones, big phones and tablets all appear more than once.
+  emulator:
+    name: API ${{ matrix.api }} ${{ matrix.kind }} (${{ matrix.profile }})
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      # 14 here + 3 monkey jobs = 17 concurrent runners, under the 20 that the
+      # free plan allows for the whole account.
+      max-parallel: 14
+      matrix:
+        include:
+          - { api: 24, profile: 'Nexus 5', slug: nexus-5, kind: small-phone }
+          - { api: 24, profile: 'Nexus 10', slug: nexus-10, kind: tablet }
+          - { api: 25, profile: 'Nexus 5X', slug: nexus-5x, kind: phone }
+          - { api: 26, profile: 'Nexus 6P', slug: nexus-6p, kind: big-phone }
+          - { api: 26, profile: 'Nexus 7', slug: nexus-7, kind: tablet }
+          - { api: 28, profile: 'pixel_2', slug: pixel-2, kind: phone }
+          - { api: 29, profile: 'Nexus 5X', slug: nexus-5x, kind: small-phone }
+          - { api: 29, profile: 'pixel_c', slug: pixel-c, kind: tablet }
+          - { api: 30, profile: 'pixel_2', slug: pixel-2, kind: phone }
+          - { api: 30, profile: 'Nexus 10', slug: nexus-10, kind: tablet }
+          - { api: 31, profile: 'pixel_3', slug: pixel-3, kind: phone }
+          - { api: 31, profile: 'Nexus 7', slug: nexus-7, kind: tablet }
+          - { api: 32, profile: 'pixel_4', slug: pixel-4, kind: big-phone }
+          - { api: 33, profile: 'pixel_4', slug: pixel-4, kind: phone }
+          - { api: 33, profile: 'pixel_c', slug: pixel-c, kind: tablet }
+          - { api: 34, profile: 'Nexus 6P', slug: nexus-6p, kind: big-phone }
+          - { api: 34, profile: 'Nexus 10', slug: nexus-10, kind: tablet }
+          - { api: 35, profile: 'pixel_4', slug: pixel-4, kind: phone }
+          - { api: 35, profile: 'pixel_c', slug: pixel-c, kind: tablet }
+          - { api: 36, profile: 'pixel_4', slug: pixel-4, kind: phone }
+          - { api: 36, profile: 'Nexus 10', slug: nexus-10, kind: tablet }
+          - { api: 36, profile: 'Nexus 5', slug: nexus-5, kind: small-phone }
+    steps:
+      - name: Download the debug APK
+        uses: actions/download-artifact@v5
+        with:
+          name: deki-debug-apk
+          path: apk
+
       - name: Enable KVM for hardware-accelerated emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -141,32 +206,102 @@ jobs:
       - name: Install, launch, and capture screenshots
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ matrix.api-level }}
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
-          profile: pixel_2
+          profile: ${{ matrix.profile }}
           disable-animations: true
           disable-linux-hw-accel: false
           # Each line of `script` runs in its own `sh -c`, so shell variables
           # and multi-line if blocks do not survive between lines: every path
-          # below is literal, with the API level from the matrix expression.
+          # below is literal, with the API level and profile slug from the
+          # matrix expression.
           script: |
-            mkdir -p artifacts/screenshots/api-${{ matrix.api-level }}
-            adb install -r build/app/outputs/flutter-apk/app-debug.apk
+            mkdir -p artifacts/screenshots/api-${{ matrix.api }}-${{ matrix.slug }}
+            adb install -r apk/app-debug.apk
             adb logcat -c
             adb shell monkey -p com.deki.app -c android.intent.category.LAUNCHER 1
             sleep 15
-            adb exec-out screencap -p > artifacts/screenshots/api-${{ matrix.api-level }}/01-after-15-seconds.png
+            adb exec-out screencap -p > artifacts/screenshots/api-${{ matrix.api }}-${{ matrix.slug }}/01-after-15-seconds.png
             sleep 15
-            adb exec-out screencap -p > artifacts/screenshots/api-${{ matrix.api-level }}/02-after-30-seconds.png
-            adb logcat -d -v brief > artifacts/screenshots/api-${{ matrix.api-level }}/logcat.txt
-            if grep -Fq 'FATAL EXCEPTION' artifacts/screenshots/api-${{ matrix.api-level }}/logcat.txt; then echo 'Fatal exception found in emulator logcat during app launch:' >&2; grep -n -A 20 -B 3 'FATAL EXCEPTION' artifacts/screenshots/api-${{ matrix.api-level }}/logcat.txt >&2; exit 1; fi
+            adb exec-out screencap -p > artifacts/screenshots/api-${{ matrix.api }}-${{ matrix.slug }}/02-after-30-seconds.png
+            adb logcat -d -v brief > artifacts/screenshots/api-${{ matrix.api }}-${{ matrix.slug }}/logcat.txt
+            if grep -Fq 'FATAL EXCEPTION' artifacts/screenshots/api-${{ matrix.api }}-${{ matrix.slug }}/logcat.txt; then echo 'Fatal exception found in emulator logcat during app launch:' >&2; grep -n -A 20 -B 3 'FATAL EXCEPTION' artifacts/screenshots/api-${{ matrix.api }}-${{ matrix.slug }}/logcat.txt >&2; exit 1; fi
 
       - name: Upload screenshots and launch log
         if: ${{ always() }}
         uses: actions/upload-artifact@v6
         with:
-          name: android-screenshots-api-${{ matrix.api-level }}
-          path: artifacts/screenshots/api-${{ matrix.api-level }}/
+          name: android-screenshots-api-${{ matrix.api }}-${{ matrix.slug }}
+          path: artifacts/screenshots/api-${{ matrix.api }}-${{ matrix.slug }}/
+          if-no-files-found: warn
+          retention-days: 7
+
+  # Random-input stress on three of the same devices. Monkey drives taps,
+  # swipes, typing and rotations far past what a scripted launch reaches, which
+  # is the practical stand-in for "thousands of devices": same code paths, many
+  # more of them. Three devices keeps the extra runner time small.
+  monkey:
+    name: Monkey stress API ${{ matrix.api }} ${{ matrix.kind }} (${{ matrix.profile }})
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - { api: 24, profile: 'Nexus 5', slug: nexus-5, kind: small-phone }
+          - { api: 33, profile: 'pixel_4', slug: pixel-4, kind: phone }
+          - { api: 36, profile: 'Nexus 10', slug: nexus-10, kind: tablet }
+    steps:
+      - name: Download the debug APK
+        uses: actions/download-artifact@v5
+        with:
+          name: deki-debug-apk
+          path: apk
+
+      - name: Enable KVM for hardware-accelerated emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install, launch, monkey, capture
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          disable-animations: true
+          disable-linux-hw-accel: false
+          script: |
+            mkdir -p artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}
+            adb install -r apk/app-debug.apk
+            adb logcat -c
+            adb shell monkey -p com.deki.app -c android.intent.category.LAUNCHER 1
+            sleep 20
+            adb exec-out screencap -p > artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/00-launched.png
+            ( for i in 1 2 3 4 5 6; do sleep 45; adb exec-out screencap -p > artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/mid-0$i.png; done ) &
+            adb shell monkey -p com.deki.app --throttle 100 --pct-syskeys 0 --ignore-crashes --ignore-timeouts -s ${{ matrix.api }} -v ${{ inputs.monkey_events }} > artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/monkey.txt 2>&1
+            sleep 3
+            adb exec-out screencap -p > artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/99-after-monkey.png
+            adb logcat -d -v threadtime > artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/logcat.txt
+            grep -F 'Events injected:' artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/monkey.txt > artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/summary.txt || echo 'monkey did not report injected events' > artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/summary.txt
+            printf 'monkey crashes: %s\n' "$(grep -c -F '// CRASH' artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/monkey.txt)" >> artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/summary.txt
+            printf 'fatal exceptions in logcat: %s\n' "$(grep -c -F 'FATAL EXCEPTION' artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/logcat.txt)" >> artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/summary.txt
+            printf 'ANRs in logcat: %s\n' "$(grep -c -F 'ANR in com.deki.app' artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/logcat.txt)" >> artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/summary.txt
+            adb root || true
+            adb wait-for-device || true
+            adb pull /data/tombstones artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/tombstones || true
+            cat artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/summary.txt
+            if grep -Eq 'FATAL EXCEPTION|ANR in com\.deki\.app' artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/logcat.txt; then echo 'Crash or ANR during monkey stress:' >&2; grep -n -A 25 -B 3 -E 'FATAL EXCEPTION|ANR in com\.deki\.app' artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/logcat.txt >&2; exit 1; fi
+
+      - name: Upload monkey log, screenshots and tombstones
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: android-monkey-api-${{ matrix.api }}-${{ matrix.slug }}
+          path: artifacts/monkey/api-${{ matrix.api }}-${{ matrix.slug }}/
           if-no-files-found: warn
           retention-days: 7
