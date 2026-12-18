@@ -81,11 +81,17 @@ class _AdminAttemptsScreenState extends State<AdminAttemptsScreen> {
                     itemBuilder: (context, i) {
                       final a = attempts[i];
                       final profile = a['profiles'];
-                      final name = profile is Map
-                          ? (profile['full_name'] as String? ??
-                              profile['email'] as String? ??
-                              '')
-                          : '';
+                      // Same reason as the grading list: a scoped staff member
+                      // can read the attempt but not every profile row, so both
+                      // fields can come back null. An empty title tells nobody
+                      // who was graded, so fall back to the app's word for a
+                      // name that is not shown.
+                      var name =
+                          profile is Map ? '${profile['full_name'] ?? ''}'.trim() : '';
+                      if (name.isEmpty && profile is Map) {
+                        name = '${profile['email'] ?? ''}'.trim();
+                      }
+                      if (name.isEmpty) name = s.t('disc_member');
                       final status = a['status'] as String? ?? '';
                       final score = (a['score'] as num?)?.toDouble();
                       final maxScore = (a['max_score'] as num?)?.toDouble();
