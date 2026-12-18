@@ -147,23 +147,20 @@ jobs:
           profile: pixel_2
           disable-animations: true
           disable-linux-hw-accel: false
+          # Each line of `script` runs in its own `sh -c`, so shell variables
+          # and multi-line if blocks do not survive between lines: every path
+          # below is literal, with the API level from the matrix expression.
           script: |
-            set -euo pipefail
-            SCREENSHOT_DIR="artifacts/screenshots/api-${{ matrix.api-level }}"
-            mkdir -p "$SCREENSHOT_DIR"
+            mkdir -p artifacts/screenshots/api-${{ matrix.api-level }}
             adb install -r build/app/outputs/flutter-apk/app-debug.apk
             adb logcat -c
             adb shell monkey -p com.deki.app -c android.intent.category.LAUNCHER 1
             sleep 15
-            adb exec-out screencap -p > "$SCREENSHOT_DIR/01-after-15-seconds.png"
+            adb exec-out screencap -p > artifacts/screenshots/api-${{ matrix.api-level }}/01-after-15-seconds.png
             sleep 15
-            adb exec-out screencap -p > "$SCREENSHOT_DIR/02-after-30-seconds.png"
-            adb logcat -d -v brief > "$SCREENSHOT_DIR/logcat.txt"
-            if grep -Fq 'FATAL EXCEPTION' "$SCREENSHOT_DIR/logcat.txt"; then
-              echo 'Fatal exception found in emulator logcat during app launch:' >&2
-              grep -n -A 20 -B 3 'FATAL EXCEPTION' "$SCREENSHOT_DIR/logcat.txt" >&2 || true
-              exit 1
-            fi
+            adb exec-out screencap -p > artifacts/screenshots/api-${{ matrix.api-level }}/02-after-30-seconds.png
+            adb logcat -d -v brief > artifacts/screenshots/api-${{ matrix.api-level }}/logcat.txt
+            if grep -Fq 'FATAL EXCEPTION' artifacts/screenshots/api-${{ matrix.api-level }}/logcat.txt; then echo 'Fatal exception found in emulator logcat during app launch:' >&2; grep -n -A 20 -B 3 'FATAL EXCEPTION' artifacts/screenshots/api-${{ matrix.api-level }}/logcat.txt >&2; exit 1; fi
 
       - name: Upload screenshots and launch log
         if: ${{ always() }}
