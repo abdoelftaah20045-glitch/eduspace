@@ -104,6 +104,22 @@ jobs:
             exit 1
           }
 
+      - name: Enable core library desugaring
+        # flutter_local_notifications requires core library desugaring. The
+        # release workflow gets it by appending ci/release-signing.gradle(.kts)
+        # to the app module, so the emulator build does the same. No keystore
+        # is needed: the appended block falls back to debug signing.
+        run: |
+          GRADLE=android/app/build.gradle
+          [ -f android/app/build.gradle.kts ] && GRADLE=android/app/build.gradle.kts
+          if [ "$GRADLE" = "android/app/build.gradle.kts" ]; then
+            cat ci/release-signing.gradle.kts >> "$GRADLE"
+          else
+            cat ci/release-signing.gradle >> "$GRADLE"
+          fi
+          echo "Gradle file: $GRADLE"
+          grep -n 'coreLibraryDesugaring' "$GRADLE"
+
       - name: Install Flutter dependencies
         run: flutter pub get
 
