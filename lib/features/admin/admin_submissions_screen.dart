@@ -122,9 +122,15 @@ class _AdminSubmissionsScreenState extends State<AdminSubmissionsScreen> {
                                 children: [
                                   Expanded(
                                     child: Text(
+                                      // The profile row can be closed to a
+                                      // scoped staff member (profiles_select
+                                      // follows can_see_profile), and a slice of
+                                      // a user id tells nobody who this is. Fall
+                                      // back to the same word the rest of the
+                                      // app uses when a name is not shown.
                                       (sub.studentName?.isNotEmpty == true)
                                           ? sub.studentName!
-                                          : sub.userId.substring(0, 8),
+                                          : s.t('disc_member'),
                                       style: const TextStyle(
                                           fontWeight: FontWeight.bold),
                                     ),
