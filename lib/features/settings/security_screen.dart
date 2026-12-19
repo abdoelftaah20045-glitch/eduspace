@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/l10n.dart';
 import '../../core/re_auth.dart';
+import '../tenancy/data/tenancy_repo.dart';
 
 /// Security (spec S49): change password with a strength meter, current
 /// account, and sign out of all other devices.
@@ -20,6 +21,10 @@ class _SecurityScreenState extends State<SecurityScreen> {
   bool _busy = false;
   bool _hide = true;
   List<Map<String, dynamic>> _sessions = const [];
+  // True only when the list failed for a reason other than "the function is not
+  // installed yet": that case stays silent on purpose, everything else must not
+  // look like "you have no other devices".
+  bool _sessionsFailed = false;
 
   @override
   void initState() {
@@ -28,13 +33,19 @@ class _SecurityScreenState extends State<SecurityScreen> {
   }
 
   /// Empty when the list function is not set up yet: the section just stays hidden.
+  /// Any other failure says so, because an empty list reads as "no other device
+  /// is signed in" - the one thing this screen must not claim when it does not know.
   Future<void> _loadSessions() async {
+    if (_sessionsFailed && mounted) setState(() => _sessionsFailed = false);
     try {
       final r = await Supabase.instance.client.rpc('list_my_sessions');
       if (mounted) {
         setState(() => _sessions = List<Map<String, dynamic>>.from(r as List));
       }
-    } catch (_) {}
+    } catch (e) {
+      if (!mounted || TenancyRepository.isMissingSchema(e)) return;
+      setState(() => _sessionsFailed = true);
+    }
   }
 
   @override
@@ -179,6 +190,24 @@ class _SecurityScreenState extends State<SecurityScreen> {
             label: Text(s.t('sign_out_others')),
             onPressed: _signOutOthers,
           ),
+          if (_sessionsFailed)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(s.t('generic_error'),
+                        style: TextStyle(
+                            fontSize: 12,
+                            color: Theme.of(context).colorScheme.error)),
+                  ),
+                  TextButton(
+                    onPressed: _loadSessions,
+                    child: Text(s.t('retry')),
+                  ),
+                ],
+              ),
+            ),
           if (_sessions.isNotEmpty) ...[
             const SizedBox(height: 16),
             Text(s.t('active_sessions'),
