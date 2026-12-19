@@ -100,7 +100,15 @@ class _SelectTenantScreenState extends State<SelectTenantScreen> {
                           title: Text(m.name),
                           subtitle: m.isActive
                               ? null
-                              : Text(s.t('membership_pending')),
+                              // A suspended membership is not a pending one: the
+                              // organization stopped this person's access, and
+                              // "waiting for review" would be a lie they could
+                              // sit on for days. Both words already exist.
+                              : Text(s.t(switch (m.status) {
+                                  'suspended' => 'status_suspended',
+                                  'rejected' => 'membership_rejected',
+                                  _ => 'membership_pending',
+                                })),
                           trailing: m.tenantId == currentId
                               ? Icon(Icons.check_circle,
                                   color:
