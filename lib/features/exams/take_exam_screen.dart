@@ -448,6 +448,7 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
                             setState(() {});
                             _saveDraft();
                           },
+                          onDraft: _saveDraft,
                         );
                       },
                     ),
@@ -464,6 +465,7 @@ class _QuestionCard extends StatelessWidget {
     required this.selected,
     required this.texts,
     required this.onChanged,
+    required this.onDraft,
   });
 
   final int index;
@@ -471,6 +473,11 @@ class _QuestionCard extends StatelessWidget {
   final Map<String, Set<String>> selected;
   final Map<String, String> texts;
   final VoidCallback onChanged;
+
+  /// Saves the draft without rebuilding the page: a typed answer changes on
+  /// every keystroke, and rebuilding a hundred question cards while someone
+  /// writes an essay is not worth it.
+  final VoidCallback onDraft;
 
   @override
   Widget build(BuildContext context) {
@@ -567,6 +574,11 @@ class _QuestionCard extends StatelessWidget {
                       onChanged: (v) {
                         texts[question.id] = v;
                         if (question.type == 'essay') setW(() {});
+                        // The draft is the only copy of a typed answer until
+                        // the student hands in: without this call a closed app
+                        // or a dead battery lost the whole essay, while a
+                        // tapped choice survived.
+                        onDraft();
                       },
                     ),
                     if (question.type == 'essay')
