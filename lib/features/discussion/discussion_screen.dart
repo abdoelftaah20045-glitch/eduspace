@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/disk_cache.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/l10n.dart';
 import 'author_label.dart';
 import '../tenancy/limit_messages.dart';
@@ -348,14 +349,37 @@ class _ThreadScreenState extends State<_ThreadScreen> {
   bool _sending = false;
   bool _repliesFailed = false;
 
+  /// A reply is often a paragraph, and it lived only in the controller until
+  /// Send succeeded: closing the app threw it away. The ticket screen has kept
+  /// its reply on the device for the same reason, so this one does too.
+  String get _kDraft => 'draft_thread_${widget.thread['id']}';
+
+  Future<void> _saveDraft() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      if (_reply.text.isEmpty) {
+        await p.remove(_kDraft);
+      } else {
+        await p.setString(_kDraft, _reply.text);
+      }
+    } catch (_) {}
+  }
+
   @override
   void initState() {
     super.initState();
     _load();
+    SharedPreferences.getInstance().then((p) {
+      if (mounted && _reply.text.isEmpty) {
+        _reply.text = p.getString(_kDraft) ?? '';
+      }
+      _reply.addListener(_saveDraft);
+    }).catchError((_) {});
   }
 
   @override
   void dispose() {
+    _reply.removeListener(_saveDraft);
     _reply.dispose();
     super.dispose();
   }
