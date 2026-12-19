@@ -23,13 +23,17 @@ class TakeExamScreen extends StatefulWidget {
   State<TakeExamScreen> createState() => _TakeExamScreenState();
 }
 
-class _TakeExamScreenState extends State<TakeExamScreen> {
+class _TakeExamScreenState extends State<TakeExamScreen>
+    with WidgetsBindingObserver {
   List<ExamQuestion>? _questions;
   String? _attemptId;
   String? _error;
   bool _submitting = false;
   Timer? _timer;
   Timer? _draftTimer;
+  /// Set once the attempt is handed in: the draft was cleared on purpose and
+  /// the dispose below must not write it back.
+  bool _draftDone = false;
   int _secondsLeft = 0;
   DateTime? _deadline;
   DateTime _startedAt = DateTime.now();
@@ -57,8 +61,17 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => aiFabHidden.value++);
     _start();
+  }
+
+  /// The last keystrokes before the app is closed are exactly the ones the
+  /// 400 ms debounce has not written yet, so a background or a closed screen
+  /// writes the draft at once instead of waiting.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) _flushDraft();
   }
 
   Future<void> _start() async {
@@ -131,6 +144,8 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _flushDraft();
     WidgetsBinding.instance.addPostFrameCallback((_) => aiFabHidden.value--);
     _timer?.cancel();
     _draftTimer?.cancel();
@@ -145,22 +160,34 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
     final id = _attemptId;
     if (id == null) return;
     _draftTimer?.cancel();
-    _draftTimer = Timer(const Duration(milliseconds: 400), () async {
-      try {
-        final p = await SharedPreferences.getInstance();
-        await p.setString(
-            _draftKey(id),
-            jsonEncode({
-              'selected': {
-                for (final e in _selected.entries) e.key: e.value.toList()
-              },
-              'texts': _texts,
-              'deadline': _deadline?.toIso8601String(),
-              'started': _startedAt.toIso8601String(),
-              'at': DateTime.now().toIso8601String(),
-            }));
-      } catch (_) {}
-    });
+    _draftTimer =
+        Timer(const Duration(milliseconds: 400), () => _writeDraft(id));
+  }
+
+  /// Writes the draft now. Used by the debounce above and by [_flushDraft].
+  Future<void> _writeDraft(String id) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString(
+          _draftKey(id),
+          jsonEncode({
+            'selected': {
+              for (final e in _selected.entries) e.key: e.value.toList()
+            },
+            'texts': _texts,
+            'deadline': _deadline?.toIso8601String(),
+            'started': _startedAt.toIso8601String(),
+            'at': DateTime.now().toIso8601String(),
+          }));
+    } catch (_) {}
+  }
+
+  void _flushDraft() {
+    final id = _attemptId;
+    if (id == null || _draftDone) return;
+    _draftTimer?.cancel();
+    _draftTimer = null;
+    _writeDraft(id);
   }
 
   /// The questions are kept on the device without any right/wrong flag, so
@@ -318,6 +345,7 @@ class _TakeExamScreenState extends State<TakeExamScreen> {
         }
       }
       await _clearDraft(_attemptId!);
+      _draftDone = true;
       if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => ExamResultScreen(
