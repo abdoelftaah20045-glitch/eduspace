@@ -208,6 +208,9 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
   Map<String, String> _fieldCovers = const {};
   final Map<String, List<Course>> _fieldCourses = {};
   bool _loaded = false;
+  // True when the two course rows could not be loaded: the home then says so
+  // instead of showing the "no courses yet" card to a student who has them.
+  bool _myFailed = false;
   // Home content rotates: a new random pick on app open and pull-to-refresh,
   // but it stays put while switching tabs or coming back from another app.
   bool _dirty = true;
@@ -380,10 +383,21 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
       final unreadFut = unreadF();
       final annFut = annF();
       final livesFut = livesF();
-      final results = await Future.wait([
-        CoursesRepository.fetchContinueLearning(),
-        CoursesRepository.fetchMyCourses(),
-      ]);
+      // The two course rows are one round trip. A student with no connection
+      // used to be told "no courses yet" here, which reads as "you are not
+      // enrolled in anything"; the card below now says the load failed and
+      // retries on tap.
+      var myFailed = false;
+      List<dynamic> results;
+      try {
+        results = await Future.wait([
+          CoursesRepository.fetchContinueLearning(),
+          CoursesRepository.fetchMyCourses(),
+        ]);
+      } catch (_) {
+        myFailed = true;
+        results = <dynamic>[null, <Course>[]];
+      }
       final unread = await unreadFut;
       final announcements = await annFut;
       final lives = await livesFut;
@@ -414,6 +428,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
           _lives = lives;
           _trending = trending;
           _mentorPool = pool;
+          _myFailed = myFailed;
           _loaded = true;
         });
       }
@@ -760,9 +775,22 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
               const SizedBox(height: 20),
             ] else if (_loaded)
               Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(s.t('no_my_courses')),
+                child: InkWell(
+                  onTap: _myFailed ? _refresh : null,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: _myFailed
+                        ? Row(children: [
+                            Expanded(child: Text(s.t('no_internet'))),
+                            const SizedBox(width: 12),
+                            Text(s.t('retry'),
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color:
+                                        Theme.of(context).colorScheme.primary)),
+                          ])
+                        : Text(s.t('no_my_courses')),
+                  ),
                 ),
               ),
       ],
