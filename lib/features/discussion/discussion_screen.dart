@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'dart:convert';
+
 import '../../core/disk_cache.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/l10n.dart';
@@ -213,6 +215,9 @@ class _DiscussionScreenState extends State<DiscussionScreen> {
     // connection comes back filled in instead of costing the person what they
     // typed: the dialog closes before the insert, and its text used to go with
     // it on any failure.
+    await _loadNewThreadDraft(title, body);
+    title.addListener(() => _saveNewThreadDraft(title.text, body.text));
+    body.addListener(() => _saveNewThreadDraft(title.text, body.text));
     while (mounted) {
       if (await _composeThread(title, body) != true) return;
       if (title.text.trim().isEmpty) return;
@@ -223,6 +228,7 @@ class _DiscussionScreenState extends State<DiscussionScreen> {
           'title': title.text.trim(),
           'body': body.text.trim(),
         });
+        await _saveNewThreadDraft('', '');
         await _load();
         return;
       } catch (e) {
@@ -231,6 +237,36 @@ class _DiscussionScreenState extends State<DiscussionScreen> {
             .showSnackBar(SnackBar(content: Text(limitOrGeneric(context, e))));
       }
     }
+  }
+
+  /// A new thread is a title and a paragraph, and the dialog lives over the
+  /// list: closing the app with it open used to throw both away. Kept per
+  /// course, since the same person may draft in two courses.
+  String get _kNewThread => 'draft_newthread_${widget.courseId}';
+
+  Future<void> _loadNewThreadDraft(
+      TextEditingController title, TextEditingController body) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final raw = p.getString(_kNewThread);
+      if (raw == null) return;
+      final m = jsonDecode(raw);
+      if (m is! Map) return;
+      if (title.text.isEmpty) title.text = '${m['title'] ?? ''}';
+      if (body.text.isEmpty) body.text = '${m['body'] ?? ''}';
+    } catch (_) {}
+  }
+
+  Future<void> _saveNewThreadDraft(String title, String body) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      if (title.trim().isEmpty && body.trim().isEmpty) {
+        await p.remove(_kNewThread);
+      } else {
+        await p.setString(_kNewThread,
+            jsonEncode({'title': title, 'body': body}));
+      }
+    } catch (_) {}
   }
 
   /// True when the person asked to post; the fields keep what they typed.
