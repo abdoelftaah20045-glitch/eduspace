@@ -1145,6 +1145,7 @@ class S {
     'be_saving': {'ar': 'بحفظ {i} من {n}: {t}', 'en': 'Saving {i} of {n}: {t}', 'fr': 'Enregistrement {i} sur {n} : {t}', 'es': 'Guardando {i} de {n}: {t}', 'de': 'Speichere {i} von {n}: {t}'},
     'be_done': {'ar': 'اتعمل {e} اختبار و {q} سؤال', 'en': 'Made {e} quizzes and {q} questions', 'fr': '{e} quiz et {q} questions créés', 'es': 'Se crearon {e} cuestionarios y {q} preguntas', 'de': '{e} Quiz und {q} Fragen erstellt'},
     'be_failed_n': {'ar': ' (فشل {f})', 'en': ' ({f} failed)', 'fr': ' ({f} échecs)', 'es': ' ({f} fallidos)', 'de': ' ({f} fehlgeschlagen)'},
+    'be_failed_which': {'ar': 'الاختبارات اللي فشلت:', 'en': 'The quizzes that failed:', 'fr': 'Les quiz en échec :', 'es': 'Los cuestionarios que fallaron:', 'de': 'Die fehlgeschlagenen Quizze:'},
     'be_title': {'ar': 'استيراد اختبارات بالجملة', 'en': 'Bulk quiz import', 'fr': 'Import de quiz en masse', 'es': 'Importación masiva de cuestionarios', 'de': 'Quiz-Massenimport'},
     'be_save_n': {'ar': 'حفظ {n}', 'en': 'Save {n}', 'fr': 'Enregistrer {n}', 'es': 'Guardar {n}', 'de': 'Speichern {n}'},
     'be_save_quizzes': {'ar': 'حفظ {n} اختبار', 'en': 'Save {n} quizzes', 'fr': 'Enregistrer {n} quiz', 'es': 'Guardar {n} cuestionarios', 'de': '{n} Quiz speichern'},

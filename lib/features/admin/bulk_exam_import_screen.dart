@@ -218,7 +218,7 @@ class _BulkExamImportScreenState extends State<BulkExamImportScreen> {
     }
     var exams = 0;
     var questions = 0;
-    var failed = 0;
+    final failedTitles = <String>[];
     for (var gi = 0; gi < todo.length; gi++) {
       final g = todo[gi];
       setState(() => _status = _t('be_saving', {'i': '${gi + 1}', 'n': '${todo.length}', 't': '${g.lesson!['title']}'}));
@@ -230,7 +230,10 @@ class _BulkExamImportScreenState extends State<BulkExamImportScreen> {
           'lesson_id': g.lesson!['id'],
           'title': 'اختبار: ${g.lesson!['title']}',
           'description': '',
-          'status': 'published',
+          // Draft until every question is attached: a published quiz that
+          // stopped halfway is one students can open with questions missing,
+          // and nothing on screen said so.
+          'status': 'draft',
           'pass_grade': (total * passPct / 100),
           'max_attempts': attempts,
           if (minutes != null) 'duration_minutes': minutes,
@@ -247,9 +250,13 @@ class _BulkExamImportScreenState extends State<BulkExamImportScreen> {
           await AdminExamsRepository.attachQuestion(examId, qid);
           questions++;
         }
+        await AdminExamsRepository.updateExam(examId, {'status': 'published'});
         exams++;
       } catch (_) {
-        failed++;
+        // The quiz stays a draft: the admin can open it, see what landed and
+        // publish it, and no student ever sees a half-imported quiz. The
+        // lesson's name is kept so the dialog can say which one.
+        failedTitles.add('${g.lesson!['title']}');
       }
     }
     if (!mounted) return;
@@ -259,7 +266,32 @@ class _BulkExamImportScreenState extends State<BulkExamImportScreen> {
       _groups = null;
     });
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(_t('be_done', {'e': '$exams', 'q': '$questions'}) + (failed > 0 ? _t('be_failed_n', {'f': '$failed'}) : ''))));
+        content: Text(_t('be_done', {'e': '$exams', 'q': '$questions'}) +
+            (failedTitles.isEmpty
+                ? ''
+                : _t('be_failed_n', {'f': '${failedTitles.length}'})))));
+    if (failedTitles.isEmpty) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(_t('be_failed_n', {'f': '${failedTitles.length}'})),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_t('be_failed_which')),
+              const SizedBox(height: 8),
+              for (final t in failedTitles) Text('- $t'),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: Text(_t('done'))),
+        ],
+      ),
+    );
   }
 
   String _t(String k, [Map<String, String>? a]) {
