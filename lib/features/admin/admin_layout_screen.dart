@@ -52,6 +52,13 @@ const _home = [
   _Item('home.quote', 'discover_label', 'lay_home_quote'),
   _Item('home.discover', 'discover_label', 'lay_home_discover'),
   _Item('home.tiles', 'sections_label', 'lay_home_tiles'),
+  // Four sections the home already asks RemoteUi about, with no switch to ask
+  // them from: an admin could not hide the activity feed, the announcements,
+  // the assignments or the numbers card.
+  _Item('home.activity', 'ins_recent'),
+  _Item('home.announcements', 'ann_title'),
+  _Item('home.assignments', 'assignments_label'),
+  _Item('home.stats', 'lay_home_stats'),
 ];
 const _quick = [
   _Item('quick.courses', 'my_courses'),

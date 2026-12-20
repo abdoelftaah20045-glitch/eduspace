@@ -1505,6 +1505,7 @@ class S {
     'facts_empty': {'ar': 'مفيش معلومات لسه. ضيف معلومة وهتظهر في الرئيسية.', 'en': 'No facts yet. Add one and it shows on Home.', 'fr': 'Aucun fait pour l\'instant. Ajoutez-en un et il apparaîtra sur l\'accueil.', 'es': 'Aún no hay datos. Añade uno y aparecerá en Inicio.', 'de': 'Noch keine Fakten. Füge einen hinzu, dann erscheint er auf der Startseite.'},
     'lay_home_discover': {'ar': 'الأكثر رواجًا', 'en': 'Trending', 'fr': 'Tendances', 'es': 'Tendencias', 'de': 'Beliebt'},
     'lay_home_tiles': {'ar': 'الأيقونات السريعة', 'en': 'Quick tiles', 'fr': 'Tuiles rapides', 'es': 'Accesos rápidos', 'de': 'Schnellkacheln'},
+    'lay_home_stats': {'ar': 'أرقامك', 'en': 'Your numbers', 'fr': 'Vos chiffres', 'es': 'Tus cifras', 'de': 'Deine Zahlen'},
     'lay_visible_text': {'ar': 'النص الظاهر', 'en': 'Displayed text', 'fr': 'Texte affiché', 'es': 'Texto mostrado', 'de': 'Angezeigter Text'},
     'lay_tab_bar': {'ar': 'الشريط السفلي (الرئيسية والحساب ثابتين)', 'en': 'Bottom bar (Home and Account are fixed)', 'fr': 'Barre du bas (Accueil et Compte fixes)', 'es': 'Barra inferior (Inicio y Cuenta fijos)', 'de': 'Untere Leiste (Start und Konto sind fix)'},
     'ec_load_fail': {'ar': 'تعذر تحميل القائمة. جرّب تاني.', 'en': 'Could not load the list. Try again.', 'fr': 'Impossible de charger la liste. Réessayez.', 'es': 'No se pudo cargar la lista. Inténtalo de nuevo.', 'de': 'Liste konnte nicht geladen werden. Versuche es erneut.'},
