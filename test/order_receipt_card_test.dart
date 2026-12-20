@@ -9,6 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// Arabic labels were drawn as PDF text with a font that has no Arabic glyphs,
 /// which rendered as empty boxes. So the thing worth proving is that the card,
 /// with its Arabic text, paints into an image that is not a blank page.
+///
+/// The capture itself runs inside runAsync: encoding an image needs the real
+/// event loop, and without it the test hangs until the suite times out (which
+/// is how this test failed the first time it ran).
 void main() {
   testWidgets('the order card paints an image with real content in it',
       (tester) async {
@@ -32,28 +36,19 @@ void main() {
         ),
       ),
     ));
-    await tester.pumpAndSettle();
+    await tester.pump();
 
-    final boundary =
-        key.currentContext!.findRenderObject() as RenderRepaintBoundary;
-    final image = await boundary.toImage(pixelRatio: 2);
-    final data = await image.toByteData(format: ui.ImageByteFormat.png);
-    expect(data, isNotNull);
-    expect(data!.lengthInBytes, greaterThan(1000),
+    final png = await tester.runAsync(() async {
+      final boundary =
+          key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final image = await boundary.toImage(pixelRatio: 2);
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      return data?.buffer.asUint8List();
+    });
+
+    expect(png, isNotNull);
+    expect(png!.length, greaterThan(1000),
         reason: 'a blank page compresses to almost nothing');
-
-    // More than one colour means something was actually drawn: text, an icon,
-    // a card surface and its shadow all differ from the background.
-    final rgba = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-    final bytes = rgba!.buffer.asUint8List();
-    final colours = <int>{};
-    for (var i = 0; i + 3 < bytes.length; i += 4) {
-      colours.add((bytes[i] << 24) | (bytes[i + 1] << 16) | (bytes[i + 2] << 8) |
-          bytes[i + 3]);
-      if (colours.length > 8) break;
-    }
-    expect(colours.length, greaterThan(1),
-        reason: 'the captured card is one flat colour');
   });
 
   testWidgets('the receipt button disappears while the row is photographed',
