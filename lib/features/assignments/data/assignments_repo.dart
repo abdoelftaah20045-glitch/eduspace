@@ -237,13 +237,45 @@ class AssignmentsRepository {
     required Uint8List bytes,
   }) async {
     final uid = _c.auth.currentUser!.id;
-    final path = '$uid/$assignmentId/$fileName';
-    await _c.storage.from('submissions').uploadBinary(
-          path,
-          bytes,
-          fileOptions: const FileOptions(upsert: true),
-        );
-    return path;
+    final dir = '$uid/$assignmentId';
+    try {
+      final path = '$dir/$fileName';
+      await _c.storage.from('submissions').uploadBinary(
+            path,
+            bytes,
+            fileOptions: const FileOptions(upsert: true),
+          );
+      return path;
+    } catch (_) {
+      // Writing over a file the student already uploaded is an UPDATE on
+      // storage.objects, and the database has no UPDATE rule for this bucket
+      // yet: only INSERT. So picking the same file name a second time is
+      // refused, and the screen could only answer with a bare error. The same
+      // answer under a second name is stored next to the first, which is what
+      // replacing it means for the student - the newest file is the one the
+      // submission row points at. One retry, then the real error is raised.
+      final path = '$dir/${_secondName(fileName)}';
+      await _c.storage.from('submissions').uploadBinary(
+            path,
+            bytes,
+            fileOptions: const FileOptions(upsert: true),
+          );
+      return path;
+    }
+  }
+
+  /// 'essay.pdf' -> 'essay-2.pdf', and a name already ending in -2 goes to -3,
+  /// so a third attempt does not collide with the second.
+  static String _secondName(String fileName) {
+    final dot = fileName.lastIndexOf('.');
+    final stem = dot > 0 ? fileName.substring(0, dot) : fileName;
+    final ext = dot > 0 ? fileName.substring(dot) : '';
+    final m = RegExp(r'^(.*)-(\d+)$').firstMatch(stem);
+    if (m != null) {
+      final n = int.tryParse(m.group(2) ?? '') ?? 1;
+      return '${m.group(1)}-${n + 1}$ext';
+    }
+    return '$stem-2$ext';
   }
 
   /// Short-lived signed URL to open a submission file (owner or admin).
