@@ -55,8 +55,15 @@ class Maintenance {
     } catch (_) {}
     final uid = Supabase.instance.client.auth.currentUser?.id;
     if (_staff == null || _staffUser != uid) {
-      _staff = await AdminRepository.hasAdminAccess();
-      _staffUser = uid;
+      try {
+        _staff = await AdminRepository.hasAdminAccess();
+        _staffUser = uid;
+      } catch (_) {
+        // Offline, or the check itself failed. An unhandled error here used to
+        // escape refresh() from a Future nobody awaits, and an admin who could
+        // not be identified would be shown a page the admin had switched off.
+        // Leave the answer unknown and ask again on the next refresh.
+      }
     }
   }
 
