@@ -8,6 +8,7 @@ import '../../core/disk_cache.dart';
 import '../../core/l10n.dart';
 import '../../core/re_auth.dart';
 import '../../core/tenant.dart';
+import '../../core/widgets.dart';
 import 'data/admin_tools_repo.dart';
 import 'role_permissions_section.dart';
 
@@ -29,6 +30,11 @@ class _AdminTeamScreenState extends State<AdminTeamScreen> {
   List<Map<String, dynamic>> _found = const [];
   bool _loading = true;
   bool _failed = false;
+  // True when the list on screen is the copy saved on the device because the
+  // live load failed. Roles and members are a permission surface: an admin
+  // reading a saved copy as if it were live could grant or revoke on a
+  // person who has already changed. The strip says so and retries on tap.
+  bool _stale = false;
   Timer? _deb;
   // The search runs on every keystroke. Two answers can come back out of order
   // on a slow connection, and the older one would then paint over the newer:
@@ -137,12 +143,15 @@ class _AdminTeamScreenState extends State<AdminTeamScreen> {
         _profiles = profiles;
         _loading = false;
         _failed = false;
+        _stale = false;
       });
     } catch (_) {
       if (mounted) {
         setState(() {
-          // Keep the saved copy rather than an error screen.
+          // Keep the saved copy rather than an error screen, but say that is
+          // what it is.
           _failed = _roles.isEmpty;
+          _stale = _roles.isNotEmpty;
           _loading = false;
         });
       }
@@ -263,6 +272,7 @@ class _AdminTeamScreenState extends State<AdminTeamScreen> {
               : RefreshIndicator(onRefresh: _load, child: ListView(
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
                   children: [
+                    if (_stale) SavedCopyBar(onRetry: _load),
                     TextField(
                       controller: _search,
                       decoration: InputDecoration(
