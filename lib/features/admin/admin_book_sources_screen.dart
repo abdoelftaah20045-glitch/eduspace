@@ -243,6 +243,8 @@ class _AdminBookSourcesScreenState extends State<AdminBookSourcesScreen> {
     setState(() => _busy = true);
     var added = 0;
     var skipped = 0;
+    var failed = 0;
+    var loadFailed = false;
     try {
       final all = await LibraryRepository.fetchItems(limit: 500, fresh: true);
       final have = {for (final b in all) b.fileUrl};
@@ -268,9 +270,14 @@ class _AdminBookSourcesScreenState extends State<AdminBookSourcesScreen> {
           have.add(f.link);
           added++;
         } catch (_) {
-          skipped++;
+          // A book the server refused is not a duplicate. Counting it as
+          // "skipped" told the admin the list already had it, so a permission
+          // or connection problem read as "nothing to do".
+          failed++;
         }
       }
+    } catch (_) {
+      loadFailed = true;
     } finally {
       if (mounted) {
         setState(() {
@@ -279,8 +286,13 @@ class _AdminBookSourcesScreenState extends State<AdminBookSourcesScreen> {
             f.picked = false;
           }
         });
+        final s = S.of(context);
+        final note =
+            failed == 0 ? '' : s.t('be_failed_n').replaceAll('{f}', '$failed');
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(S.of(context).t('bk_added').replaceAll('{a}', '$added').replaceAll('{s}', '$skipped'))));
+            content: Text(loadFailed
+                ? s.t('generic_error')
+                : '${s.t('bk_added').replaceAll('{a}', '$added').replaceAll('{s}', '$skipped')}$note')));
       }
     }
   }
