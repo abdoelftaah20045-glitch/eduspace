@@ -4,7 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/disk_cache.dart';
 import '../../../core/tenant.dart';
-import '../../core/upload_names.dart';
+import '../../../core/upload_names.dart';
 
 class Assignment {
   Assignment({
