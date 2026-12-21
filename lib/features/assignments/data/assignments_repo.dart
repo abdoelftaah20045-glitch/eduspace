@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/disk_cache.dart';
 import '../../../core/tenant.dart';
+import '../../core/upload_names.dart';
 
 class Assignment {
   Assignment({
@@ -254,7 +255,7 @@ class AssignmentsRepository {
       // answer under a second name is stored next to the first, which is what
       // replacing it means for the student - the newest file is the one the
       // submission row points at. One retry, then the real error is raised.
-      final path = '$dir/${_secondName(fileName)}';
+      final path = '$dir/${nextUploadName(fileName)}';
       await _c.storage.from('submissions').uploadBinary(
             path,
             bytes,
@@ -262,20 +263,6 @@ class AssignmentsRepository {
           );
       return path;
     }
-  }
-
-  /// 'essay.pdf' -> 'essay-2.pdf', and a name already ending in -2 goes to -3,
-  /// so a third attempt does not collide with the second.
-  static String _secondName(String fileName) {
-    final dot = fileName.lastIndexOf('.');
-    final stem = dot > 0 ? fileName.substring(0, dot) : fileName;
-    final ext = dot > 0 ? fileName.substring(dot) : '';
-    final m = RegExp(r'^(.*)-(\d+)$').firstMatch(stem);
-    if (m != null) {
-      final n = int.tryParse(m.group(2) ?? '') ?? 1;
-      return '${m.group(1)}-${n + 1}$ext';
-    }
-    return '$stem-2$ext';
   }
 
   /// Short-lived signed URL to open a submission file (owner or admin).
