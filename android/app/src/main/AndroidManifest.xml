@@ -6,6 +6,12 @@
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
+    <!-- The in-app updater hands the downloaded APK to the system installer.
+         Android 8 and later refuse that intent from an app that has not declared
+         this permission, so the whole self-update ended at "installer refused".
+         Declaring it only lets the OS show its own "install unknown apps" prompt;
+         the user still has to allow it for this app. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <application
         android:label="EduSpace"
         android:name="${applicationName}"
