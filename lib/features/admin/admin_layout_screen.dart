@@ -197,7 +197,11 @@ class _AdminLayoutScreenState extends State<AdminLayoutScreen> {
   Widget _switch(S s, _Item it) => SwitchListTile(
         dense: true,
         value: _vis[it.id] ?? true,
-        title: Text(s.t(it.label)),
+        // The name key when there is one: five home sections share the
+        // 'tab_courses' label, and the switch row used to show five identical
+        // "Courses" titles with no way to tell which section it hides. The
+        // reorder list below already shows the specific name.
+        title: Text(s.t(it.name ?? it.label)),
         onChanged: (v) => setState(() => _vis[it.id] = v),
       );
 
