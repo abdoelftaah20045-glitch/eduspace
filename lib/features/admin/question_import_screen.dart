@@ -84,6 +84,7 @@ class _QuestionImportScreenState extends State<QuestionImportScreen> {
       return;
     }
     var saved = 0;
+    var failed = 0;
     for (final q in good) {
       try {
         final id = await AdminExamsRepository.createQuestion(
@@ -97,12 +98,20 @@ class _QuestionImportScreenState extends State<QuestionImportScreen> {
           await AdminExamsRepository.attachQuestion(widget.examId!, id);
         }
         saved++;
-      } catch (_) {}
+      } catch (_) {
+        failed++;
+      }
     }
     if (!mounted) return;
     setState(() => _saving = false);
+    // A question the server refused used to vanish from the count: the admin
+    // was told how many were saved and never how many were not, so a partial
+    // import read as a complete one.
+    final note = failed == 0
+        ? ''
+        : S.of(context).t('be_failed_n').replaceAll('{f}', '$failed');
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('${S.of(context).t('import_saved')}: $saved')));
+        content: Text('${S.of(context).t('import_saved')}: $saved$note')));
     Navigator.of(context).pop(true);
   }
 
