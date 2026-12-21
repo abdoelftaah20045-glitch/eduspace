@@ -53,9 +53,14 @@ class ServerImport {
   }
 
   static Future<List<Map<String, dynamic>>> list() async {
+    // Filtered by this organization on purpose. The row carries tenant_id (the
+    // insert above writes it), and until the table's own policy is confirmed the
+    // only thing keeping one organization's import jobs out of another's screen
+    // was that nobody asked for them.
     final rows = await _c
         .from('import_jobs')
         .select('id,kind,title,status,total,done,failed,cursor,last_error,created_at')
+        .eq('tenant_id', TenantContext.id)
         .order('created_at', ascending: false)
         .limit(30);
     return List<Map<String, dynamic>>.from(rows);

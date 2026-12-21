@@ -9,6 +9,7 @@ import 'package:workmanager/workmanager.dart';
 import 'bg_guard.dart';
 import 'config.dart';
 import 'l10n.dart';
+import 'tenant.dart';
 
 const _taskName = 'deki_course_watch';
 const _kickTask = 'deki_import_kick';
@@ -98,6 +99,12 @@ class CourseWatch {
     if (db.auth.currentUser == null) return;
     try {
       final prefs = await SharedPreferences.getInstance();
+      // This runs in a background isolate, where TenantContext was never
+      // loaded: its value would be the default organization and the filters
+      // below would look for this person's jobs under the wrong one. The
+      // stored id is what the app itself loaded at launch.
+      final tenantId =
+          prefs.getString('tenant_id') ?? TenantContext.defaultTenantId;
       // Jobs this phone kicked can finish while the app is closed, and nothing
       // told the admin: the finished notice only exists inside the app. The ids
       // are remembered here and checked on the next wake, so the phone says so
@@ -109,6 +116,7 @@ class CourseWatch {
         final rows = await db
             .from('import_jobs')
             .select('id,title,status')
+            .eq('tenant_id', tenantId)
             .inFilter('id', watching);
         for (final r in (rows as List)) {
           final m = r as Map;
@@ -125,9 +133,13 @@ class CourseWatch {
               ui.t('bg_import_done'), title.isEmpty ? ui.t('bg_import_done') : title);
         }
       }
+      // This organization's jobs only. Without the filter the phone picked up
+      // any queued job in the database, kicked it, and - worse - put another
+      // organization's job title into a notification on this person's screen.
       final rows = await db
           .from('import_jobs')
           .select('id')
+          .eq('tenant_id', tenantId)
           .inFilter('status', ['queued', 'running'])
           .limit(20);
       for (final r in (rows as List)) {
