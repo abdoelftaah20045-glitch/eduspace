@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../features/notifications/notification_router.dart';
+import '../features/notifications/notifications_screen.dart';
 import 'integrations.dart';
 import 'recovery.dart';
 
@@ -47,13 +49,20 @@ class PushService {
         }
       });
       FirebaseMessaging.onMessage.listen((_) => arrived.value++);
-      // Tapping a push opens what it refers to.
+      // Tapping a push opens what it refers to. When nothing matches - an older
+      // server, or a type the router does not know yet - the tap used to do
+      // nothing at all, which reads as a broken notification. It lands on the
+      // notifications list instead, where the same text is readable.
       void open(RemoteMessage m) {
         final d = <String, dynamic>{...m.data};
-        openNotificationTarget(
+        final opened = openNotificationTarget(
             type: '${d['type'] ?? ''}',
             title: m.notification?.title ?? '',
             data: d);
+        if (!opened) {
+          rootNavigatorKey.currentState?.push(
+              MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()));
+        }
       }
       FirebaseMessaging.onMessageOpenedApp.listen(open);
       final first = await messaging.getInitialMessage();
